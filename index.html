@@ -252,7 +252,7 @@ button.btn{cursor:pointer}
 </section>
 
 <section class="view" id="v-bookings" aria-label="Bookings">
-  <header class="hdr"><h1 class="fest">Book<span>ings</span></h1><p class="sub">Reservations and tickets, places we can just walk into, and more to do if there's time.</p></header>
+  <header class="hdr"><h1 class="fest">Book<span>ings</span></h1><p class="sub">Reservations and tickets, places we can just walk into, and more to do.</p></header>
   <div id="bookBody"></div>
 </section>
 
@@ -388,6 +388,12 @@ button.btn{cursor:pointer}
    "addr": "Beaver Meadows entrance, US-36",
    "q": "Beaver Meadows Entrance Station, Rocky Mountain National Park, CO",
    "note": "No reservation needed in December. Pay the entrance fee at the gate (about $30 per car, or a park pass)."
+  },
+  "soneys": {
+   "name": "Soney's",
+   "addr": "4722 S Bannock St, Englewood",
+   "q": "Soney's, 4722 S Bannock St, Englewood, CO 80110",
+   "note": ""
   },
   "botanic": {
    "name": "Denver Botanic Gardens",
@@ -888,6 +894,12 @@ button.btn{cursor:pointer}
    "text": "Flatirons views and a short walk."
   },
   {
+   "name": "Soney's",
+   "place": "soneys",
+   "drive": "30 min",
+   "text": "Eastern North Carolina barbecue in Englewood, for one of the open dinners."
+  },
+  {
    "name": "Christkindlmarket again",
    "place": "market",
    "drive": "25 min",
@@ -1160,7 +1172,7 @@ const renderBookings=()=>{
   <div class="btns">${b.link?`<a class="btn" href="${esc(b.link)}" target="_blank" rel="noopener">${b.linkLabel==="Tickets"?I.tix:I.res}${esc(b.linkLabel)}</a>`:""}${p?`<a class="btn sec" href="${mapsUrl(b.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}</div></div></article>`};
  const by=s=>bookings.filter(b=>b.status===s).sort((a,b)=>(a.date+a.at).localeCompare(b.date+b.at));
  const sec=(title,list)=>list.length?`<div class="sh"><h2>${title}</h2></div>${list.map(card).join("")}`:"";
- $("bookBody").innerHTML=sec("Booked",by("booked"))+sec("Still needs tickets",by("todo"))+sec("No reservation needed",by("gate"))+`<div class="sh"><h2>More to do</h2><span>If there's time</span></div><ul class="card list">${ideas.map(d=>optRow({label:d.name,place:d.place,note:`About ${d.drive} away · ${d.text}`})).join("")}</ul>`;
+ $("bookBody").innerHTML=sec("Booked",by("booked"))+sec("Still needs tickets",by("todo"))+sec("No reservation needed",by("gate"))+`<div class="sh"><h2>More to do</h2></div><ul class="card list">${ideas.map(d=>optRow({label:d.name,place:d.place,note:`About ${d.drive} away · ${d.text}`})).join("")}</ul>`;
 };
 
 /* PACK */
@@ -1375,7 +1387,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.27-22";
+const APP_VERSION="2026.11.27-23";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
