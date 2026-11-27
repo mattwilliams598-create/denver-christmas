@@ -85,7 +85,7 @@ h1,h2,h3,p{margin:0}
 .stop:focus-visible circle.dot{stroke:#f2c14e;stroke-width:5}
 .lab{font:800 14px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;paint-order:stroke;stroke-width:4px;stroke-linejoin:round}
 .lab.sm{font-size:12.5px;font-weight:700}
-.hint{color:#b4cbc1;font-size:.78rem;padding:6px 16px 10px;text-align:center}
+.hint{background:#fff;color:#7d8a85;font-size:.8rem;font-weight:500;padding:0 16px 14px;margin-top:-1px;text-align:center}
 @media(prefers-reduced-motion:no-preference){.flake{animation:fall linear infinite}}
 @keyframes fall{to{transform:translate(-30px,360px)}}
 
@@ -239,7 +239,7 @@ button.btn{cursor:pointer}
   <div class="routebox" id="routebox">
     <p class="santabar" id="santabar" aria-live="polite">Santa</p>
     <div class="routewrap" id="routewrap"><svg id="route" role="img" aria-label="The week as a route across the Front Range, with Santa's sleigh"></svg></div>
-    <p class="hint">Tap a stop for that day's plan.</p>
+    <p class="hint">Tap a stop to see that day's plan</p>
   </div>
   <div id="todayBody"></div>
 </section>
@@ -1373,7 +1373,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.27-19";
+const APP_VERSION="2026.11.27-20";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
