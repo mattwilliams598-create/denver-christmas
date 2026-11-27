@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script>try{var sa=matchMedia("(display-mode: standalone)").matches||navigator.standalone;if(!sa)document.querySelector('meta[name=viewport]').setAttribute("content","width=device-width, initial-scale=1");var fr=window.self!==window.top;document.documentElement.className=(sa?"installed":"browser")+(fr?" framed":"")}catch(e){}</script>
+<script>try{if(window.self!==window.top){document.querySelector('meta[name=viewport]').setAttribute("content","width=device-width, initial-scale=1");document.documentElement.className="framed"}}catch(e){}</script>
 <title>Denver Christmas</title>
 <meta name="theme-color" content="#0d2a22">
 <meta name="description" content="Denver Christmas 2026: today's plan, directions, reservations, packing list and Santa tracker">
@@ -24,61 +24,65 @@
 :root{color-scheme:light dark;
 --bg:#f4f1ec;--card:#fff;--card2:#f8f6f2;--ink:#16201c;--soft:#59645f;--sep:rgba(22,32,28,.13);
 --tint:#b3202a;--tintbg:rgba(179,32,42,.1);--ok:#1d734a;--okbg:rgba(29,115,74,.12);--go:#8a5200;--gobg:rgba(242,193,78,.26);
---bar:rgba(250,248,244,.86);--pine:#0d2a22;--pine2:#163d31;--gold:#f2c14e}
+--bar:rgba(250,248,244,.78);--pine:#0d2a22;--pine2:#163d31;--gold:#f2c14e}
 @media (prefers-color-scheme:dark){:root{
 --bg:#0a1512;--card:#14221e;--card2:#1b2c27;--ink:#eef2ef;--soft:#a7b4ae;--sep:rgba(238,242,239,.14);
 --tint:#ff7d81;--tintbg:rgba(255,125,129,.16);--ok:#73d6a4;--okbg:rgba(115,214,164,.15);--go:#ffc861;--gobg:rgba(255,200,97,.16);
---bar:rgba(14,24,21,.86)}}
+--bar:rgba(20,34,30,.78)}}
 :root[data-theme=dark]{color-scheme:dark;
 --bg:#0a1512;--card:#14221e;--card2:#1b2c27;--ink:#eef2ef;--soft:#a7b4ae;--sep:rgba(238,242,239,.14);
 --tint:#ff7d81;--tintbg:rgba(255,125,129,.16);--ok:#73d6a4;--okbg:rgba(115,214,164,.15);--go:#ffc861;--gobg:rgba(255,200,97,.16);
---bar:rgba(14,24,21,.86)}
+--bar:rgba(20,34,30,.78)}
 :root[data-theme=light]{color-scheme:light;
 --bg:#f4f1ec;--card:#fff;--card2:#f8f6f2;--ink:#16201c;--soft:#59645f;--sep:rgba(22,32,28,.13);
 --tint:#b3202a;--tintbg:rgba(179,32,42,.1);--ok:#1d734a;--okbg:rgba(29,115,74,.12);--go:#8a5200;--gobg:rgba(242,193,78,.26);
---bar:rgba(250,248,244,.86);--pine:#0d2a22;--pine2:#163d31;--gold:#f2c14e}
+--bar:rgba(250,248,244,.78);--pine:#0d2a22;--pine2:#163d31;--gold:#f2c14e}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;font-size:17px;scroll-padding-top:calc(env(safe-area-inset-top) + 12px)}
 @supports (font:-apple-system-body){html{font:-apple-system-body}}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;font-size:1rem;line-height:1.4;-webkit-tap-highlight-color:transparent;overflow-x:hidden}
+html{background-color:var(--pine)}
+body{margin:0;background:transparent;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;font-size:1rem;line-height:1.4;-webkit-tap-highlight-color:transparent;overflow-x:hidden}
 a{color:var(--tint)}
 h1,h2,h3,p{margin:0}
 .fest{font-family:"Mountains of Christmas",Georgia,serif;font-weight:700;letter-spacing:-.01em}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .sb{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--pine);z-index:60}
-.app{max-width:720px;margin:0 auto;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.app{background:var(--bg);min-height:100vh;padding-bottom:calc(env(safe-area-inset-bottom) + 104px)}
+#todayBody,#weekBody,#bookBody,#packBody,#infoBody{max-width:720px;margin-left:auto;margin-right:auto}
 .view{display:none}.view.on{display:block}
 
 /* headers */
 .hdr{background:var(--pine);color:#fff;padding:calc(env(safe-area-inset-top) + 28px) 20px 22px}
-.browser .hdr{padding-top:32px}.browser .sb{display:none}
-.framed .hdr{padding-top:56px}
+.framed .hdr{padding-top:56px}.framed .sb{display:none}
 .hdr h1{font-size:2.5rem;line-height:1.02}
 .hdr h1 span{color:var(--gold)}
 .hdr .sub{color:#cfe0d8;margin-top:6px;font-size:.94rem}
-.hero{text-align:center;padding-bottom:18px}
+.hero{position:relative;overflow:hidden;text-align:center;padding-bottom:0;padding-left:0;padding-right:0}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hc{position:relative;z-index:1;max-width:560px;margin:0 auto;padding:0 20px 210px}
+.hero.compact .hc{padding-bottom:150px}
 .hero h1{font-size:3.1rem}
 .hero.compact h1{font-size:2.1rem}
 .hero.compact h1 br{display:none}
 .tile[hidden]{display:none}
 .kick{color:var(--gold);font-weight:700;font-size:.82rem;letter-spacing:.02em;text-transform:uppercase;margin-bottom:6px}
-.tile{margin:18px auto 0;max-width:440px;background:var(--pine2);border:1px solid #2b5a49;border-radius:18px;padding:14px 14px 14px 18px;display:flex;align-items:center;gap:12px;text-align:left}
-.tile .tt{flex:1;min-width:0}
-.tile .num{display:block;font-size:2.15rem;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums;line-height:1.05}
-.tile .num.txt{font-size:1.6rem}
-.tile .lab{display:block;font-weight:600;color:#eef4f0;margin-top:2px}
-.tile small{display:block;color:#b4cbc1;font-size:.82rem;margin-top:2px}
+.tile{display:block;margin:20px auto 0;max-width:330px;text-align:center;background:rgba(8,28,23,.5);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.14);border-radius:22px;padding:16px 20px 15px}
+.tile .num{display:block;font-size:2.6rem;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums;line-height:1.05;letter-spacing:-.01em}
+.tile .num.txt{font-size:1.7rem}
+.tile .lab{display:block;font-weight:600;color:#eef4f0;margin-top:4px}
+.tile small{display:block;color:#b9cfc5;font-size:.82rem;margin-top:2px}
 
 /* route + Santa */
 .routebox{position:relative;background:var(--pine)}
-.routebox.inset{margin:4px 16px 18px;border-radius:16px;overflow:hidden}
-.santabar{position:absolute;left:12px;right:12px;top:10px;z-index:2;pointer-events:none;background:rgba(8,28,23,.84);border:1px solid #2b5a49;border-radius:12px;padding:8px 12px;color:#eef2ee;font-size:.82rem;line-height:1.3;width:max-content;max-width:calc(100% - 24px)}
+.routebox{margin:16px 16px 4px;border-radius:16px;overflow:hidden}
+@media (min-width:752px){.routebox{max-width:720px;margin:16px auto 4px}}
+.santabar{margin:10px auto 0;max-width:330px;background:rgba(8,28,23,.5);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:9px 14px;color:#eef2ee;font-size:.82rem;line-height:1.35}
 .santabar[hidden]{display:none}
 .santabar span{font-variant-numeric:tabular-nums;color:#d9e7e0}
 .santabar b{color:var(--gold);font-weight:800;font-variant-numeric:tabular-nums}
 .routewrap{overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 .routewrap::-webkit-scrollbar{display:none}
-.routewrap svg{display:block;height:300px}
+.routewrap svg{display:block;height:260px}
 .stop{cursor:pointer;outline:none}
 .stop:focus-visible circle.dot{stroke:#f2c14e;stroke-width:5}
 .lab{font:800 14px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;paint-order:stroke;stroke-width:4px;stroke-linejoin:round}
@@ -175,11 +179,14 @@ label.row{cursor:pointer}
 .install svg.share{width:20px;height:20px;vertical-align:-4px;color:var(--tint)}
 
 /* tab bar */
-nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--sep);padding-bottom:env(safe-area-inset-bottom)}
-nav.tabs .in{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
-nav.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:50px;padding-top:4px;color:var(--soft);text-decoration:none;font-size:10px;font-weight:600}
-nav.tabs a[aria-current=page]{color:var(--tint)}
-nav.tabs svg{width:26px;height:26px}
+/* floating tab bar, as in iOS 26: inset from the edges, glass material, larger glyphs, selected tab tinted and filled */
+nav.tabs{position:fixed;z-index:50;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 8px);width:min(calc(100% - 24px),460px);padding:5px;border-radius:36px;background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);border:.5px solid var(--sep);box-shadow:0 8px 28px rgba(0,0,0,.14)}
+nav.tabs .in{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;border-radius:30px;color:var(--ink);text-decoration:none;font-size:10.5px;font-weight:600;letter-spacing:.01em}
+nav.tabs a span{line-height:1.1}
+nav.tabs svg{width:28px;height:28px}
+nav.tabs a[aria-current=page]{color:var(--tint);background:var(--tintbg)}
+nav.tabs a[aria-current=page] .f{fill:currentColor;fill-opacity:.2}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 </style>
 </head>
@@ -188,25 +195,25 @@ nav.tabs svg{width:26px;height:26px}
 <div class="app">
 
 <section class="view" id="v-today" aria-label="Today">
-  <header class="hdr hero">
-    <p class="kick" id="kick">Thu Dec 17 to Fri Dec 25 · Denver</p>
-    <h1 class="fest">Denver <span>Christmas</span></h1>
-    <div class="tile" id="tile" aria-live="polite">
-      <div class="tt"><b class="num" id="c1">--</b><span class="lab" id="l1">until Denver Christmas begins</span><small id="s1">Thu Dec 17, about 7:30 PM</small></div>
-      
+  <header class="hdr hero" id="hero">
+    <svg id="scene" aria-hidden="true" preserveAspectRatio="none"></svg>
+    <div class="hc" id="hc">
+      <p class="kick" id="kick">Thu Dec 17 to Fri Dec 25 · Denver</p>
+      <h1 class="fest">Denver <span>Christmas</span></h1>
+      <div class="tile" id="tile" aria-live="polite"><b class="num" id="c1">--</b><span class="lab" id="l1">until Denver Christmas begins</span><small id="s1">Thu Dec 17, about 7:30 PM</small></div>
+      <p class="santabar" id="santabar" aria-live="polite" hidden></p>
     </div>
   </header>
-  <div class="routebox" id="routebox">
-    <p class="santabar" id="santabar" aria-live="polite">Santa</p>
-    <div class="routewrap" id="routewrap"><svg id="route" role="img" aria-label="The week as a route across the Front Range, with Santa's sleigh"></svg></div>
-    <p class="hint">Tap a stop to see that day.</p>
-  </div>
   <div id="todayBody"></div>
 </section>
 
 <section class="view" id="v-week" aria-label="The week">
   <header class="hdr"><h1 class="fest">The <span>week</span></h1><p class="sub">Thu, Dec 17, to Fri, Dec 25. Anyone can sit out of any activity. Tap a day to open it.</p></header>
-  <div id="weekBody" style="padding-top:16px"></div>
+  <div class="routebox" id="routebox">
+    <div class="routewrap" id="routewrap"><svg id="route" role="img" aria-label="The week as a route across the Front Range"></svg></div>
+    <p class="hint">Swipe along the route. Tap a stop to open that day.</p>
+  </div>
+  <div id="weekBody" style="padding-top:12px"></div>
 </section>
 
 <section class="view" id="v-bookings" aria-label="Bookings">
@@ -220,18 +227,18 @@ nav.tabs svg{width:26px;height:26px}
 </section>
 
 <section class="view" id="v-info" aria-label="Trip info">
-  <header class="hdr"><h1 class="fest">Trip <span>info</span></h1><p class="sub">Where everyone's staying, more to do, flights, the gift exchange and tips.</p></header>
+  <header class="hdr"><h1 class="fest">Trip <span>info</span></h1><p class="sub">Where everyone's staying, more to do, flights and tips.</p></header>
   <div id="infoBody"></div>
 </section>
 
 </div>
 
 <nav class="tabs" aria-label="Sections"><div class="in">
-  <a href="#today" data-v="today"><svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M13 2.5l2.9 6.2 6.6.8-4.9 4.6 1.3 6.6L13 17.4l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>Today</a>
-  <a href="#week" data-v="week"><svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="20" height="18" rx="3.5"/><path d="M3 10.5h20M8.5 2.5v5M17.5 2.5v5"/><circle cx="8.5" cy="15" r="1" fill="currentColor"/><circle cx="13" cy="15" r="1" fill="currentColor"/><circle cx="17.5" cy="15" r="1" fill="currentColor"/><circle cx="8.5" cy="19" r="1" fill="currentColor"/><circle cx="13" cy="19" r="1" fill="currentColor"/></svg>Week</a>
-  <a href="#bookings" data-v="bookings"><svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5V6a1.5 1.5 0 011.5-1.5h17A1.5 1.5 0 0123 6v2.5a3.5 3.5 0 000 7V20a1.5 1.5 0 01-1.5 1.5h-17A1.5 1.5 0 013 20v-4.5a3.5 3.5 0 000-7z"/><path d="M16 5v16" stroke-dasharray="2 2.4"/></svg>Bookings</a>
-  <a href="#pack" data-v="pack"><svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="20" height="14" rx="3"/><path d="M9 8V5.5A1.5 1.5 0 0110.5 4h5A1.5 1.5 0 0117 5.5V8M3 14h20"/></svg>Pack</a>
-  <a href="#info" data-v="info"><svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="13" cy="13" r="10"/><path d="M13 12v6"/><circle cx="13" cy="8.2" r="1.1" fill="currentColor" stroke="none"/></svg>Info</a>
+  <a href="#today" data-v="today"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path class="f" d="M14 3.2l3.2 6.6 7.2.9-5.3 5 1.4 7.2L14 19.4l-6.5 3.5 1.4-7.2-5.3-5 7.2-.9z"/></svg><span>Today</span></a>
+  <a href="#week" data-v="week"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect class="f" x="3.5" y="5.5" width="21" height="19" rx="4"/><path d="M3.5 11h21M9 3v5M19 3v5"/><path d="M9 16h.01M14 16h.01M19 16h.01M9 20h.01M14 20h.01" stroke-width="2.6"/></svg><span>Week</span></a>
+  <a href="#bookings" data-v="bookings"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path class="f" d="M3.5 9V7a2 2 0 012-2h17a2 2 0 012 2v2a4 4 0 000 8v2a2 2 0 01-2 2h-17a2 2 0 01-2-2v-2a4 4 0 000-8z"/><path d="M17.5 6v14" stroke-dasharray="2.2 2.6" stroke-linecap="round"/></svg><span>Bookings</span></a>
+  <a href="#pack" data-v="pack"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect class="f" x="3.5" y="8.5" width="21" height="15" rx="3.5"/><path d="M10 8.5V6a2 2 0 012-2h4a2 2 0 012 2v2.5M3.5 15h21"/></svg><span>Pack</span></a>
+  <a href="#info" data-v="info"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle class="f" cx="14" cy="14" r="10.5"/><path d="M14 12.5v7"/><circle cx="14" cy="8.6" r="1.3" fill="currentColor" stroke="none"/></svg><span>Info</span></a>
 </div></nav>
 
 <!-- Trip data. The daily sync keeps this block in step with the CHRISTMAS!!!!! doc. -->
@@ -865,36 +872,6 @@ nav.tabs svg{width:26px;height:26px}
    "text": "Open through Wed Dec 23 if one visit isn't enough."
   }
  ],
- "pairs": [
-  [
-   "Jared",
-   "Susan"
-  ],
-  [
-   "Susan",
-   "Will"
-  ],
-  [
-   "Will",
-   "Nikki"
-  ],
-  [
-   "Nikki",
-   "Matt"
-  ],
-  [
-   "Matt",
-   "Emily"
-  ],
-  [
-   "Emily",
-   "Jennifer"
-  ],
-  [
-   "Jennifer",
-   "Jared"
-  ]
- ],
  "packing": [
   {
    "group": "Stay warm",
@@ -910,10 +887,8 @@ nav.tabs svg{width:26px;height:26px}
    "group": "Sun and dry air",
    "items": [
     "Sunglasses (snow glare is bright)",
-    "Sunscreen, even in December",
     "Lip balm with SPF",
-    "Lotion: the air here is very dry",
-    "Saline nasal spray, if dry air bothers you"
+    "Lotion: the air here is very dry"
    ]
   },
   {
@@ -921,18 +896,14 @@ nav.tabs svg{width:26px;height:26px}
    "items": [
     "Refillable water bottle",
     "Electrolyte packets",
-    "Your usual headache medicine",
-    "Any prescriptions, in your carry-on"
+    "Your usual headache medicine"
    ]
   },
   {
    "group": "For this trip",
    "items": [
-    "Sibling gift ($75, something that packs flat)",
     "Church clothes for Sunday and Christmas Eve",
-    "ID (Coors tour samples and drinks)",
-    "A dollar bill to decorate for Hernando's wall",
-    "Phone charger and a car charger"
+    "ID (Coors tour samples and drinks)"
    ]
   }
  ],
@@ -946,16 +917,8 @@ nav.tabs svg{width:26px;height:26px}
    "p": "Start the day you fly and keep a bottle with you. Dry air plus altitude dehydrates you fast."
   },
   {
-   "h": "Go easy the first two days",
-   "p": "Skip hard workouts and go light on alcohol for the first 48 hours. Drinks hit harder up here."
-  },
-  {
    "h": "Know the signs",
    "p": "Headache, nausea, tiredness, dizziness and poor sleep are common, and usually ease in 1 to 3 days."
-  },
-  {
-   "h": "When to head down",
-   "p": "If symptoms get worse while resting, especially on the mountain, go down to a lower elevation and get help. Anyone with heart or lung conditions should check with their doctor before the trip."
   }
  ],
  "tips": [
@@ -999,7 +962,7 @@ nav.tabs svg{width:26px;height:26px}
 <script>
 {
 const T=JSON.parse(document.getElementById("trip").textContent);
-const {places,days,bookings,forecast,flights,ideas,pairs,packing,altitude,tips,stays}=T;
+const {places,days,bookings,forecast,flights,ideas,packing,altitude,tips,stays}=T;
 const BK=Object.fromEntries(bookings.map(b=>[b.id,b]));
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1133,11 +1096,7 @@ const linkRow=(href,title,sub)=>`<li><a class="row" href="${href}" style="color:
 
 /* TODAY */
 const renderToday=now=>{
- const body=$("todayBody"),rb=$("routebox");let o="";
- const isEve=phase==="during"&&days[todayIdx].eve;
- // during the trip (except Christmas Eve, when Santa is the show) today's plan comes first and the map follows
- if(phase==="during"&&!isEve){if(body.nextElementSibling!==rb){body.after(rb);rb.classList.add("inset");firstDraw=true;draw()}}
- else if(body.previousElementSibling!==rb){body.before(rb);rb.classList.remove("inset");firstDraw=true;draw()}
+ const body=$("todayBody");let o="";
  if(phase==="during"){
   const x=days[todayIdx],nd=days[todayIdx+1];
   o+=`<article class="card" style="margin-top:16px">${dayHead(x,"")}${dayBody(x,true,now)}</article>`;
@@ -1149,7 +1108,7 @@ const renderToday=now=>{
   const x=days[0];
   o+=`<div class="sh"><h2>First up</h2></div><article class="card">${dayHead(x,dayLabel(x))}${dayBody(x,false,now)}</article>`;
   const booked=bookings.filter(b=>b.status==="booked").length,todo=bookings.filter(b=>b.status==="todo").length;
-  o+=`<div class="sh"><h2>Get ready</h2></div><ul class="card list">${linkRow("#bookings","Bookings",`${booked} booked${todo?` · ${todo} still need tickets`:""}`)}${linkRow("#pack","Packing list",`${packed} of ${total} packed · altitude tips`)}${linkRow("#info","Trip info","Flights, where everyone's staying, gift exchange")}</ul>`;
+  o+=`<div class="sh"><h2>Get ready</h2></div><ul class="card list">${linkRow("#bookings","Bookings",`${booked} booked${todo?` · ${todo} still need tickets`:""}`)}${linkRow("#pack","Packing list",`${packed} of ${total} packed · altitude tips`)}${linkRow("#info","Trip info","Where everyone's staying, more to do, flights")}</ul>`;
  }else{
   o+=`<article class="card" style="margin-top:16px">${art("home","art","Flying home")}<div class="pad"><h2 class="fest dtitle">Merry Christmas!</h2><p class="note">Thanks for coming. Safe travels home, and on to Greenville.</p></div></article>`;
  }
@@ -1197,8 +1156,7 @@ const renderInfo=()=>{
  let o=`<div class="sh"><h2>Where we're staying</h2></div><ul class="card list">${stays.map(s=>{const p=places[s.place];return `<li class="row"><span class="tx"><b>${esc(s.label||p.name)}</b><small>${esc(s.who)}</small><small>${esc(p.addr)}</small></span><span class="acts">${dirBtn(s.place)}</span></li>`}).join("")}</ul>`;
  o+=`<div class="sh"><h2>More to do</h2><span>If there's time</span></div><ul class="card list">${ideas.map(d=>optRow({label:d.name,place:d.place,note:`About ${d.drive} away · ${d.text}`})).join("")}</ul>`;
  o+=`<div class="sh"><h2>Flights</h2><span>All Southwest</span></div><div class="card"><ul class="list">${flights.map(f=>`<li class="row"><span class="tx"><b>${esc(f.who)}</b>${f.arrive?`<small>Lands ${esc(f.arrive)}${f.inFlight?" · "+esc(f.inFlight):""}${f.pickup?" · "+esc(f.pickup==="Rental car"?"Rental car":"Pickup: "+f.pickup):""}</small>`:""}<small>Flies home ${esc(f.leave)}${f.outFlight?" · "+esc(f.outFlight):""}</small></span></li>`).join("")}</ul><p class="foot">Christmas morning, everyone leaves for the airport at 7:15 AM.</p></div>`;
- o+=`<div class="sh"><h2>Sibling gift exchange</h2><span>$75 each</span></div><div class="card"><ul class="list">${pairs.map(p=>`<li class="row"><span class="tx"><b>${esc(p[0])}</b><small>gives to ${esc(p[1])}</small></span></li>`).join("")}</ul><p class="foot">We open them in Colorado and fly home the next morning, so pick something that packs flat.</p></div>`;
- o+=`<div class="sh"><h2>Know before you go</h2></div><div class="card">${tips.map(a=>`<div class="tip"><h3>${esc(a.h)}</h3><p>${esc(a.p)}</p></div>`).join("")}<div class="tip"><h3>Altitude</h3><p>Water, sunscreen and an easy first day. <a href="#pack">See Altitude 101</a>.</p></div></div>`;
+ o+=`<div class="sh"><h2>Know before you go</h2></div><div class="card">${tips.map(a=>`<div class="tip"><h3>${esc(a.h)}</h3><p>${esc(a.p)}</p></div>`).join("")}<div class="tip"><h3>Altitude</h3><p>Drink lots of water and know the signs. <a href="#pack">See Altitude 101</a>.</p></div></div>`;
  o+=`<div class="sh"><h2>On your phone</h2></div><div class="card pad"><p>Open this page in Safari, tap ${I.share} <b>Share</b>, then <b>Add to Home Screen</b>. It works offline and updates itself every morning.</p></div>`;
  o+=`<p class="note" style="text-align:center;margin:24px 20px 0">Questions, food allergies or a dinner to claim? Text Matt or Susan.</p>`;
  $("infoBody").innerHTML=o;
@@ -1231,13 +1189,13 @@ const santaNow=now=>{let i=STOPS.findIndex(x=>x.t>now);if(i<0)i=STOPS.length;con
 const giftsFmt=g=>Math.round(g).toLocaleString("en-US");
 const santaX=now=>{const {W,hx}=geo;if(now<tHouse)return -120+(hx+120)*(now-tSanta)/(tHouse-tSanta);return hx+(W+260-hx)*Math.min(1,(now-tHouse)/(tSantaEnd-tHouse))};
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
-const skyY=x=>{const {W,H,hx,hy}=geo;const base=H*.2+18*Math.sin(x/W*Math.PI*3);const k=Math.max(0,1-Math.abs(x-hx)/170);return base*(1-k*k*(3-2*k))+(hy-26)*(k*k*(3-2*k))};
+const skyY=x=>{const {W,hx,hy,by}=geo;const base=by+8*Math.sin(x/W*Math.PI*3);const k=Math.max(0,1-Math.abs(x-hx)/170);return base*(1-k*k*(3-2*k))+(hy-26)*(k*k*(3-2*k))};
 let drift=null;
 const placeSanta=now=>{if(!geo)return;const g=$("sleigh"),tr=$("strail"),bar=$("santabar");if(!g)return;
  const {W,H}=geo;
  if(now<tSanta){
   tr.setAttribute("d","");
-  if(!drift){let t0=performance.now();const lap=60000;const step=()=>{if(!geo||!$("sleigh"))return;const f=reduce?.35:((performance.now()-t0)%lap)/lap;const x=-120+(geo.W+380)*f;$("sleigh").setAttribute("transform",`translate(${x.toFixed(1)} ${(geo.H*.24+14*Math.sin(x/geo.W*Math.PI*3)).toFixed(1)})`);if(!reduce)drift=requestAnimationFrame(step)};drift=1;step()}
+  if(!drift){let t0=performance.now();const lap=60000;const step=()=>{if(!geo||!$("sleigh"))return;const f=reduce?.35:((performance.now()-t0)%lap)/lap;const x=-120+(geo.W+380)*f;$("sleigh").setAttribute("transform",`translate(${x.toFixed(1)} ${(geo.by+8*Math.sin(x/geo.W*Math.PI*3)).toFixed(1)})`);if(!reduce)drift=requestAnimationFrame(step)};drift=1;step()}
   bar.hidden=true;
  }else if(now<tSantaEnd){
   if(drift){cancelAnimationFrame(drift);drift=null}
@@ -1260,7 +1218,7 @@ const placeSanta=now=>{if(!geo)return;const g=$("sleigh"),tr=$("strail"),bar=$("
 };
 const draw=()=>{
  if(!rw.clientWidth)return;
- const W=Math.max(rw.clientWidth,900),H=300;
+ const W=Math.max(rw.clientWidth,900),H=260;
  svg.setAttribute("width",W);svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
  let s=11;const rnd=()=>(s=s*16807%2147483647)/2147483647;
  const n=days.length,x0=70,step=(W-140)/(n-1);
@@ -1297,16 +1255,46 @@ const draw=()=>{
   o+=`<circle cx="${x}" cy="${y}" r="24" fill="transparent"/><circle class="dot" cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="#b3202a" stroke-width="3"/>`;
   o+=`<text class="lab" x="${x}" y="${nameY}" text-anchor="middle" fill="${col}" stroke="${halo}">${esc(d.stop)}</text>`;
   o+=`<text class="lab sm" x="${x}" y="${dayY}" text-anchor="middle" fill="${onSky?"#ffe9b3":"#4d5a54"}" stroke="${halo}">${isT?"Today":d.d+" "+d.n.slice(4)}</text></g>`});
- o+=`<path id="strail" fill="none" stroke="#f2c14e" stroke-width="2.5" stroke-dasharray="1 7" stroke-linecap="round" opacity=".85"/>`;
- o+=`<g id="sleigh"><g transform="scale(.6)"><g fill="#f2c14e"><path d="M0 0 C10 -6 30 -6 40 0 L44 -10 L50 -12 L48 -4 L52 2 L46 6 L42 4 L40 14 L36 14 L36 6 L10 6 L8 14 L4 14 L4 6 C0 6 -4 4 -2 0 Z" transform="translate(150 0)"/><path d="M0 0 C10 -6 30 -6 40 0 L44 -10 L50 -12 L48 -4 L52 2 L46 6 L42 4 L40 14 L36 14 L36 6 L10 6 L8 14 L4 14 L4 6 C0 6 -4 4 -2 0 Z" transform="translate(95 4)"/><path d="M0 0 C10 -6 30 -6 40 0 L44 -10 L50 -12 L48 -4 L52 2 L46 6 L42 4 L40 14 L36 14 L36 6 L10 6 L8 14 L4 14 L4 6 C0 6 -4 4 -2 0 Z" transform="translate(40 8)"/></g><circle cx="200" cy="-4" r="3.5" fill="#ff3b3b"/><path d="M-50 10 L40 12" stroke="#f2c14e" stroke-width="1.5"/><path d="M-110 0 H-50 C-44 0 -40 6 -42 14 L-48 30 H-104 C-114 30 -118 20 -112 12 Z" fill="#b3202a"/><path d="M-118 38 H-40 C-34 38 -32 32 -36 30" stroke="#f2c14e" stroke-width="3" fill="none"/><circle cx="-84" cy="-6" r="10" fill="#b3202a"/><circle cx="-84" cy="-16" r="5" fill="#fff"/><rect x="-104" y="-14" width="22" height="16" rx="3" fill="#7a3b2a"/></g></g>`;
  for(let i=0;i<30;i++){const fx=(rnd()*W).toFixed(0),dur=(7+rnd()*7).toFixed(1),del=(-rnd()*14).toFixed(1);o+=`<circle class="flake" cx="${fx}" cy="-10" r="${(1.2+rnd()*2).toFixed(1)}" fill="#fff" opacity="${(.5+rnd()*.5).toFixed(2)}" style="animation-duration:${dur}s;animation-delay:${del}s"/>`}
- svg.innerHTML=o;geo={W,H,hx,hy:hy-62};placeSanta(new Date());
- if(firstDraw&&rw.scrollWidth>rw.clientWidth){const k=todayIdx>=0?todayIdx:(phase==="after"?n-1:0);const nw=new Date();const fx=(nw>=tSanta&&nw<tSantaEnd)?Math.min(Math.max(santaX(nw),0),W):pts[k][0];rw.scrollLeft=Math.max(0,fx-rw.clientWidth/2);firstDraw=false}
+ svg.innerHTML=o;
+ if(firstDraw&&rw.scrollWidth>rw.clientWidth){const k=todayIdx>=0?todayIdx:(phase==="after"?n-1:0);rw.scrollLeft=Math.max(0,pts[k][0]-rw.clientWidth/2);firstDraw=false}
 };
+/* the Today hero: one night scene behind the title and countdown. Santa circles above the mountains;
+   on Christmas Eve he flies live and swoops over our house at midnight. The snowy ground is the page colour, so the scene runs into the content. */
+const hero=$("hero"),scene=$("scene");
+const drawScene=()=>{
+ const W=hero.clientWidth,H=hero.clientHeight;if(!W||!H)return;
+ scene.setAttribute("viewBox",`0 0 ${W} ${H}`);
+ const top=hero.getBoundingClientRect().top;
+ const anchor=$("santabar").hidden?($("tile").hidden?hero.querySelector("h1"):$("tile")):$("santabar");
+ const tileB=anchor.getBoundingClientRect().bottom-top;
+ const gy=H-26, mt=Math.max(tileB+62,H-160), by=Math.round((tileB+mt)/2)+4;
+ let s=23;const r=()=>(s=s*16807%2147483647)/2147483647;
+ let o=`<defs><linearGradient id="hsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a231c"/><stop offset=".55" stop-color="#103a2f"/><stop offset="1" stop-color="#2b5a55"/></linearGradient><g id="hpine"><path d="M0 0L-10 16H-4L-13 29H-5L-16 45H16L5 29H13L4 16H10Z" fill="#0b3a2a"/><path d="M0 0L10 16H4L13 29H5L16 45H0Z" fill="#082b1f"/></g></defs><rect width="${W}" height="${H}" fill="url(#hsky)"/>`;
+ o+=`<g fill="#fff">`;for(let i=0;i<Math.round(W/7);i++)o+=`<circle cx="${(r()*W).toFixed(0)}" cy="${(r()*(mt-6)).toFixed(0)}" r="${(r()*1.2+.35).toFixed(1)}" opacity="${(r()*.55+.25).toFixed(2)}"/>`;o+=`</g>`;
+ const mx=W-Math.min(70,W*.16);o+=`<circle cx="${mx}" cy="${by-6}" r="26" fill="#fff6dc" opacity=".12"/><circle cx="${mx}" cy="${by-6}" r="15" fill="#fff6dc"/>`;
+ let far=`M0 ${gy-40}`;for(let x=0;x<=W+80;x+=80)far+=` L${x+40} ${(mt+18+r()*40).toFixed(0)} L${x+80} ${(mt+52+r()*26).toFixed(0)}`;
+ o+=`<path d="${far} L${W} ${H} L0 ${H}Z" fill="#5f8a8f" opacity=".45"/>`;
+ const pk=[[W*.24,mt],[W*.62,mt+16]];for(let x=30;x<W;x+=120){if(!pk.some(p=>Math.abs(p[0]-x)<90))pk.push([x+r()*30,mt+46+r()*34])}
+ pk.sort((a,b)=>a[0]-b[0]);
+ let near=`M0 ${gy-26}`;pk.forEach(([px,py],i)=>{const nx=pk[i+1]?(px+pk[i+1][0])/2:W;near+=` L${px.toFixed(0)} ${py.toFixed(0)} L${nx.toFixed(0)} ${(gy-22-r()*24).toFixed(0)}`});
+ o+=`<path d="${near} L${W} ${H} L0 ${H}Z" fill="#3e6b6a"/>`;
+ pk.filter(p=>p[1]<mt+40).forEach(([px,py])=>{o+=`<path d="M${px} ${py}L${px-22} ${py+25}L${px-10} ${py+20}L${px} ${py+28}L${px+12} ${py+18}L${px+24} ${py+25}Z" fill="#f4f8f8"/>`});
+ const hx=Math.round(W*.76);
+ for(let x=10;x<W;x+=26+r()*34){if(Math.abs(x-hx)<46)continue;const sc=.45+r()*.4;o+=`<use href="#hpine" transform="translate(${x.toFixed(0)} ${(gy-45*sc+4).toFixed(0)}) scale(${sc.toFixed(2)})"/>`}
+ o+=`<g transform="translate(${hx-20} ${gy-38})"><path d="M-3 17L20 0L43 17Z" fill="#f4f8f8"/><rect x="3" y="16" width="34" height="24" fill="#7a3b2a"/><rect x="8" y="22" width="8" height="8" fill="#ffd98a"/><rect x="24" y="22" width="8" height="8" fill="#ffd98a"/><circle cx="7" cy="18" r="2.2" fill="#f2c14e"/><circle cx="20" cy="20" r="2.2" fill="#e0353f"/><circle cx="33" cy="18" r="2.2" fill="#f2c14e"/></g>`;
+ o+=`<path d="M0 ${gy}C${W*.3} ${gy-10} ${W*.6} ${gy+6} ${W} ${gy-6}V${H}H0Z" style="fill:var(--bg)"/>`;
+ o+=`<path id="strail" fill="none" stroke="#f2c14e" stroke-width="2" stroke-dasharray="1 6" stroke-linecap="round" opacity=".8"/>`;
+ o+=`<g id="sleigh"><g transform="scale(.42)"><g fill="#f2c14e"><path d="M0 0 C10 -6 30 -6 40 0 L44 -10 L50 -12 L48 -4 L52 2 L46 6 L42 4 L40 14 L36 14 L36 6 L10 6 L8 14 L4 14 L4 6 C0 6 -4 4 -2 0 Z" transform="translate(150 0)"/><path d="M0 0 C10 -6 30 -6 40 0 L44 -10 L50 -12 L48 -4 L52 2 L46 6 L42 4 L40 14 L36 14 L36 6 L10 6 L8 14 L4 14 L4 6 C0 6 -4 4 -2 0 Z" transform="translate(95 4)"/><path d="M0 0 C10 -6 30 -6 40 0 L44 -10 L50 -12 L48 -4 L52 2 L46 6 L42 4 L40 14 L36 14 L36 6 L10 6 L8 14 L4 14 L4 6 C0 6 -4 4 -2 0 Z" transform="translate(40 8)"/></g><circle cx="200" cy="-4" r="3.5" fill="#ff3b3b"/><path d="M-50 10 L40 12" stroke="#f2c14e" stroke-width="1.5"/><path d="M-110 0 H-50 C-44 0 -40 6 -42 14 L-48 30 H-104 C-114 30 -118 20 -112 12 Z" fill="#b3202a"/><path d="M-118 38 H-40 C-34 38 -32 32 -36 30" stroke="#f2c14e" stroke-width="3" fill="none"/><circle cx="-84" cy="-6" r="10" fill="#b3202a"/><circle cx="-84" cy="-16" r="5" fill="#fff"/><rect x="-104" y="-14" width="22" height="16" rx="3" fill="#7a3b2a"/></g></g>`;
+ for(let i=0;i<34;i++){const fx=(r()*W).toFixed(0),dur=(8+r()*8).toFixed(1),del=(-r()*16).toFixed(1);o+=`<circle class="flake" cx="${fx}" cy="-10" r="${(1+r()*1.8).toFixed(1)}" fill="#fff" opacity="${(.45+r()*.5).toFixed(2)}" style="animation-duration:${dur}s;animation-delay:${del}s"/>`}
+ scene.innerHTML=o;geo={W,H,hx,hy:gy-38,by};placeSanta(new Date());
+};
+new ResizeObserver(()=>drawScene()).observe(hero);
+
 const goDay=i=>{location.hash="#day-"+days[i].date.slice(-2)};
 svg.addEventListener("click",e=>{const g=e.target.closest(".stop");if(g)goDay(+g.dataset.i)});
 svg.addEventListener("keydown",e=>{const g=e.target.closest(".stop");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();goDay(+g.dataset.i)}});
-new ResizeObserver(()=>{firstDraw=true;draw()}).observe(rw);
+new ResizeObserver(()=>{if(view==="week"){firstDraw=true;draw()}}).observe(rw);
 
 /* header countdown */
 const tArrive=at("2026-12-17","19:30");
@@ -1330,7 +1318,7 @@ const show=()=>{
  const changed=v!==view;view=v;
  VIEWS.forEach(x=>$("v-"+x).classList.toggle("on",x===v));
  document.querySelectorAll("nav.tabs a").forEach(a=>{if(a.dataset.v===v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
- if(v==="today")draw();
+ if(v==="today")drawScene();if(v==="week"){firstDraw=true;draw()}
  if(h.startsWith("day-")){const d=$(h);if(d){d.open=true;setTimeout(()=>d.scrollIntoView({block:"start"}),0)}}
  else if(changed)window.scrollTo(0,0);
 };
@@ -1342,7 +1330,7 @@ const tick=()=>{
  renderToday(now);tickHeader(now);
  if(view==="today")placeSanta(now);
 };
-tick();show();draw();
+tick();show();
 setInterval(tick,30000);
 setInterval(()=>{const n=new Date();if(view==="today"&&n>=tSanta&&n<tSantaEnd)placeSanta(n)},1000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
@@ -1350,7 +1338,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.27-11";
+const APP_VERSION="2026.11.27-12";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
