@@ -85,7 +85,8 @@ h1,h2,h3,p{margin:0}
 .stop:focus-visible circle.dot{stroke:#f2c14e;stroke-width:5}
 .lab{font:800 14px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;paint-order:stroke;stroke-width:4px;stroke-linejoin:round}
 .lab.sm{font-size:12.5px;font-weight:700}
-.hint{background:#fff;color:#7d8a85;font-size:.8rem;font-weight:500;padding:0 16px 14px;margin-top:-1px;text-align:center}
+.hint{position:absolute;left:0;right:0;top:12px;z-index:2;pointer-events:none;margin:0 auto;width:max-content;max-width:calc(100% - 32px);color:rgba(255,255,255,.82);font-size:.8rem;font-weight:500;padding:5px 12px;border-radius:999px;background:rgba(8,28,23,.42);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.santabar:not([hidden])~.hint{display:none}
 @media(prefers-reduced-motion:no-preference){.flake{animation:fall linear infinite}}
 @keyframes fall{to{transform:translate(-30px,360px)}}
 
@@ -101,6 +102,7 @@ h1,h2,h3,p{margin:0}
 .dk{color:var(--tint);font-weight:700;font-size:.82rem;text-transform:uppercase;letter-spacing:.02em}
 .wx{color:var(--soft);font-weight:600;font-size:.9rem;margin-top:6px}
 .list{list-style:none;margin:0;padding:0}
+.card.list{margin:0 16px 16px}
 .row{display:flex;align-items:center;gap:12px;padding:10px 16px;min-height:52px;border-top:.5px solid var(--sep)}
 .list>.row:first-child{border-top:0}
 .row .tm{flex:0 0 4.9em;font-weight:700;font-variant-numeric:tabular-nums;color:var(--tint);font-size:.94rem}
@@ -174,7 +176,7 @@ label.row{cursor:pointer}
 /* install hint */
 .install{display:flex;gap:12px;align-items:center}
 .install .x{margin-left:auto}
-.install svg.share{width:20px;height:20px;vertical-align:-4px;color:var(--tint)}
+svg.share{width:1.15em;height:1.15em;vertical-align:-.2em;color:var(--tint)}
 
 /* tab bar */
 /* Tab bar, iOS 26 style: a floating glass capsule that sits low, just above the home indicator.
@@ -260,7 +262,7 @@ button.btn{cursor:pointer}
 </section>
 
 <section class="view" id="v-info" aria-label="Trip info">
-  <header class="hdr"><h1 class="fest">Trip <span>info</span></h1><p class="sub">Packing, where everyone's staying, flights and tips.</p></header>
+  <header class="hdr"><h1 class="fest">Trip <span>info</span></h1><p class="sub">Where everyone's staying, flights, packing and tips.</p></header>
   <div id="infoBody"></div>
 </section>
 
@@ -1131,7 +1133,7 @@ const renderToday=now=>{
   const x=days[0];
   o+=`<div class="sh"><h2>First up</h2></div><article class="card">${dayHead(x,dayLabel(x))}${dayBody(x,false,now)}</article>`;
   const booked=bookings.filter(b=>b.status==="booked").length,todo=bookings.filter(b=>b.status==="todo").length;
-  o+=`<div class="sh"><h2>Get ready</h2></div><ul class="card list">${linkRow("#bookings","Bookings",`${booked} booked${todo?` · ${todo} still need tickets`:""}`)}${linkRow("#pack","Packing list",`${packed} of ${total} packed · altitude tips`)}${linkRow("#info","Trip info","Where everyone's staying, flights and tips")}</ul>`;
+  o+=`<div class="sh"><h2>Get ready</h2></div><ul class="card list">${linkRow("#bookings","Bookings",`${booked} booked${todo?` · ${todo} still need tickets`:""}`)}${linkRow("#pack","Packing list",packed===total?`All ${total} packed`:`${packed} of ${total} packed`)}</ul>`;
  }else{
   o+=`<article class="card" style="margin-top:16px">${art("home","art","Flying home")}<div class="pad"><h2 class="fest dtitle">Merry Christmas!</h2><p class="note">Thanks for coming. Safe travels home, and on to Greenville.</p></div></article>`;
  }
@@ -1166,7 +1168,6 @@ let packN=0,packT=0;
 const renderPack=()=>{
  const st=store.get("dc-pack",{});let n=0,t=0;
  let o=packing.map((g,gi)=>`<div class="sh"><h2>${esc(g.group)}</h2></div><ul class="card list">${g.items.map((it,ii)=>{const k=gi+"-"+ii;t++;if(st[k])n++;return `<li><label class="row"><input type="checkbox" data-k="${k}"${st[k]?" checked":""}><span class="tx"><b>${esc(it)}</b></span></label></li>`}).join("")}</ul>`).join("");
- o+=`<div class="sh"><h2>Altitude 101</h2><span>We're a mile up</span></div><div class="card">${altitude.map(a=>`<div class="tip"><h3>${esc(a.h)}</h3><p>${esc(a.p)}</p></div>`).join("")}</div>`;
  o+=`<div style="text-align:center"><button class="linkbtn" id="packReset">Uncheck everything</button></div>`;
  $("packBody").innerHTML=o;
  $("packCount").textContent=n===t?`All ${t} packed. Denver, here we come!`:`${n} of ${t} packed. Your checks stay on this phone.`;
@@ -1177,11 +1178,12 @@ const renderPack=()=>{
 
 /* INFO */
 const renderInfo=()=>{
- let o=`<div class="sh"><h2>Before you go</h2></div><ul class="card list">${linkRow("#pack","Packing list",packN===packT?`All ${packT} packed · altitude tips`:`${packN} of ${packT} packed · altitude tips`)}</ul>`;
- o+=`<div class="sh"><h2>Where we're staying</h2></div><ul class="card list">${stays.map(s=>{const p=places[s.place];return `<li class="row"><span class="tx"><b>${esc(s.label||p.name)}</b><small>${esc(s.who)}</small><small>${esc(p.addr)}</small></span><span class="acts">${dirBtn(s.place)}</span></li>`}).join("")}</ul>`;
+ let o=`<div class="sh"><h2>Where we're staying</h2></div><ul class="card list">${stays.map(s=>{const p=places[s.place];return `<li class="row"><span class="tx"><b>${esc(s.label||p.name)}</b><small>${esc(s.who)}</small><small>${esc(p.addr)}</small></span><span class="acts">${dirBtn(s.place)}</span></li>`}).join("")}</ul>`;
  o+=`<div class="sh"><h2>Flights</h2><span>All Southwest</span></div><div class="card"><ul class="list">${flights.map(f=>`<li class="row"><span class="tx"><b>${esc(f.who)}</b>${f.arrive?`<small>Lands ${esc(f.arrive)}${f.inFlight?" · "+esc(f.inFlight):""}${f.pickup?" · "+esc(f.pickup==="Rental car"?"Rental car":"Pickup: "+f.pickup):""}</small>`:""}<small>Flies home ${esc(f.leave)}${f.outFlight?" · "+esc(f.outFlight):""}</small></span></li>`).join("")}</ul><p class="foot">Christmas morning, everyone leaves for the airport at 7:15 AM.</p></div>`;
- o+=`<div class="sh"><h2>Know before you go</h2></div><div class="card">${tips.map(a=>`<div class="tip"><h3>${esc(a.h)}</h3><p>${esc(a.p)}</p></div>`).join("")}<div class="tip"><h3>Altitude</h3><p>Drink lots of water and know the signs. <a href="#pack">See Altitude 101</a>.</p></div></div>`;
- o+=`<div class="sh"><h2>On your phone</h2></div><div class="card pad"><p>Open this page in Safari, tap ${I.share} <b>Share</b>, then <b>Add to Home Screen</b>. It works offline and updates itself every morning.</p></div>`;
+ o+=`<div class="sh"><h2>Packing</h2></div><ul class="card list">${linkRow("#pack","Packing list",packN===packT?`All ${packT} packed`:`${packN} of ${packT} packed`)}</ul>`;
+ o+=`<div class="sh"><h2>Good to know</h2></div><div class="card">${tips.map(a=>`<div class="tip"><h3>${esc(a.h)}</h3><p>${esc(a.p)}</p></div>`).join("")}</div>`;
+ o+=`<div class="sh"><h2>Altitude 101</h2><span>We're a mile up</span></div><div class="card">${altitude.map(a=>`<div class="tip"><h3>${esc(a.h)}</h3><p>${esc(a.p)}</p></div>`).join("")}</div>`;
+ if(!(matchMedia("(display-mode: standalone)").matches||navigator.standalone))o+=`<div class="sh"><h2>On your phone</h2></div><div class="card pad"><p>Open this page in Safari, tap ${I.share} <b>Share</b>, then <b>Add to Home Screen</b>. It works offline and updates itself every morning.</p></div>`;
  o+=`<p class="note" style="text-align:center;margin:24px 20px 0">Questions, food allergies or a dinner to claim? Text Matt or Susan.</p>`;
  $("infoBody").innerHTML=o;
 };
@@ -1373,7 +1375,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.27-21";
+const APP_VERSION="2026.11.27-22";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
