@@ -263,6 +263,36 @@ nav.tabs svg{width:26px;height:26px}
    "q": "Rocky Mountain Presbyterian Church, 4097 Main St, Westminster, CO 80031",
    "note": ""
   },
+  "goldenmill": {
+   "name": "The Golden Mill",
+   "addr": "1012 Ford St, Golden",
+   "q": "The Golden Mill, 1012 Ford St, Golden, CO 80401",
+   "note": "Food hall with several kitchens and a self-pour tap wall. Opens at 11 AM."
+  },
+  "soneys": {
+   "name": "Soney's",
+   "addr": "4722 S Bannock St, Denver",
+   "q": "4722 S Bannock St, Denver, CO",
+   "note": "Garrit cooks eastern North Carolina barbecue."
+  },
+  "home": {
+   "name": "Matt and Susan's house",
+   "addr": "3875 W 118th Pl, Westminster",
+   "q": "3875 W 118th Pl, Westminster, CO 80031",
+   "note": ""
+  },
+  "hotel": {
+   "name": "Keith and Sandy's hotel",
+   "addr": "10600 Westminster Blvd, Westminster",
+   "q": "10600 Westminster Blvd, Westminster, CO 80020",
+   "note": ""
+  },
+  "airbnb": {
+   "name": "The Airbnb",
+   "addr": "11832 Newton St, Unit B, Westminster",
+   "q": "11832 Newton St Unit B, Westminster, CO",
+   "note": "Where Jared, Nikki, Will and Emily stay."
+  },
   "golden": {
    "name": "Downtown Golden",
    "addr": "Washington Ave, Golden",
@@ -279,7 +309,7 @@ nav.tabs svg{width:26px;height:26px}
    "name": "Red Rocks Amphitheatre",
    "addr": "18300 W Alameda Pkwy, Morrison",
    "q": "Red Rocks Amphitheatre, 18300 W Alameda Pkwy, Morrison, CO 80465",
-   "note": "Free entry and parking by day. Christmas in Color is a drive-through light show in the evening and needs tickets."
+   "note": "Free entry and parking by day; the amphitheatre is open 9 AM to 5 PM in winter. The Christmas in Color light show takes over in the evening, so go early."
   },
   "acreage": {
    "name": "Acreage cidery",
@@ -355,7 +385,10 @@ nav.tabs svg{width:26px;height:26px}
      "place": "den"
     }
    ],
-   "also": [],
+   "also": [
+    "airbnb",
+    "home"
+   ],
    "dinner": ""
   },
   {
@@ -440,7 +473,7 @@ nav.tabs svg{width:26px;height:26px}
     }
    ],
    "also": [],
-   "dinner": ""
+   "dinner": "Not decided yet. Claim it with Matt."
   },
   {
    "date": "2026-12-20",
@@ -455,9 +488,10 @@ nav.tabs svg{width:26px;height:26px}
    ],
    "ev": [],
    "also": [
-    "rmpc"
+    "rmpc",
+    "soneys"
    ],
-   "dinner": "Soney's in Englewood"
+   "dinner": "Soney's: Garrit's eastern North Carolina barbecue"
   },
   {
    "date": "2026-12-21",
@@ -468,9 +502,9 @@ nav.tabs svg{width:26px;height:26px}
    "art": "golden",
    "t": "Coors tour + Golden",
    "b": [
-    "Lunch in Golden.",
-    "Coors Brewery tour at 2 PM.",
-    "Red Rocks if we can. Christmas in Color starts at 5:30 PM."
+    "Red Rocks earlier in the day, if it's open.",
+    "Lunch at the Golden Mill food hall.",
+    "Coors Brewery tour at 2 PM."
    ],
    "ev": [
     {
@@ -478,18 +512,13 @@ nav.tabs svg{width:26px;height:26px}
      "label": "Coors Brewery tour",
      "place": "coors",
      "booking": "coors"
-    },
-    {
-     "at": "17:30",
-     "label": "Christmas in Color at Red Rocks, if we go",
-     "place": "redrocks",
-     "booking": "cic"
     }
    ],
    "also": [
-    "golden"
+    "redrocks",
+    "goldenmill"
    ],
-   "dinner": ""
+   "dinner": "Not decided yet. Claim it with Matt."
   },
   {
    "date": "2026-12-22",
@@ -538,7 +567,7 @@ nav.tabs svg{width:26px;height:26px}
     "estes",
     "rmnp"
    ],
-   "dinner": ""
+   "dinner": "Not decided yet. Claim it with Matt."
   },
   {
    "date": "2026-12-24",
@@ -562,7 +591,8 @@ nav.tabs svg{width:26px;height:26px}
     },
     {
      "at": "18:15",
-     "label": "Dinner, Advent readings and presents"
+     "label": "Dinner, Advent readings and presents",
+     "place": "home"
     }
    ],
    "also": [],
@@ -652,30 +682,6 @@ nav.tabs svg{width:26px;height:26px}
    "note": "Opens the ticket PDF to show at the gate."
   },
   {
-   "id": "cic",
-   "what": "Christmas in Color at Red Rocks",
-   "date": "2026-12-21",
-   "at": "17:30",
-   "party": "",
-   "place": "redrocks",
-   "status": "todo",
-   "link": "",
-   "linkLabel": "",
-   "note": "Drive-through light show. Needs tickets if we go."
-  },
-  {
-   "id": "blossoms",
-   "what": "Blossoms of Light",
-   "date": "",
-   "at": "",
-   "party": "",
-   "place": "botanic",
-   "status": "todo",
-   "link": "https://www.botanicgardens.org",
-   "linkLabel": "Get timed tickets",
-   "note": "Open 4:30 to 9 PM nightly through Dec 24. Timed tickets online only, not at the gate."
-  },
-  {
    "id": "rmnp",
    "what": "Rocky Mountain National Park",
    "date": "2026-12-23",
@@ -708,6 +714,7 @@ nav.tabs svg{width:26px;height:26px}
    "inFlight": "WN2931",
    "pickup": "Matt",
    "stay": "Airbnb",
+   "stayPlace": "airbnb",
    "leave": "Fri Dec 25, 8:55 AM",
    "outFlight": "WN1697"
   },
@@ -717,6 +724,7 @@ nav.tabs svg{width:26px;height:26px}
    "inFlight": "",
    "pickup": "Matt",
    "stay": "Airbnb",
+   "stayPlace": "airbnb",
    "leave": "Fri Dec 25, 10:50 AM",
    "outFlight": "WN1471"
   },
@@ -725,7 +733,8 @@ nav.tabs svg{width:26px;height:26px}
    "arrive": "Fri Dec 18, 7:10 AM",
    "inFlight": "WN3611",
    "pickup": "Siblings",
-   "stay": "Basement",
+   "stay": "Our basement",
+   "stayPlace": "home",
    "leave": "Fri Dec 25, 10:50 AM",
    "outFlight": "WN1471"
   },
@@ -734,7 +743,8 @@ nav.tabs svg{width:26px;height:26px}
    "arrive": "Sat Dec 19, 3:00 PM",
    "inFlight": "WN562",
    "pickup": "Rental car",
-   "stay": "Hotel",
+   "stay": "Hotel, 10600 Westminster Blvd",
+   "stayPlace": "hotel",
    "leave": "Fri Dec 25, 10:50 AM",
    "outFlight": "WN1471"
   },
@@ -744,6 +754,7 @@ nav.tabs svg{width:26px;height:26px}
    "inFlight": "",
    "pickup": "",
    "stay": "Home",
+   "stayPlace": "home",
    "leave": "Fri Dec 25, 10:50 AM",
    "outFlight": "WN1471"
   }
@@ -763,9 +774,9 @@ nav.tabs svg{width:26px;height:26px}
   },
   {
    "name": "Golden",
-   "place": "golden",
+   "place": "goldenmill",
    "drive": "30 min",
-   "text": "Old downtown and great food, with Coors and Red Rocks next door."
+   "text": "Old downtown and great food (the Golden Mill food hall is a go-to), with Coors and Red Rocks next door."
   },
   {
    "name": "Pearl Street, Boulder",
@@ -988,7 +999,7 @@ const ART={
   `<path d="M0 98L50 72L90 90L130 60L180 84L240 58L320 86V140H0Z" fill="#5e6f7a" opacity=".7"/>`+
   `<path d="M0 140V92L26 54L58 96L70 140Z" fill="#b5452a"/><path d="M40 140L70 70L104 120L100 140Z" fill="#9a3820"/><path d="M250 140L272 64L304 110L300 140Z" fill="#b5452a"/><path d="M286 140L312 80L320 92V140Z" fill="#8a311b"/>`+
   `<path d="M0 124C100 118 220 128 320 120V140H0Z" fill="#eef5f4"/>`+
-  `<g transform="translate(110 54)"><path d="M6 72V22M94 72V22" stroke="#e8e2d0" stroke-width="5"/><path d="M0 26Q50 -8 100 26" stroke="#e8e2d0" stroke-width="7" fill="none"/><path id="arcT" d="M8 22Q50 -6 92 22" fill="none"/><text font-size="8.5" font-weight="800" fill="#7a3b2a" font-family="-apple-system,system-ui,sans-serif" letter-spacing=".5"><textPath href="#arcT" startOffset="50%" text-anchor="middle">WELCOME TO GOLDEN</textPath></text></g>`,
+  `<g transform="translate(110 54)"><path d="M6 72V22M94 72V22" stroke="#e8e2d0" stroke-width="5"/><path d="M0 26Q50 -8 100 26" stroke="#e8e2d0" stroke-width="7" fill="none"/><path id="arcT" d="M8 22Q50 -6 92 22" fill="none"/><text font-size="6.6" font-weight="800" fill="#7a3b2a" font-family="-apple-system,system-ui,sans-serif" letter-spacing=".2"><textPath href="#arcT" startOffset="50%" text-anchor="middle">WELCOME TO GOLDEN</textPath></text></g>`,
  putt:()=>sky("#2a1f4a","#f29b5a")+`<circle cx="250" cy="96" r="22" fill="#ffd58a" opacity=".9"/><path d="M0 100L40 78L80 94L130 66L180 90L230 72L320 98V140H0Z" fill="#3b2b4f"/>`+
   `<ellipse cx="160" cy="138" rx="210" ry="34" fill="#2f8a5f"/><ellipse cx="190" cy="122" rx="9" ry="3" fill="#123d29"/><path d="M190 122V72" stroke="#fff" stroke-width="2.5"/><path d="M190 72L216 80L190 88Z" fill="#b3202a"/><circle cx="132" cy="126" r="6" fill="#fff"/><circle cx="130" cy="124" r="1" fill="#d8dedc"/><circle cx="134" cy="127" r="1" fill="#d8dedc"/>`+
   `<path d="M0 18Q80 50 160 22Q240 50 320 18" stroke="#2a2340" stroke-width="1" fill="none"/>`+[...Array(15)].map((_,i)=>{const x=10+i*21.4,y=i<8?18+Math.sin(i/7*Math.PI)*16:22+Math.sin((i-7)/7*Math.PI)*16;return `<circle cx="${x.toFixed(0)}" cy="${(y+2).toFixed(0)}" r="3" fill="${["#f2c14e","#ff5a5f","#7fd1a8","#8ab4ff"][i%4]}"/>`}).join(""),
@@ -1099,7 +1110,7 @@ const renderPack=()=>{
 
 /* INFO */
 const renderInfo=()=>{
- let o=`<div class="sh"><h2>Flights</h2><span>All Southwest</span></div><ul class="card list">${flights.map(f=>`<li class="row"><span class="tx"><b>${esc(f.who)}</b>${f.arrive?`<small>Lands ${esc(f.arrive)}${f.inFlight?" · "+esc(f.inFlight):""}${f.pickup?" · "+esc(f.pickup==="Rental car"?"Rental car":"Pickup: "+f.pickup):""}</small>`:""}<small>Staying: ${esc(f.stay)} · Flies ${esc(f.leave)}${f.outFlight?" · "+esc(f.outFlight):""}</small></span></li>`).join("")}</ul>`;
+ let o=`<div class="sh"><h2>Flights</h2><span>All Southwest</span></div><ul class="card list">${flights.map(f=>`<li class="row"><span class="tx"><b>${esc(f.who)}</b>${f.arrive?`<small>Lands ${esc(f.arrive)}${f.inFlight?" · "+esc(f.inFlight):""}${f.pickup?" · "+esc(f.pickup==="Rental car"?"Rental car":"Pickup: "+f.pickup):""}</small>`:""}<small>Staying: ${esc(f.stay)} · Flies ${esc(f.leave)}${f.outFlight?" · "+esc(f.outFlight):""}</small></span>${f.stayPlace?`<span class="acts">${dirBtn(f.stayPlace)}</span>`:""}</li>`).join("")}</ul>`;
  o+=`<p class="note" style="margin:-6px 20px 0">Christmas morning: everyone leaves for the airport around 7:15 AM.</p>`;
  o+=`<div class="sh"><h2>Christmas Eve</h2></div><ul class="card list">${eve.map(e=>`<li class="row"><span class="tm" style="flex-basis:5.6em">${esc(e.at)}</span><span class="tx">${esc(e.p)}</span></li>`).join("")}</ul>`;
  o+=`<div class="sh"><h2>Sibling gift exchange</h2><span>$75 each</span></div><ul class="card list">${pairs.map(p=>`<li class="row"><span class="tx"><b>${esc(p[0])}</b><small>gives to ${esc(p[1])}</small></span></li>`).join("")}</ul><p class="note" style="margin:-6px 20px 0">We open them in Colorado and fly home the next morning, so pick something that packs flat.</p>`;
@@ -1253,7 +1264,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.27-3";
+const APP_VERSION="2026.11.27-5";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
