@@ -232,7 +232,7 @@ button.btn{cursor:pointer}
 
 <section class="view" id="v-today" aria-label="Today">
   <header class="hdr hero">
-    <p class="kick" id="kick">Thu Dec 17 to Fri Dec 25 · Denver</p>
+    <p class="kick" id="kick">Thu Dec 17 to Fri Dec 25</p>
     <h1 class="fest">Denver <span>Christmas</span></h1>
     <div class="tile" id="tile" aria-live="polite"><b class="num" id="c1">--</b><span class="lab" id="l1">until Denver Christmas begins</span><small id="s1">Thu Dec 17, about 7:30 PM</small></div>
   </header>
@@ -1138,7 +1138,7 @@ const renderToday=now=>{
  body.innerHTML=o;
  const ix=$("instx");if(ix)ix.onclick=()=>{store.set("dc-install-x",true);renderToday(new Date())};
  document.querySelector(".hero").classList.toggle("compact",phase==="during");
- $("kick").textContent=phase==="during"?`${dayLabel(days[todayIdx])} · Day ${todayIdx+1} of ${days.length}`:"Thu Dec 17 to Fri Dec 25 · Denver";
+ $("kick").textContent=phase==="during"?`${dayLabel(days[todayIdx])} · Day ${todayIdx+1} of ${days.length}`:"Thu Dec 17 to Fri Dec 25";
 };
 
 /* WEEK */
@@ -1373,7 +1373,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.27-20";
+const APP_VERSION="2026.11.27-21";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
