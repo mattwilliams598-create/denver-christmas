@@ -992,9 +992,33 @@ const ART={
   o+=`<path d="M0 30Q60 52 120 34" stroke="#3a4f4a" stroke-width="1" fill="none"/><path d="M200 34Q260 52 320 30" stroke="#3a4f4a" stroke-width="1" fill="none"/>`;
   [[10,33],[30,40],[52,44],[74,43],[96,39],[212,39],[234,43],[256,44],[278,40],[300,34]].forEach(([x,y],i)=>o+=`<circle cx="${x}" cy="${y}" r="2.4" fill="${["#f2c14e","#ff5a5f","#7fd1a8"][i%3]}"/>`);
   return o},
- church:()=>sky("#102b33","#4b7c84")+stars(24,11,56)+range("#3a6668",false)+snow+pine(40,92,1)+pine(70,100,.7)+pine(276,94,.95)+
-  `<g transform="translate(116 22)"><rect x="34" y="18" width="20" height="34" fill="#f4f1ea"/><path d="M30 20L44 -6L58 20Z" fill="#e6e1d6"/><path d="M44 -14v10M39 -9h10" stroke="#f2c14e" stroke-width="2.4"/><rect x="40" y="26" width="8" height="10" rx="4" fill="#ffd98a"/><rect x="0" y="50" width="88" height="46" fill="#f4f1ea"/><path d="M-6 52L44 26L94 52Z" fill="#e6e1d6"/><path d="M-6 52L44 26L94 52" stroke="#fff" stroke-width="4" fill="none"/>${[10,26,58,74].map(x=>`<rect x="${x}" y="60" width="8" height="14" rx="4" fill="#ffd98a"/>`).join("")}<path d="M36 96V80a8 8 0 0116 0v16Z" fill="#b3202a"/></g>`+
-  `<g transform="translate(226 100)"><ellipse cx="22" cy="12" rx="22" ry="10" fill="#2b2f2e"/><path d="M6 20L2 32M38 20L42 32" stroke="#2b2f2e" stroke-width="3"/><rect x="34" y="-10" width="6" height="14" fill="#2b2f2e"/><path d="M37 -12c-6-6 6-10 0-18M41 -14c-4-5 5-8 1-14" stroke="#dfe7e4" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".8"/></g>`,
+ church:()=>sky("#2f6fae","#b9d6ec")+`<g fill="#fff" opacity=".85"><ellipse cx="60" cy="26" rx="30" ry="9"/><ellipse cx="84" cy="22" rx="20" ry="8"/><ellipse cx="250" cy="34" rx="34" ry="8"/><ellipse cx="274" cy="30" rx="18" ry="7"/></g>`+
+  `<path d="M0 100L50 80L96 92L150 72L210 90L260 76L320 96V140H0Z" fill="#8fb1c6" opacity=".6"/>`+
+  `<g transform="translate(0 2)">`+
+  /* roof plane behind the gables */
+  `<path d="M96 66H224L236 84H84Z" fill="#5e8f63"/>`+
+  /* left gable wing */
+  `<path d="M82 84L117 54L152 84Z" fill="#5e8f63"/><path d="M89 84L117 60L145 84Z" fill="#f7f6f1"/><rect x="88" y="84" width="58" height="36" fill="#f7f6f1"/>`+
+  `<path d="M88 90H146M88 96H146M88 102H146M88 108H146M88 114H146" stroke="#e2e0d8" stroke-width=".8"/>`+
+  `${[96,110,124].map(x=>`<rect x="${x}" y="90" width="7" height="20" fill="#26343a"/><path d="M${x} 100h7" stroke="#f7f6f1" stroke-width="1"/>`).join("")}<rect x="112" y="68" width="10" height="10" fill="#26343a"/>`+
+  /* right gable wing with round window */
+  `<path d="M168 84L203 54L238 84Z" fill="#5e8f63"/><path d="M175 84L203 60L231 84Z" fill="#f7f6f1"/><rect x="174" y="84" width="58" height="36" fill="#f7f6f1"/>`+
+  `<path d="M174 90H232M174 96H232M174 102H232M174 108H232M174 114H232" stroke="#e2e0d8" stroke-width=".8"/>`+
+  `<circle cx="203" cy="73" r="5.5" fill="#f7f6f1" stroke="#c9c6bc" stroke-width="1.4"/><circle cx="203" cy="73" r="2.6" fill="#26343a"/>`+
+  `${[184,198,212].map(x=>`<rect x="${x}" y="90" width="7" height="20" fill="#26343a"/><path d="M${x} 100h7" stroke="#f7f6f1" stroke-width="1"/>`).join("")}`+
+  /* center tower, spire and weathervane */
+  `<rect x="146" y="50" width="28" height="70" fill="#fbfaf6"/><path d="M146 50H174" stroke="#d9d6cc" stroke-width="1.5"/>`+
+  `<path d="M144 52L160 8L176 52Z" fill="#6c9e70"/><path d="M160 8L176 52H160Z" fill="#4e7f55"/>`+
+  `<path d="M160 8V1M155 4h10M157 1.5l6 5" stroke="#3b3f3d" stroke-width="1.2"/>`+
+  `<path d="M152 70V62a8 8 0 0116 0v8Z" fill="#26343a"/><path d="M148 80L160 72L172 80Z" fill="#f7f6f1" stroke="#d9d6cc" stroke-width="1"/><path d="M155 86V80a5 5 0 0110 0v6Z" fill="#26343a"/>`+
+  /* entry porch */
+  `<path d="M140 100H180L176 94H144Z" fill="#5e8f63"/><rect x="144" y="100" width="2.5" height="20" fill="#e8e6de"/><rect x="173.5" y="100" width="2.5" height="20" fill="#e8e6de"/><rect x="154" y="104" width="12" height="16" fill="#3a2a22"/>`+
+  `</g>`+
+  `<path d="M0 120C90 114 200 126 320 116V140H0Z" fill="#eef5f4"/>`+
+  /* shrubs */
+  `<g fill="#3f6e45">${[[86,121,7],[100,123,6],[138,122,6],[186,122,7],[222,121,8],[238,124,6]].map(([x,y,r])=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*.7}"/>`).join("")}</g>`+
+  pine(30,92,1)+pine(56,100,.7)+
+  `<g transform="translate(262 106) scale(.8)"><ellipse cx="22" cy="12" rx="22" ry="10" fill="#2b2f2e"/><path d="M6 20L2 32M38 20L42 32" stroke="#2b2f2e" stroke-width="3"/><rect x="34" y="-10" width="6" height="14" fill="#2b2f2e"/><path d="M37 -12c-6-6 6-10 0-18M41 -14c-4-5 5-8 1-14" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".9"/></g>`,
  golden:()=>sky("#2c5576","#f0b75f")+`<circle cx="70" cy="70" r="20" fill="#fff0c4" opacity=".9"/>`+
   `<path d="M0 98L50 72L90 90L130 60L180 84L240 58L320 86V140H0Z" fill="#5e6f7a" opacity=".7"/>`+
   `<path d="M0 140V92L26 54L58 96L70 140Z" fill="#b5452a"/><path d="M40 140L70 70L104 120L100 140Z" fill="#9a3820"/><path d="M250 140L272 64L304 110L300 140Z" fill="#b5452a"/><path d="M286 140L312 80L320 92V140Z" fill="#8a311b"/>`+
@@ -1264,7 +1288,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.27-5";
+const APP_VERSION="2026.11.27-6";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
