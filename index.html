@@ -58,6 +58,7 @@ h1,h2,h3,p{margin:0}
 .hdr h1{font-size:2.5rem;line-height:1.02}
 .hdr h1 span{color:var(--gold)}
 .hdr .sub{color:#cfe0d8;margin-top:6px;font-size:.94rem}
+.hdr .back{display:inline-flex;align-items:center;gap:6px;color:var(--gold);font-weight:600;font-size:1.02rem;text-decoration:none;margin:-6px 0 10px -2px;min-height:44px}.hdr .back svg{width:11px;height:18px}
 .hero{text-align:center;padding-bottom:6px}
 .hero h1{font-size:3.1rem}
 .hero.compact h1{font-size:2.1rem}
@@ -184,8 +185,8 @@ nav.tabs{position:fixed;z-index:50;left:50%;bottom:max(calc(env(safe-area-inset-
  border:.5px solid rgba(0,0,0,.08);box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 10px 30px rgba(0,0,0,.14);
  transform:translate(-50%,0)}
 nav.tabs.settle{transition:transform .32s cubic-bezier(.25,.8,.3,1)}
-nav.tabs .in{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
-nav.tabs .lens{position:absolute;top:0;bottom:0;left:0;width:20%;border-radius:30px;background:rgba(118,118,128,.14);box-shadow:0 0 0 .5px rgba(0,0,0,.04) inset;
+nav.tabs .in{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+nav.tabs .lens{position:absolute;top:0;bottom:0;left:0;width:25%;border-radius:30px;background:rgba(118,118,128,.14);box-shadow:0 0 0 .5px rgba(0,0,0,.04) inset;
  transform:translateX(calc(var(--i,0) * 100%));transition:transform .28s cubic-bezier(.25,.8,.3,1)}
 nav.tabs a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;border-radius:30px;color:#1c1c1e;text-decoration:none;font-size:10.5px;font-weight:600;letter-spacing:.01em;transition:color .25s}
 nav.tabs a span{line-height:1.1}
@@ -249,17 +250,17 @@ button.btn{cursor:pointer}
 </section>
 
 <section class="view" id="v-bookings" aria-label="Bookings">
-  <header class="hdr"><h1 class="fest">Book<span>ings</span></h1><p class="sub">Reservations and tickets, plus the places we can just walk into.</p></header>
+  <header class="hdr"><h1 class="fest">Book<span>ings</span></h1><p class="sub">Reservations and tickets, places we can just walk into, and more to do if there's time.</p></header>
   <div id="bookBody"></div>
 </section>
 
 <section class="view" id="v-pack" aria-label="Packing list">
-  <header class="hdr"><h1 class="fest">Pack<span>ing</span></h1><p class="sub" id="packCount">Check things off as they go in the bag. Your checks stay on this phone.</p><div class="prog" aria-hidden="true"><i id="packBar"></i></div></header>
+  <header class="hdr"><a class="back" href="#info"><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Trip info</a><h1 class="fest">Pack<span>ing</span></h1><p class="sub" id="packCount">Check things off as they go in the bag. Your checks stay on this phone.</p><div class="prog" aria-hidden="true"><i id="packBar"></i></div></header>
   <div id="packBody"></div>
 </section>
 
 <section class="view" id="v-info" aria-label="Trip info">
-  <header class="hdr"><h1 class="fest">Trip <span>info</span></h1><p class="sub">Where everyone's staying, more to do, flights and tips.</p></header>
+  <header class="hdr"><h1 class="fest">Trip <span>info</span></h1><p class="sub">Packing, where everyone's staying, flights and tips.</p></header>
   <div id="infoBody"></div>
 </section>
 
@@ -271,7 +272,6 @@ button.btn{cursor:pointer}
   <a href="#today" data-v="today"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path class="f" d="M14 3.2l3.2 6.6 7.2.9-5.3 5 1.4 7.2L14 19.4l-6.5 3.5 1.4-7.2-5.3-5 7.2-.9z"/></svg><span>Today</span></a>
   <a href="#week" data-v="week"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect class="f" x="3.5" y="5.5" width="21" height="19" rx="4"/><path d="M3.5 11h21M9 3v5M19 3v5"/><path d="M9 16h.01M14 16h.01M19 16h.01M9 20h.01M14 20h.01" stroke-width="2.6"/></svg><span>Week</span></a>
   <a href="#bookings" data-v="bookings"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path class="f" d="M3.5 9V7a2 2 0 012-2h17a2 2 0 012 2v2a4 4 0 000 8v2a2 2 0 01-2 2h-17a2 2 0 01-2-2v-2a4 4 0 000-8z"/><path d="M17.5 6v14" stroke-dasharray="2.2 2.6" stroke-linecap="round"/></svg><span>Bookings</span></a>
-  <a href="#pack" data-v="pack"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect class="f" x="3.5" y="8.5" width="21" height="15" rx="3.5"/><path d="M10 8.5V6a2 2 0 012-2h4a2 2 0 012 2v2.5M3.5 15h21"/></svg><span>Pack</span></a>
   <a href="#info" data-v="info"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle class="f" cx="14" cy="14" r="10.5"/><path d="M14 12.5v7"/><circle cx="14" cy="8.6" r="1.3" fill="currentColor" stroke="none"/></svg><span>Info</span></a>
 </div></nav>
 
@@ -423,7 +423,6 @@ button.btn{cursor:pointer}
    "date": "2026-12-17",
    "d": "Thu",
    "n": "Dec 17",
-   "stop": "Arrivals",
    "art": "arrive",
    "t": "Arrivals",
    "ev": [
@@ -446,10 +445,9 @@ button.btn{cursor:pointer}
    "date": "2026-12-18",
    "d": "Fri",
    "n": "Dec 18",
-   "stop": "Winter Park",
    "high": 1,
    "art": "gondola",
-   "t": "Casa Bonita + Winter Park",
+   "t": "Winter Park",
    "ev": [
     {
      "at": "07:10",
@@ -506,7 +504,6 @@ button.btn{cursor:pointer}
    "date": "2026-12-19",
    "d": "Sat",
    "n": "Dec 19",
-   "stop": "Christkindlmarket",
    "art": "market",
    "t": "Christkindlmarket",
    "ev": [
@@ -541,10 +538,9 @@ button.btn{cursor:pointer}
    "date": "2026-12-20",
    "d": "Sun",
    "n": "Dec 20",
-   "stop": "Boulder",
    "foot": 1,
    "art": "church",
-   "t": "Church + Boulder",
+   "t": "Boulder",
    "ev": [
     {
      "when": "Morning",
@@ -572,10 +568,9 @@ button.btn{cursor:pointer}
    "date": "2026-12-21",
    "d": "Mon",
    "n": "Dec 21",
-   "stop": "Golden + Coors",
    "foot": 1,
    "art": "golden",
-   "t": "Coors tour + Golden",
+   "t": "Golden",
    "ev": [
     {
      "when": "Morning",
@@ -604,9 +599,8 @@ button.btn{cursor:pointer}
    "date": "2026-12-22",
    "d": "Tue",
    "n": "Dec 22",
-   "stop": "Putt-putt night",
    "art": "putt",
-   "t": "Easy day",
+   "t": "Rest Day",
    "ev": [
     {
      "when": "Daytime",
@@ -634,7 +628,6 @@ button.btn{cursor:pointer}
    "date": "2026-12-23",
    "d": "Wed",
    "n": "Dec 23",
-   "stop": "Estes Park",
    "high": 1,
    "art": "estes",
    "t": "Estes Park",
@@ -672,7 +665,6 @@ button.btn{cursor:pointer}
    "date": "2026-12-24",
    "d": "Thu",
    "n": "Dec 24",
-   "stop": "Christmas Eve",
    "eve": 1,
    "art": "eve",
    "t": "Christmas Eve",
@@ -712,9 +704,8 @@ button.btn{cursor:pointer}
    "date": "2026-12-25",
    "d": "Fri",
    "n": "Dec 25",
-   "stop": "Fly home",
    "art": "home",
-   "t": "Merry Christmas! Fly home",
+   "t": "Fly home",
    "ev": [
     {
      "at": "07:15",
@@ -1140,7 +1131,7 @@ const renderToday=now=>{
   const x=days[0];
   o+=`<div class="sh"><h2>First up</h2></div><article class="card">${dayHead(x,dayLabel(x))}${dayBody(x,false,now)}</article>`;
   const booked=bookings.filter(b=>b.status==="booked").length,todo=bookings.filter(b=>b.status==="todo").length;
-  o+=`<div class="sh"><h2>Get ready</h2></div><ul class="card list">${linkRow("#bookings","Bookings",`${booked} booked${todo?` · ${todo} still need tickets`:""}`)}${linkRow("#pack","Packing list",`${packed} of ${total} packed · altitude tips`)}${linkRow("#info","Trip info","Where everyone's staying, more to do, flights")}</ul>`;
+  o+=`<div class="sh"><h2>Get ready</h2></div><ul class="card list">${linkRow("#bookings","Bookings",`${booked} booked${todo?` · ${todo} still need tickets`:""}`)}${linkRow("#pack","Packing list",`${packed} of ${total} packed · altitude tips`)}${linkRow("#info","Trip info","Where everyone's staying, flights and tips")}</ul>`;
  }else{
   o+=`<article class="card" style="margin-top:16px">${art("home","art","Flying home")}<div class="pad"><h2 class="fest dtitle">Merry Christmas!</h2><p class="note">Thanks for coming. Safe travels home, and on to Greenville.</p></div></article>`;
  }
@@ -1167,10 +1158,11 @@ const renderBookings=()=>{
   <div class="btns">${b.link?`<a class="btn" href="${esc(b.link)}" target="_blank" rel="noopener">${b.linkLabel==="Tickets"?I.tix:I.res}${esc(b.linkLabel)}</a>`:""}${p?`<a class="btn sec" href="${mapsUrl(b.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}</div></div></article>`};
  const by=s=>bookings.filter(b=>b.status===s).sort((a,b)=>(a.date+a.at).localeCompare(b.date+b.at));
  const sec=(title,list)=>list.length?`<div class="sh"><h2>${title}</h2></div>${list.map(card).join("")}`:"";
- $("bookBody").innerHTML=sec("Booked",by("booked"))+sec("Still needs tickets",by("todo"))+sec("No reservation needed",by("gate"));
+ $("bookBody").innerHTML=sec("Booked",by("booked"))+sec("Still needs tickets",by("todo"))+sec("No reservation needed",by("gate"))+`<div class="sh"><h2>More to do</h2><span>If there's time</span></div><ul class="card list">${ideas.map(d=>optRow({label:d.name,place:d.place,note:`About ${d.drive} away · ${d.text}`})).join("")}</ul>`;
 };
 
 /* PACK */
+let packN=0,packT=0;
 const renderPack=()=>{
  const st=store.get("dc-pack",{});let n=0,t=0;
  let o=packing.map((g,gi)=>`<div class="sh"><h2>${esc(g.group)}</h2></div><ul class="card list">${g.items.map((it,ii)=>{const k=gi+"-"+ii;t++;if(st[k])n++;return `<li><label class="row"><input type="checkbox" data-k="${k}"${st[k]?" checked":""}><span class="tx"><b>${esc(it)}</b></span></label></li>`}).join("")}</ul>`).join("");
@@ -1178,15 +1170,15 @@ const renderPack=()=>{
  o+=`<div style="text-align:center"><button class="linkbtn" id="packReset">Uncheck everything</button></div>`;
  $("packBody").innerHTML=o;
  $("packCount").textContent=n===t?`All ${t} packed. Denver, here we come!`:`${n} of ${t} packed. Your checks stay on this phone.`;
- $("packBar").style.width=(t?n/t*100:0)+"%";
+ $("packBar").style.width=(t?n/t*100:0)+"%";packN=n;packT=t;if($("infoBody").innerHTML)renderInfo();
  $("packBody").querySelectorAll("input[data-k]").forEach(cb=>cb.addEventListener("change",()=>{const s=store.get("dc-pack",{});s[cb.dataset.k]=cb.checked;store.set("dc-pack",s);renderPack()}));
  $("packReset").onclick=()=>{store.set("dc-pack",{});renderPack()};
 };
 
 /* INFO */
 const renderInfo=()=>{
- let o=`<div class="sh"><h2>Where we're staying</h2></div><ul class="card list">${stays.map(s=>{const p=places[s.place];return `<li class="row"><span class="tx"><b>${esc(s.label||p.name)}</b><small>${esc(s.who)}</small><small>${esc(p.addr)}</small></span><span class="acts">${dirBtn(s.place)}</span></li>`}).join("")}</ul>`;
- o+=`<div class="sh"><h2>More to do</h2><span>If there's time</span></div><ul class="card list">${ideas.map(d=>optRow({label:d.name,place:d.place,note:`About ${d.drive} away · ${d.text}`})).join("")}</ul>`;
+ let o=`<div class="sh"><h2>Before you go</h2></div><ul class="card list">${linkRow("#pack","Packing list",packN===packT?`All ${packT} packed · altitude tips`:`${packN} of ${packT} packed · altitude tips`)}</ul>`;
+ o+=`<div class="sh"><h2>Where we're staying</h2></div><ul class="card list">${stays.map(s=>{const p=places[s.place];return `<li class="row"><span class="tx"><b>${esc(s.label||p.name)}</b><small>${esc(s.who)}</small><small>${esc(p.addr)}</small></span><span class="acts">${dirBtn(s.place)}</span></li>`}).join("")}</ul>`;
  o+=`<div class="sh"><h2>Flights</h2><span>All Southwest</span></div><div class="card"><ul class="list">${flights.map(f=>`<li class="row"><span class="tx"><b>${esc(f.who)}</b>${f.arrive?`<small>Lands ${esc(f.arrive)}${f.inFlight?" · "+esc(f.inFlight):""}${f.pickup?" · "+esc(f.pickup==="Rental car"?"Rental car":"Pickup: "+f.pickup):""}</small>`:""}<small>Flies home ${esc(f.leave)}${f.outFlight?" · "+esc(f.outFlight):""}</small></span></li>`).join("")}</ul><p class="foot">Christmas morning, everyone leaves for the airport at 7:15 AM.</p></div>`;
  o+=`<div class="sh"><h2>Know before you go</h2></div><div class="card">${tips.map(a=>`<div class="tip"><h3>${esc(a.h)}</h3><p>${esc(a.p)}</p></div>`).join("")}<div class="tip"><h3>Altitude</h3><p>Drink lots of water and know the signs. <a href="#pack">See Altitude 101</a>.</p></div></div>`;
  o+=`<div class="sh"><h2>On your phone</h2></div><div class="card pad"><p>Open this page in Safari, tap ${I.share} <b>Share</b>, then <b>Add to Home Screen</b>. It works offline and updates itself every morning.</p></div>`;
@@ -1282,10 +1274,10 @@ const draw=()=>{
   const fill=isT?"#f2c14e":(past?"#b3202a":"#fff"),r=isT?13:9;
   const up=above[i]??(i%2);const nameY=up?y-34:y+30,dayY=up?y-18:y+46;
   const onSky=nameY<H*.6;const col=onSky?"#fff":"#14201b",halo=onSky?"#0d2a22":"#fff";
-  o+=`<g class="stop" tabindex="0" role="link" data-i="${i}" aria-label="${d.d} ${d.n}: ${esc(d.stop)}">`;
+  o+=`<g class="stop" tabindex="0" role="link" data-i="${i}" aria-label="${d.d} ${d.n}: ${esc(d.t)}">`;
   if(isT)o+=`<circle cx="${x}" cy="${y}" r="21" fill="none" stroke="#f2c14e" stroke-width="3" opacity=".7"/>`;
   o+=`<circle cx="${x}" cy="${y}" r="24" fill="transparent"/><circle class="dot" cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="#b3202a" stroke-width="3"/>`;
-  o+=`<text class="lab" x="${x}" y="${nameY}" text-anchor="middle" fill="${col}" stroke="${halo}">${esc(d.stop)}</text>`;
+  o+=`<text class="lab" x="${x}" y="${nameY}" text-anchor="middle" fill="${col}" stroke="${halo}">${esc(d.t)}</text>`;
   o+=`<text class="lab sm" x="${x}" y="${dayY}" text-anchor="middle" fill="${onSky?"#ffe9b3":"#4d5a54"}" stroke="${halo}">${isT?"Today":d.d+" "+d.n.slice(4)}</text></g>`});
  o+=`<path id="strail" fill="none" stroke="#f2c14e" stroke-width="2.5" stroke-dasharray="1 7" stroke-linecap="round" opacity=".85"/>`;
  o+=`<g id="sleigh"><g transform="scale(.6)"><g fill="#f2c14e"><path d="M0 0 C10 -6 30 -6 40 0 L44 -10 L50 -12 L48 -4 L52 2 L46 6 L42 4 L40 14 L36 14 L36 6 L10 6 L8 14 L4 14 L4 6 C0 6 -4 4 -2 0 Z" transform="translate(150 0)"/><path d="M0 0 C10 -6 30 -6 40 0 L44 -10 L50 -12 L48 -4 L52 2 L46 6 L42 4 L40 14 L36 14 L36 6 L10 6 L8 14 L4 14 L4 6 C0 6 -4 4 -2 0 Z" transform="translate(95 4)"/><path d="M0 0 C10 -6 30 -6 40 0 L44 -10 L50 -12 L48 -4 L52 2 L46 6 L42 4 L40 14 L36 14 L36 6 L10 6 L8 14 L4 14 L4 6 C0 6 -4 4 -2 0 Z" transform="translate(40 8)"/></g><circle cx="200" cy="-4" r="3.5" fill="#ff3b3b"/><path d="M-50 10 L40 12" stroke="#f2c14e" stroke-width="1.5"/><path d="M-110 0 H-50 C-44 0 -40 6 -42 14 L-48 30 H-104 C-114 30 -118 20 -112 12 Z" fill="#b3202a"/><path d="M-118 38 H-40 C-34 38 -32 32 -36 30" stroke="#f2c14e" stroke-width="3" fill="none"/><circle cx="-84" cy="-6" r="10" fill="#b3202a"/><circle cx="-84" cy="-16" r="5" fill="#fff"/><rect x="-104" y="-14" width="22" height="16" rx="3" fill="#7a3b2a"/></g></g>`;
@@ -1336,15 +1328,15 @@ const tickHeader=now=>{
 };
 
 /* views and navigation */
-const VIEWS=["today","week","bookings","pack","info"];
+const VIEWS=["today","week","bookings","info","pack"];const tabOf=v=>v==="pack"?"info":v;
 const show=()=>{
  const h=location.hash.slice(1)||"today";let v=h.startsWith("day-")?"week":(VIEWS.includes(h)?h:"today");
  const changed=v!==view;view=v;
  const prevI=VIEWS.indexOf(lastView),ni=VIEWS.indexOf(v);lastView=v;
  VIEWS.forEach(x=>{const el=$("v-"+x);el.classList.toggle("on",x===v);if(x===v&&changed){el.classList.toggle("from-left",ni<prevI);const kids=el.querySelectorAll(":scope>:not(.hdr),:scope>.hdr>*");kids.forEach(k=>k.style.animation="none");void el.offsetWidth;kids.forEach(k=>k.style.animation="")}});
- const lens=document.querySelector("nav.tabs .lens");if(lens)lens.style.setProperty("--i",ni);
+ const lens=document.querySelector("nav.tabs .lens");if(lens)lens.style.setProperty("--i",VIEWS.indexOf(tabOf(v)));
  if(changed)setBar(0,true);
- document.querySelectorAll("nav.tabs a").forEach(a=>{if(a.dataset.v===v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+ document.querySelectorAll("nav.tabs a").forEach(a=>{if(a.dataset.v===tabOf(v))a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
  if(v==="today")draw();
  if(h.startsWith("day-")){const d=$(h);if(d){d.open=true;setTimeout(()=>d.scrollIntoView({block:"start"}),0)}}
  else if(changed)window.scrollTo(0,0);
@@ -1381,7 +1373,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.27-18";
+const APP_VERSION="2026.11.27-19";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
