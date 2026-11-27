@@ -318,12 +318,6 @@ button.btn{cursor:pointer}
    "q": "The Golden Mill, 1012 Ford St, Golden, CO 80401",
    "note": "Food hall with several kitchens and a self-pour tap wall. Opens at 11 AM."
   },
-  "soneys": {
-   "name": "Soney's",
-   "addr": "4722 S Bannock St, Denver",
-   "q": "4722 S Bannock St, Denver, CO",
-   "note": "Garrit cooks eastern North Carolina barbecue."
-  },
   "home": {
    "name": "Our house",
    "addr": "3875 W 118th Pl, Westminster",
@@ -400,6 +394,12 @@ button.btn{cursor:pointer}
    "name": "Pearl Street Mall",
    "addr": "Pearl St, Boulder",
    "q": "Pearl Street Mall, Boulder, CO",
+   "note": ""
+  },
+  "avanti": {
+   "name": "Avanti F&B Boulder",
+   "addr": "1401 Pearl St, Boulder",
+   "q": "Avanti F&B, 1401 Pearl St, Boulder, CO 80302",
    "note": ""
   },
   "dushanbe": {
@@ -538,9 +538,10 @@ button.btn{cursor:pointer}
    "date": "2026-12-20",
    "d": "Sun",
    "n": "Dec 20",
-   "stop": "Englewood",
+   "stop": "Boulder",
+   "foot": 1,
    "art": "church",
-   "t": "Church + Englewood",
+   "t": "Church + Boulder",
    "ev": [
     {
      "when": "Morning",
@@ -548,10 +549,16 @@ button.btn{cursor:pointer}
      "place": "rmpc"
     },
     {
+     "when": "Afternoon",
+     "label": "Tea at the Dushanbe Teahouse",
+     "place": "dushanbe",
+     "note": "Hand-built in Tajikistan. Afternoon Tea is 3 to 5 PM and needs a reservation a day ahead"
+    },
+    {
      "when": "Evening",
-     "label": "Dinner at Soney's",
-     "place": "soneys",
-     "note": "Garrit cooks eastern North Carolina barbecue"
+     "label": "Dinner at Avanti food hall",
+     "place": "avanti",
+     "note": "Pearl Street Mall: several kitchens, a bar and a rooftop"
     }
    ],
    "options": [],
@@ -879,18 +886,6 @@ button.btn{cursor:pointer}
    "text": "Old downtown and great food (the Golden Mill food hall is a go-to), with Coors and Red Rocks next door."
   },
   {
-   "name": "Pearl Street, Boulder",
-   "place": "pearl",
-   "drive": "25 min",
-   "text": "Shops and food on the pedestrian mall."
-  },
-  {
-   "name": "Dushanbe Teahouse",
-   "place": "dushanbe",
-   "drive": "25 min",
-   "text": "A hand-carved Tajik teahouse in Boulder. Great for tea and lunch."
-  },
-  {
    "name": "Chautauqua Park",
    "place": "chautauqua",
    "drive": "30 min",
@@ -1070,8 +1065,7 @@ const ART={
   `<path d="M0 120C90 114 200 126 320 116V140H0Z" fill="#eef5f4"/>`+
   /* shrubs */
   `<g fill="#3f6e45">${[[86,121,7],[100,123,6],[138,122,6],[186,122,7],[222,121,8],[238,124,6]].map(([x,y,r])=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*.7}"/>`).join("")}</g>`+
-  pine(30,92,1)+pine(56,100,.7)+
-  `<g transform="translate(262 106) scale(.8)"><ellipse cx="22" cy="12" rx="22" ry="10" fill="#2b2f2e"/><path d="M6 20L2 32M38 20L42 32" stroke="#2b2f2e" stroke-width="3"/><rect x="34" y="-10" width="6" height="14" fill="#2b2f2e"/><path d="M37 -12c-6-6 6-10 0-18M41 -14c-4-5 5-8 1-14" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".9"/></g>`,
+  pine(30,92,1)+pine(56,100,.7),
  golden:()=>sky("#2c5576","#f0b75f")+`<circle cx="70" cy="70" r="20" fill="#fff0c4" opacity=".9"/>`+
   `<path d="M0 98L50 72L90 90L130 60L180 84L240 58L320 86V140H0Z" fill="#5e6f7a" opacity=".7"/>`+
   `<path d="M0 140V92L26 54L58 96L70 140Z" fill="#b5452a"/><path d="M40 140L70 70L104 120L100 140Z" fill="#9a3820"/><path d="M250 140L272 64L304 110L300 140Z" fill="#b5452a"/><path d="M286 140L312 80L320 92V140Z" fill="#8a311b"/>`+
@@ -1375,7 +1369,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.27-15";
+const APP_VERSION="2026.11.27-16";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
