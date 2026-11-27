@@ -12,8 +12,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Denver Xmas">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=3">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=3">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=4">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet">
@@ -105,7 +105,7 @@ h1,h2,h3,p{margin:0}
 .card.list{margin:0 16px 16px}
 .row{display:flex;align-items:center;gap:12px;padding:10px 16px;min-height:52px;border-top:.5px solid var(--sep)}
 .list>.row:first-child{border-top:0}
-.row .tm{flex:0 0 4.9em;font-weight:700;font-variant-numeric:tabular-nums;color:var(--tint);font-size:.94rem}
+.row .tm{flex:0 0 72px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--tint);font-size:.94rem}
 .row .tx{flex:1;min-width:0}
 .row .tx b{display:block;font-weight:600}
 .row .tx small{display:block;color:var(--soft);font-size:.82rem;margin-top:1px}
@@ -146,7 +146,7 @@ h1,h2,h3,p{margin:0}
 
 /* week */
 details.day{background:var(--card);border-radius:16px;margin:0 16px 12px;overflow:hidden}
-details.day>summary{display:flex;align-items:center;gap:12px;padding:10px 14px 10px 10px;min-height:68px;list-style:none;cursor:pointer}
+details.day>summary{display:flex;align-items:center;gap:12px;padding:10px 16px;min-height:68px;list-style:none;cursor:pointer}
 details.day>summary::-webkit-details-marker{display:none}
 .thumb{width:72px;height:50px;border-radius:10px;overflow:hidden;flex:none;background:var(--pine)}
 .thumb svg{display:block;width:100%;height:100%}
@@ -1031,10 +1031,16 @@ const pine=(x,y,s=1,c="#0b3a2a")=>`<path transform="translate(${x} ${y}) scale($
 const range=(c="#3e6b6a",caps=true)=>`<path d="M0 104L38 66L64 86L104 42L142 82L182 54L222 88L262 48L320 84V140H0Z" fill="${c}"/>`+(caps?`<path d="M104 42L92 56L100 54L106 60L113 53L118 57Z M262 48L251 60L258 58L264 63L270 57L274 60Z M182 54L174 63L181 61L186 65L190 61Z" fill="#f4f8f8"/>`:"");
 const snow=`<path d="M0 118C90 108 190 126 320 112V140H0Z" fill="#eef5f4"/>`;
 const ART={
- arrive:()=>sky("#0b2520","#2f5f5c")+stars(28,3)+`<circle cx="276" cy="28" r="13" fill="#fff6dc"/>`+range("#365f5c")+snow+
-  `<g fill="#f2c14e">${[...Array(13)].map((_,i)=>`<circle cx="${22+i*23}" cy="128" r="2.2"/>`).join("")}</g>`+
-  `<path d="M40 92 C90 80 130 64 170 52" stroke="#fff" stroke-width="2" stroke-dasharray="3 6" fill="none" opacity=".6"/>`+
-  `<g transform="translate(176 32) rotate(-14)"><path d="M0 8h64c9 0 14 3 14 6s-5 6-14 6H2L-8 9z" fill="#fff"/><path d="M28 14L12 34h9l24-20z" fill="#dfe7e4"/><path d="M2 8L-6-8h8L12 8z" fill="#b3202a"/>${[0,1,2,3,4,5].map(i=>`<circle cx="${24+i*7}" cy="12" r="1.4" fill="#9fb4ae"/>`).join("")}<circle cx="-6" cy="-6" r="2.4" fill="#ff4b4b"/></g>`,
+ arrive:()=>sky("#0b2520","#3a6a66")+stars(26,3,60)+`<circle cx="284" cy="24" r="11" fill="#fff6dc"/>`+range("#365f5c",true)+
+  `<path d="M0 112C90 104 200 116 320 106V140H0Z" fill="#eef5f4"/>`+
+  `<g transform="translate(14 88)"><rect x="0" y="12" width="96" height="10" fill="#cfd8d6"/><path d="M0 12L8 0L16 12L24 1L32 12L40 0L48 12L56 1L64 12L72 0L80 12L88 1L96 12Z" fill="#fff"/><path d="M8 0V12M24 1V12M40 0V12M56 1V12M72 0V12M88 1V12" stroke="#b9c6c3" stroke-width=".8"/><rect x="40" y="-14" width="5" height="26" fill="#cfd8d6"/><rect x="38" y="-18" width="9" height="6" rx="1" fill="#e9efee"/></g>`+
+  `<path d="M120 114L320 110V128L112 128Z" fill="#3b4846"/><path d="M128 121.5H320" stroke="#f4f8f8" stroke-width="1.6" stroke-dasharray="9 7"/>`+
+  [...Array(10)].map((_,k)=>`<circle cx="${124+k*21}" cy="${(113.6-k*.4).toFixed(1)}" r="1.6" fill="#f2c14e"/><circle cx="${118+k*21}" cy="129.5" r="1.8" fill="#f2c14e"/>`).join("")+
+  `<g fill="#ff6b5a">${[0,1,2,3].map(k=>`<circle cx="${100-k*9}" cy="${121+k*.6}" r="1.6"/>`).join("")}</g>`+
+  `<path d="M20 18C70 30 120 46 150 62" stroke="#fff" stroke-width="1.6" stroke-dasharray="3 6" fill="none" opacity=".55"/>`+
+  `<path d="M232 82L292 108L276 116Z" fill="#fff6dc" opacity=".22"/>`+
+  `<g transform="translate(152 60) rotate(11)"><path d="M0 8h64c9 0 14 3 14 6s-5 6-14 6H2L-8 9z" fill="#fff"/><path d="M28 14L14 30h9l22-16z" fill="#dfe7e4"/><path d="M2 8L-6-8h8L12 8z" fill="#b3202a"/>${[0,1,2,3,4,5].map(n=>`<circle cx="${24+n*7}" cy="12" r="1.4" fill="#9fb4ae"/>`).join("")}`+
+  `<path d="M20 20V27M54 20V27" stroke="#6f7f7c" stroke-width="1.6"/><circle cx="20" cy="28.5" r="2.4" fill="#2a2f2e"/><circle cx="54" cy="28.5" r="2.4" fill="#2a2f2e"/><circle cx="76" cy="16" r="2" fill="#fff6dc"/><circle cx="-6" cy="-6" r="2.4" fill="#ff4b4b"/></g>`,
  gondola:()=>sky("#0d2a22","#3a6f78")+stars(22,5,50)+range("#4a7a78")+`<path d="M0 104L60 70L96 92L150 30L206 86L250 60L320 96V140H0Z" fill="#2f5c58"/><path d="M150 30L136 46L146 43L152 50L160 42L166 47Z" fill="#f4f8f8"/>`+snow+
   `<path d="M-4 124L324 14" stroke="#cfd8d6" stroke-width="1.6"/><circle cx="290" cy="26" r="4" fill="#f2c14e"/>`+
   `<g transform="translate(176 60)"><path d="M10 -7v12" stroke="#cfd8d6" stroke-width="1.6"/><rect x="-6" y="5" width="34" height="27" rx="6" fill="#b3202a"/><rect x="-1" y="10" width="10" height="9" rx="2" fill="#ffd98a"/><rect x="13" y="10" width="10" height="9" rx="2" fill="#ffd98a"/><path d="M-6 24h34" stroke="#7d151d" stroke-width="2"/></g>`+
@@ -1074,15 +1080,24 @@ const ART={
   /* shrubs */
   `<g fill="#3f6e45">${[[86,121,7],[100,123,6],[138,122,6],[186,122,7],[222,121,8],[238,124,6]].map(([x,y,r])=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*.7}"/>`).join("")}</g>`+
   pine(30,92,1)+pine(56,100,.7),
- boulder:()=>sky("#3f7fb8","#d4e6f2")+`<g fill="#fff" opacity=".8"><ellipse cx="54" cy="22" rx="26" ry="7"/><ellipse cx="76" cy="18" rx="16" ry="6"/><ellipse cx="276" cy="24" rx="26" ry="6"/></g>`+
-  `<path d="M0 92L50 64L100 50L150 34L196 26L240 36L284 30L320 40V140H0Z" fill="#46695a"/>`+
-  `<path d="M70 114L104 54L132 22L146 40L150 112Z" fill="#c77650"/><path d="M132 22L146 40L150 112L140 112Z" fill="#8f4a31"/>`+
-  `<path d="M146 114L176 60L200 32L212 50L214 112Z" fill="#bf6d48"/><path d="M200 32L212 50L214 112L204 112Z" fill="#884430"/>`+
-  `<path d="M210 114L234 76L252 52L262 66L264 112Z" fill="#b66641"/><path d="M252 52L262 66L264 112L256 112Z" fill="#7f3f2b"/>`+
-  `<path d="M116 40L104 62M124 34L110 76M134 44L120 98M186 48L176 70M194 44L182 94M244 66L236 88" stroke="#7d3f29" stroke-width="1.2" opacity=".45"/>`+
-  `<path d="M132 22L124 34L130 33L134 38L140 31Z M200 32L193 42L198 41L202 45L207 39Z M252 52L247 60L251 59L254 62L258 58Z" fill="#f6f2ec"/>`+
-  `<path d="M0 104L60 94L110 100L170 96L230 102L320 94V140H0Z" fill="#2f4d3f"/>`+
-  `<path d="M0 118C90 108 200 126 320 110V140H0Z" fill="#eef5f4"/>`+pine(22,90,1.15,"#1f4a35")+pine(46,98,.8,"#1f4a35")+pine(298,88,1.15,"#1f4a35")+pine(276,98,.8,"#1f4a35")+pine(176,102,.6,"#1f4a35"),
+ boulder:()=>sky("#26406e","#f2b98c")+stars(10,21,30)+
+  `<path d="M0 74L40 58L80 50L120 38L160 32L200 36L240 30L280 38L320 34V140H0Z" fill="#3f4f63"/>`+
+  `<path d="M70 92L96 48L116 24L128 40L130 92Z" fill="#d98a62"/><path d="M116 24L128 40L130 92L122 92Z" fill="#a85d3e"/>`+
+  `<path d="M128 92L150 54L170 32L180 48L182 92Z" fill="#cf7f57"/><path d="M170 32L180 48L182 92L174 92Z" fill="#9d5539"/>`+
+  `<path d="M180 92L198 64L212 46L220 58L222 92Z" fill="#c6754e"/><path d="M212 46L220 58L222 92L215 92Z" fill="#934e34"/>`+
+  `<path d="M116 24L110 33L115 32L118 36L123 30Z M170 32L165 40L169 39L172 42L176 37Z M212 46L208 52L211 51L214 54L217 50Z" fill="#fbefe6"/>`+
+  `<path d="M0 90L320 86V140H0Z" fill="#2d3b4c"/>`+
+  `<g><rect x="0" y="80" width="62" height="44" fill="#9b4a34"/><rect x="0" y="77" width="62" height="5" fill="#7d3a28"/>`+
+  `<rect x="62" y="70" width="52" height="54" fill="#c79f78"/><rect x="62" y="67" width="52" height="5" fill="#a9825d"/>`+
+  `<rect x="206" y="74" width="56" height="50" fill="#8f4330"/><rect x="206" y="71" width="56" height="5" fill="#713323"/>`+
+  `<rect x="262" y="82" width="58" height="42" fill="#b88a64"/><rect x="262" y="79" width="58" height="5" fill="#9a6f4c"/></g>`+
+  [[8,86],[26,86],[44,86],[70,76],[88,76],[214,80],[232,80],[250,80],[270,88],[290,88],[306,88]].map(([x,y])=>`<rect x="${x}" y="${y}" width="10" height="11" rx="1" fill="#ffd98a"/>`).join("")+
+  `<path d="M4 104H58L54 110H8Z" fill="#1f6b4a"/><path d="M66 104H110L106 110H70Z" fill="#b3202a"/><path d="M210 104H258L254 110H214Z" fill="#1f4f7a"/><path d="M266 104H316L312 110H270Z" fill="#1f6b4a"/>`+
+  [[8,112],[26,112],[44,112],[72,112],[92,112],[214,112],[234,112],[270,112],[292,112]].map(([x,y])=>`<rect x="${x}" y="${y}" width="12" height="12" fill="#ffe6ad"/>`).join("")+
+  `<path d="M0 124H320V140H0Z" fill="#a4604a"/><path d="M0 128H320M0 133H320" stroke="#8a4d3a" stroke-width=".8"/><path d="M0 136C110 130 220 138 320 132V140H0Z" fill="#eef5f4"/>`+
+  [[142,124],[184,124]].map(([x,y])=>`<path d="M${x} ${y}V100M${x} 104L${x-10} 94M${x} 102L${x+11} 92M${x} 110L${x-8} 104M${x} 108L${x+9} 102M${x-10} 94L${x-14} 88M${x+11} 92L${x+14} 86" stroke="#3a2a22" stroke-width="2" stroke-linecap="round" fill="none"/>`+
+   [...Array(16)].map((_,n)=>`<circle cx="${(x+Math.sin(n*2.1)*12).toFixed(1)}" cy="${(y-14-n*1.9).toFixed(1)}" r="1.3" fill="#fffbe6"/>`).join("")).join("")+
+  `<g transform="translate(118 80)"><rect x="-1.2" y="0" width="2.4" height="44" fill="#5b6466"/><rect x="-24" y="-8" width="48" height="12" rx="2" fill="#1d6b3f" stroke="#f4f8f8" stroke-width="1"/><text x="0" y="1.4" font-size="7.4" font-weight="800" fill="#fff" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif" letter-spacing=".4">PEARL ST</text></g>`,
  acreage:()=>sky("#2b3a78","#ffbe7a")+`<circle cx="214" cy="66" r="34" fill="#ffd9a0" opacity=".28"/><circle cx="214" cy="66" r="15" fill="#ffe3a8"/>`+
   `<path d="M0 80L30 64L54 72L86 50L112 66L140 46L170 68L200 58L232 74L262 54L292 68L320 60V140H0Z" fill="#6a5a92"/>`+
   `<path d="M0 90L40 78L78 86L118 72L160 84L206 76L250 86L290 78L320 84V140H0Z" fill="#4a4074"/>`+
@@ -1405,7 +1420,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.27-24";
+const APP_VERSION="2026.11.27-25";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
