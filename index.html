@@ -73,6 +73,7 @@ h1,h2,h3,p{margin:0}
 .routebox{position:relative;background:var(--pine)}
 .routebox.inset{margin:4px 16px 18px;border-radius:16px;overflow:hidden}
 .santabar{position:absolute;left:12px;right:12px;top:10px;z-index:2;pointer-events:none;background:rgba(8,28,23,.84);border:1px solid #2b5a49;border-radius:12px;padding:8px 12px;color:#eef2ee;font-size:.82rem;line-height:1.3;width:max-content;max-width:calc(100% - 24px)}
+.santabar[hidden]{display:none}
 .santabar span{font-variant-numeric:tabular-nums;color:#d9e7e0}
 .santabar b{color:var(--gold);font-weight:800;font-variant-numeric:tabular-nums}
 .routewrap{overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
@@ -198,13 +199,13 @@ nav.tabs svg{width:26px;height:26px}
   <div class="routebox" id="routebox">
     <p class="santabar" id="santabar" aria-live="polite">Santa</p>
     <div class="routewrap" id="routewrap"><svg id="route" role="img" aria-label="The week as a route across the Front Range, with Santa's sleigh"></svg></div>
-    <p class="hint">Tap a stop to see that day. Santa's sleigh flies live on Christmas Eve.</p>
+    <p class="hint">Tap a stop to see that day.</p>
   </div>
   <div id="todayBody"></div>
 </section>
 
 <section class="view" id="v-week" aria-label="The week">
-  <header class="hdr"><h1 class="fest">The <span>week</span></h1><p class="sub">Thu Dec 17 to Fri Dec 25. A plan, not a contract: anyone can sit out, and we'll reshuffle as needed. Tap a day to open it.</p></header>
+  <header class="hdr"><h1 class="fest">The <span>week</span></h1><p class="sub">Thu, Dec 17, to Fri, Dec 25. Anyone can sit out of any activity. Tap a day to open it.</p></header>
   <div id="weekBody" style="padding-top:16px"></div>
 </section>
 
@@ -219,7 +220,7 @@ nav.tabs svg{width:26px;height:26px}
 </section>
 
 <section class="view" id="v-info" aria-label="Trip info">
-  <header class="hdr"><h1 class="fest">Trip <span>info</span></h1><p class="sub">Where everyone's staying, flights, the gift exchange and tips.</p></header>
+  <header class="hdr"><h1 class="fest">Trip <span>info</span></h1><p class="sub">Where everyone's staying, more to do, flights, the gift exchange and tips.</p></header>
   <div id="infoBody"></div>
 </section>
 
@@ -451,10 +452,14 @@ nav.tabs svg{width:26px;height:26px}
      "note": "No reservations; call ahead for priority seating"
     }
    ],
-   "notes": [
-    "Check road conditions at cotrip.org before heading over the pass."
-   ],
-   "dinner": ""
+   "notes": [],
+   "dinner": "",
+   "roads": {
+    "route": "US-40 over Berthoud Pass",
+    "status": "",
+    "checked": "",
+    "link": "https://maps.cotrip.org/"
+   }
   },
   {
    "date": "2026-12-19",
@@ -607,7 +612,13 @@ nav.tabs svg{width:26px;height:26px}
    ],
    "options": [],
    "notes": [],
-   "dinner": "Not decided yet. Claim it with Matt."
+   "dinner": "Not decided yet. Claim it with Matt.",
+   "roads": {
+    "route": "US-36 to Estes Park",
+    "status": "",
+    "checked": "",
+    "link": "https://maps.cotrip.org/"
+   }
   },
   {
    "date": "2026-12-24",
@@ -705,7 +716,6 @@ nav.tabs svg{width:26px;height:26px}
    "place": "coors",
    "status": "booked",
    "ref": "9981254",
-   "venmo": "25.86",
    "link": "https://app.anyroad.com/modify/GpGgR9qmpO",
    "linkLabel": "Reservation",
    "note": "Change or cancel on AnyRoad. $206.91 total with tax and fees. Samples included; 1.5 hours. No refund within 24 hours."
@@ -732,7 +742,6 @@ nav.tabs svg{width:26px;height:26px}
    "place": "adg",
    "status": "booked",
    "ref": "",
-   "venmo": "16.50",
    "link": "https://prod-adg-hhs-aws.vivaticket.com/get/confirmation/pdf/download?sale=2eef2bc77dbf5825da1d8242acceef2984abdf33bc69ccd72c6a8f645ef61187",
    "linkLabel": "Tickets",
    "note": "Show the ticket at the gate. Entry 7:00 to 8:29 PM."
@@ -983,18 +992,14 @@ nav.tabs svg{width:26px;height:26px}
    "place": "hotel",
    "who": "Keith and Sandy"
   }
- ],
- "venmo": {
-  "user": "susmwill",
-  "name": "Susan"
- }
+ ]
 }
 </script>
 
 <script>
 {
 const T=JSON.parse(document.getElementById("trip").textContent);
-const {places,days,bookings,forecast,flights,ideas,pairs,packing,altitude,tips,stays,venmo}=T;
+const {places,days,bookings,forecast,flights,ideas,pairs,packing,altitude,tips,stays}=T;
 const BK=Object.fromEntries(bookings.map(b=>[b.id,b]));
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1012,10 +1017,10 @@ const I={
  res:`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M8.5 15l2.5 2.5 4.5-4.5"/></svg>`,
  tix:`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 8V6a1 1 0 011-1h16a1 1 0 011 1v2a3 3 0 000 6v2a1 1 0 01-1 1H4a1 1 0 01-1-1v-2a3 3 0 000-6z"/></svg>`,
  chev:`<svg class="chev" viewBox="0 0 14 14" aria-hidden="true"><path d="M5 2l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+ road:`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3L4 21M16 3l4 18M12 4v3M12 10.5v3M12 17v3"/></svg>`,
  pay:`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5.5" width="19" height="13" rx="2.5"/><path d="M2.5 10h19M6.5 15h3"/></svg>`,
  share:`<svg class="share" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4M5 11v8a2 2 0 002 2h10a2 2 0 002-2v-8"/></svg>`
 };
-const venmoUrl=b=>`https://venmo.com/${encodeURIComponent(venmo.user)}?txn=pay&amount=${encodeURIComponent(b.venmo)}&note=${encodeURIComponent(b.what+", Denver Christmas")}`;
 const mapsUrl=pid=>"https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(places[pid].q);
 const dirBtn=pid=>places[pid]?`<a class="ib" href="${mapsUrl(pid)}" target="_blank" rel="noopener" aria-label="Directions to ${esc(places[pid].name)}">${I.dir}</a>`:"";
 const resBtn=bid=>{const b=BK[bid];if(!b||!b.link)return "";return `<a class="ib res" href="${esc(b.link)}" target="_blank" rel="noopener" aria-label="${esc(b.linkLabel||"Reservation")}: ${esc(b.what)}">${b.linkLabel==="Tickets"?I.tix:I.res}</a>`};
@@ -1117,6 +1122,7 @@ const dayBody=(x,isToday,now)=>{
   let cls="",next=false;
   if(isToday&&e.at){const t=at(x.date,e.at);if(t<=now)cls=now-t<45*6e4?"now":"done";else if(!nextDone){next=true;nextDone=true}}
   return evRow(e,{dir,cls,next})}).join("")}</ul>`;
+ if(x.roads){const r=x.roads;o+=`<p class="lbl">Road conditions</p><ul class="list"><li class="row"><span class="tx"><b>${esc(r.route)}</b><small>${r.status?esc(r.status)+(r.checked?` · checked ${esc(r.checked)}`:""):"Live conditions and cameras from CDOT"}</small></span><span class="acts"><a class="ib" href="${esc(r.link)}" target="_blank" rel="noopener" aria-label="Live road conditions for ${esc(r.route)}">${I.road}</a></span></li></ul>`}
  if(x.options.length)o+=`<p class="lbl">${esc(x.optTitle||"Options")}</p><ul class="list">${x.options.map(optRow).join("")}</ul>`;
  const extra=[...x.notes];if(x.dinner)extra.unshift(`Dinner: ${x.dinner}`);
  if(extra.length)o+=`<div class="foot">${extra.map(t=>`<p>${esc(t)}</p>`).join("")}</div>`;
@@ -1167,11 +1173,10 @@ const renderBookings=()=>{
   const when=[d?dayLabel(d):"",b.at?clock(b.at):""].filter(Boolean).join(" · ");
   return `<article class="card"><div class="pad">${when?`<p class="dk">${esc(when)}</p>`:""}<h3 class="bt">${esc(b.what)}</h3>${b.status==="gate"?"":`<p class="meta">${bkBadge(b)}</p>`}
   <p class="note">${p?esc(p.addr):""}${b.ref?` · Confirmation <b class="ref">${esc(b.ref)}</b>`:""}</p>${b.note?`<p class="note">${esc(b.note)}</p>`:""}
-  <div class="btns">${b.link?`<a class="btn" href="${esc(b.link)}" target="_blank" rel="noopener">${b.linkLabel==="Tickets"?I.tix:I.res}${esc(b.linkLabel)}</a>`:""}${p?`<a class="btn sec" href="${mapsUrl(b.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}</div>${b.venmo&&venmo?`<a class="btn pay" href="${venmoUrl(b)}" target="_blank" rel="noopener">${I.pay}Pay ${esc(venmo.name)} $${esc(b.venmo)} on Venmo</a>`:""}</div></article>`};
+  <div class="btns">${b.link?`<a class="btn" href="${esc(b.link)}" target="_blank" rel="noopener">${b.linkLabel==="Tickets"?I.tix:I.res}${esc(b.linkLabel)}</a>`:""}${p?`<a class="btn sec" href="${mapsUrl(b.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}</div></div></article>`};
  const by=s=>bookings.filter(b=>b.status===s).sort((a,b)=>(a.date+a.at).localeCompare(b.date+b.at));
  const sec=(title,list)=>list.length?`<div class="sh"><h2>${title}</h2></div>${list.map(card).join("")}`:"";
- const paid=bookings.filter(b=>b.venmo);
- $("bookBody").innerHTML=(paid.length&&venmo?`<div class="card pad" style="margin-top:16px"><p><b>${esc(venmo.name)} paid for the ${paid.map(b=>esc(b.what.replace(/^Christmas-lights /,""))).join(" and ")}.</b> Pay her back on Venmo at <b>@${esc(venmo.user)}</b>, or use the Pay button on each booking. It fills in the amount.</p></div>`:"")+sec("Booked",by("booked"))+sec("Still needs tickets",by("todo"))+sec("No reservation needed",by("gate"));
+ $("bookBody").innerHTML=sec("Booked",by("booked"))+sec("Still needs tickets",by("todo"))+sec("No reservation needed",by("gate"));
 };
 
 /* PACK */
@@ -1190,10 +1195,9 @@ const renderPack=()=>{
 /* INFO */
 const renderInfo=()=>{
  let o=`<div class="sh"><h2>Where we're staying</h2></div><ul class="card list">${stays.map(s=>{const p=places[s.place];return `<li class="row"><span class="tx"><b>${esc(s.label||p.name)}</b><small>${esc(s.who)}</small><small>${esc(p.addr)}</small></span><span class="acts">${dirBtn(s.place)}</span></li>`}).join("")}</ul>`;
- o+=`<div class="sh"><h2>Flights</h2><span>All Southwest</span></div><ul class="card list">${flights.map(f=>`<li class="row"><span class="tx"><b>${esc(f.who)}</b>${f.arrive?`<small>Lands ${esc(f.arrive)}${f.inFlight?" · "+esc(f.inFlight):""}${f.pickup?" · "+esc(f.pickup==="Rental car"?"Rental car":"Pickup: "+f.pickup):""}</small>`:""}<small>Flies home ${esc(f.leave)}${f.outFlight?" · "+esc(f.outFlight):""}</small></span></li>`).join("")}</ul>`;
- o+=`<p class="note" style="margin:-6px 20px 0">Christmas morning: everyone leaves for the airport at 7:15 AM.</p>`;
- o+=`<div class="sh"><h2>Sibling gift exchange</h2><span>$75 each</span></div><ul class="card list">${pairs.map(p=>`<li class="row"><span class="tx"><b>${esc(p[0])}</b><small>gives to ${esc(p[1])}</small></span></li>`).join("")}</ul><p class="note" style="margin:-6px 20px 0">We open them in Colorado and fly home the next morning, so pick something that packs flat.</p>`;
  o+=`<div class="sh"><h2>More to do</h2><span>If there's time</span></div><ul class="card list">${ideas.map(d=>optRow({label:d.name,place:d.place,note:`About ${d.drive} away · ${d.text}`})).join("")}</ul>`;
+ o+=`<div class="sh"><h2>Flights</h2><span>All Southwest</span></div><div class="card"><ul class="list">${flights.map(f=>`<li class="row"><span class="tx"><b>${esc(f.who)}</b>${f.arrive?`<small>Lands ${esc(f.arrive)}${f.inFlight?" · "+esc(f.inFlight):""}${f.pickup?" · "+esc(f.pickup==="Rental car"?"Rental car":"Pickup: "+f.pickup):""}</small>`:""}<small>Flies home ${esc(f.leave)}${f.outFlight?" · "+esc(f.outFlight):""}</small></span></li>`).join("")}</ul><p class="foot">Christmas morning, everyone leaves for the airport at 7:15 AM.</p></div>`;
+ o+=`<div class="sh"><h2>Sibling gift exchange</h2><span>$75 each</span></div><div class="card"><ul class="list">${pairs.map(p=>`<li class="row"><span class="tx"><b>${esc(p[0])}</b><small>gives to ${esc(p[1])}</small></span></li>`).join("")}</ul><p class="foot">We open them in Colorado and fly home the next morning, so pick something that packs flat.</p></div>`;
  o+=`<div class="sh"><h2>Know before you go</h2></div><div class="card">${tips.map(a=>`<div class="tip"><h3>${esc(a.h)}</h3><p>${esc(a.p)}</p></div>`).join("")}<div class="tip"><h3>Altitude</h3><p>Water, sunscreen and an easy first day. <a href="#pack">See Altitude 101</a>.</p></div></div>`;
  o+=`<div class="sh"><h2>On your phone</h2></div><div class="card pad"><p>Open this page in Safari, tap ${I.share} <b>Share</b>, then <b>Add to Home Screen</b>. It works offline and updates itself every morning.</p></div>`;
  o+=`<p class="note" style="text-align:center;margin:24px 20px 0">Questions, food allergies or a dinner to claim? Text Matt or Susan.</p>`;
@@ -1234,9 +1238,10 @@ const placeSanta=now=>{if(!geo)return;const g=$("sleigh"),tr=$("strail"),bar=$("
  if(now<tSanta){
   tr.setAttribute("d","");
   if(!drift){let t0=performance.now();const lap=60000;const step=()=>{if(!geo||!$("sleigh"))return;const f=reduce?.35:((performance.now()-t0)%lap)/lap;const x=-120+(geo.W+380)*f;$("sleigh").setAttribute("transform",`translate(${x.toFixed(1)} ${(geo.H*.24+14*Math.sin(x/geo.W*Math.PI*3)).toFixed(1)})`);if(!reduce)drift=requestAnimationFrame(step)};drift=1;step()}
-  bar.innerHTML=`Santa is doing practice laps. <b>Takeoff in ${fmt(tSanta-now)}</b>`;
+  bar.hidden=true;
  }else if(now<tSantaEnd){
   if(drift){cancelAnimationFrame(drift);drift=null}
+  bar.hidden=false;
   const x=santaX(now),y=skyY(Math.min(Math.max(x,-120),W+260));
   g.setAttribute("transform",`translate(${x.toFixed(1)} ${y.toFixed(1)})`);
   let d="";for(let xx=-120;xx<=x-70;xx+=12)d+=(d?" L":"M")+xx.toFixed(0)+" "+(skyY(xx)+8).toFixed(0);tr.setAttribute("d",d);
@@ -1250,7 +1255,7 @@ const placeSanta=now=>{if(!geo)return;const g=$("sleigh"),tr=$("strail"),bar=$("
  }else{
   if(drift){cancelAnimationFrame(drift);drift=null}
   g.setAttribute("transform",`translate(${W+400} 0)`);tr.setAttribute("d","");
-  bar.innerHTML=`<b>He made it. Merry Christmas!</b>`;
+  bar.hidden=false;bar.innerHTML=`<b>He made it. Merry Christmas!</b>`;
  }
 };
 const draw=()=>{
@@ -1345,7 +1350,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.27-10";
+const APP_VERSION="2026.11.27-11";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
