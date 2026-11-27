@@ -259,8 +259,8 @@ nav.tabs svg{width:26px;height:26px}
   },
   "rmpc": {
    "name": "Rocky Mountain Presbyterian Church",
-   "addr": "Westminster",
-   "q": "Rocky Mountain Presbyterian Church, Westminster, CO",
+   "addr": "4097 Main St, Westminster",
+   "q": "Rocky Mountain Presbyterian Church, 4097 Main St, Westminster, CO 80031",
    "note": ""
   },
   "golden": {
@@ -271,9 +271,9 @@ nav.tabs svg{width:26px;height:26px}
   },
   "coors": {
    "name": "Coors Brewery Tour",
-   "addr": "13th St and Ford St, Golden",
-   "q": "Coors Brewery Tour, Golden, CO",
-   "note": "Guided tour, about 1.5 hours. No refund inside 24 hours."
+   "addr": "502 14th St, Golden",
+   "q": "Coors Brewery Tour, 502 14th St, Golden, CO 80401",
+   "note": "Guided tour with samples, 1.5 hours. No refund inside 24 hours."
   },
   "redrocks": {
    "name": "Red Rocks Amphitheatre",
@@ -619,12 +619,13 @@ nav.tabs svg{width:26px;height:26px}
    "what": "Coors Brewery tour",
    "date": "2026-12-21",
    "at": "14:00",
-   "party": "8 guests",
+   "party": "8 adults",
    "place": "coors",
    "status": "booked",
-   "link": "",
-   "linkLabel": "",
-   "note": "Guided tour, about 1.5 hours. No refund inside 24 hours."
+   "ref": "9981254",
+   "link": "https://app.anyroad.com/modify/GpGgR9qmpO",
+   "linkLabel": "Manage reservation",
+   "note": "Samples included · 1.5 hours · $206.91 total ($22.50 per adult with tax, plus a service fee). AnyRoad: change or cancel. No refund inside 24 hours."
   },
   {
    "id": "acreage",
@@ -1077,7 +1078,7 @@ const renderWeek=now=>{
 /* BOOKINGS */
 const renderBookings=()=>{
  const card=b=>{const p=places[b.place],d=days.find(x=>x.date===b.date);
-  return `<article class="card"><div class="pad"><p class="dk">${d?esc(dayLabel(d)):"Any night"}${b.at?" · "+clock(b.at):""}</p><h3 style="font-size:1.2rem;margin-top:2px">${esc(b.what)}</h3><p class="meta">${bkBadge(b)}</p>${p?`<p class="note">${esc(p.name)} · ${esc(p.addr)}</p>`:""}${b.note?`<p class="note">${esc(b.note)}</p>`:""}
+  return `<article class="card"><div class="pad"><p class="dk">${d?esc(dayLabel(d)):"Any night"}${b.at?" · "+clock(b.at):""}</p><h3 style="font-size:1.2rem;margin-top:2px">${esc(b.what)}</h3><p class="meta">${bkBadge(b)}</p>${b.ref?`<p class="note">Booking ID <b style="color:var(--ink);font-variant-numeric:tabular-nums">${esc(b.ref)}</b></p>`:""}${p?`<p class="note">${esc(p.name)} · ${esc(p.addr)}</p>`:""}${b.note?`<p class="note">${esc(b.note)}</p>`:""}
   <div class="btns">${b.link?`<a class="btn" href="${esc(b.link)}" target="_blank" rel="noopener">${b.linkLabel==="Show tickets"?I.tix:I.res}${esc(b.linkLabel||"Open")}</a>`:""}${p?`<a class="btn sec" href="${mapsUrl(b.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}</div></div></article>`};
  const by=s=>bookings.filter(b=>b.status===s).sort((a,b)=>(a.date+a.at).localeCompare(b.date+b.at));
  $("bookBody").innerHTML=`<div class="sh"><h2>Booked</h2></div>${by("booked").map(card).join("")}<div class="sh"><h2>Still needs tickets</h2></div>${by("todo").map(card).join("")||`<p class="empty">Nothing left to book.</p>`}<div class="sh"><h2>Just show up</h2></div>${by("gate").map(card).join("")}`;
@@ -1252,7 +1253,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.27-2";
+const APP_VERSION="2026.11.27-3";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
