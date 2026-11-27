@@ -183,16 +183,14 @@ nav.tabs{position:fixed;z-index:50;left:50%;bottom:max(calc(env(safe-area-inset-
  background:rgba(255,255,255,.72);-webkit-backdrop-filter:saturate(180%) blur(22px);backdrop-filter:saturate(180%) blur(22px);
  border:.5px solid rgba(0,0,0,.08);box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 10px 30px rgba(0,0,0,.14);
  transform:translate(-50%,0)}
-nav.tabs.settle{transition:transform .38s cubic-bezier(.2,.9,.25,1)}
+nav.tabs.settle{transition:transform .32s cubic-bezier(.25,.8,.3,1)}
 nav.tabs .in{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
 nav.tabs .lens{position:absolute;top:0;bottom:0;left:0;width:20%;border-radius:30px;background:rgba(118,118,128,.14);box-shadow:0 0 0 .5px rgba(0,0,0,.04) inset;
- transform:translateX(calc(var(--i,0) * 100%));transition:transform .5s cubic-bezier(.3,1.35,.45,1)}
-nav.tabs .lens.moving{animation:lens .5s ease}
-@keyframes lens{40%{scale:1.12 .92}}
+ transform:translateX(calc(var(--i,0) * 100%));transition:transform .28s cubic-bezier(.25,.8,.3,1)}
 nav.tabs a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;border-radius:30px;color:#1c1c1e;text-decoration:none;font-size:10.5px;font-weight:600;letter-spacing:.01em;transition:color .25s}
 nav.tabs a span{line-height:1.1}
-nav.tabs svg{width:27px;height:27px;transition:transform .3s cubic-bezier(.3,1.4,.5,1)}
-nav.tabs a:active svg{transform:scale(.88)}
+nav.tabs svg{width:27px;height:27px;transition:transform .15s ease-out}
+nav.tabs a:active svg{transform:scale(.94)}
 nav.tabs a[aria-current=page]{color:var(--tint)}
 nav.tabs a[aria-current=page] .f{fill:currentColor;fill-opacity:.18}
 @media (prefers-color-scheme:dark){nav.tabs{background:rgba(30,40,37,.72);border-color:rgba(255,255,255,.1);box-shadow:0 10px 30px rgba(0,0,0,.4)}nav.tabs a{color:#eef2ef}nav.tabs .lens{background:rgba(255,255,255,.12)}}
@@ -1338,7 +1336,7 @@ const show=()=>{
  const changed=v!==view;view=v;
  const prevI=VIEWS.indexOf(lastView),ni=VIEWS.indexOf(v);lastView=v;
  VIEWS.forEach(x=>{const el=$("v-"+x);el.classList.toggle("on",x===v);if(x===v&&changed){el.classList.toggle("from-left",ni<prevI);el.style.animation="none";void el.offsetWidth;el.style.animation=""}});
- const lens=document.querySelector("nav.tabs .lens");if(lens){lens.style.setProperty("--i",ni);if(changed){lens.classList.remove("moving");void lens.offsetWidth;lens.classList.add("moving")}}
+ const lens=document.querySelector("nav.tabs .lens");if(lens)lens.style.setProperty("--i",ni);
  if(changed)setBar(0,true);
  document.querySelectorAll("nav.tabs a").forEach(a=>{if(a.dataset.v===v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
  if(v==="today")draw();
@@ -1349,13 +1347,19 @@ addEventListener("hashchange",show);
 let lastView="today";
 /* Like the iOS tab bar in Matt's recording: it moves with the scroll (at about half the speed), can rest part-way,
    and when scrolling stops it settles fully shown or fully hidden. Scrolling up brings it back the same way. */
-let barOff=0,lastY=scrollY,snapT=0,lastDir=0;
+let barOff=0,snapT=0,sDir=0,sAcc=0;
 const tabsEl=$("tabs"),barMax=()=>tabsEl.offsetHeight+40;
 const setBar=(v,animate)=>{barOff=v;tabsEl.classList.toggle("settle",!!animate);tabsEl.style.transform=`translate(-50%,${v.toFixed(1)}px)`};
-addEventListener("scroll",()=>{const y=scrollY,dy=y-lastY;lastY=y;if(dy)lastDir=Math.sign(dy);if(sheetOpen)return;
- const atEnd=innerHeight+y>=document.documentElement.scrollHeight-2;
- if(y<40||atEnd)setBar(0,true);else setBar(Math.min(barMax(),Math.max(0,barOff+dy*.5)),false);
- clearTimeout(snapT);snapT=setTimeout(()=>{if(!sheetOpen)setBar(lastDir<0?0:(barOff>barMax()*.4?barMax():0),true)},120)},{passive:true});
+const maxY=()=>Math.max(0,document.documentElement.scrollHeight-innerHeight);
+const clampY=()=>Math.min(Math.max(scrollY,0),maxY());   // ignore the rubber-band bounce at either end
+let lastY=clampY();
+addEventListener("scroll",()=>{const y=clampY(),dy=y-lastY;lastY=y;if(sheetOpen||!dy)return;
+ const d=dy>0?1:-1;if(d!==sDir){sDir=d;sAcc=0}sAcc+=Math.abs(dy);
+ if(y<40){setBar(0,true);return}
+ // down: the bar follows at half speed. up: only after a deliberate 24pt, so momentum jitter can't pop it back
+ if(sDir>0||sAcc>24)setBar(Math.min(barMax(),Math.max(0,barOff+dy*.5)),false);
+ clearTimeout(snapT);snapT=setTimeout(()=>{if(sheetOpen)return;
+  const show=sDir<0&&sAcc>24?true:barOff<barMax()*.4;setBar(show?0:barMax(),true)},180)},{passive:true});
 
 const tick=()=>{
  const {now,k}=state();
@@ -1371,7 +1375,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.27-14";
+const APP_VERSION="2026.11.27-15";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
