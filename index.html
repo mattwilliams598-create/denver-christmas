@@ -58,7 +58,7 @@ h1,h2,h3,p{margin:0}
 .hdr h1{font-size:2.5rem;line-height:1.02}
 .hdr h1 span{color:var(--gold)}
 .hdr .sub{color:#cfe0d8;margin-top:6px;font-size:.94rem}
-.hero{text-align:center;padding-bottom:18px}
+.hero{text-align:center;padding-bottom:6px}
 .hero h1{font-size:3.1rem}
 .hero.compact h1{font-size:2.1rem}
 .hero.compact h1 br{display:none}
@@ -79,7 +79,7 @@ h1,h2,h3,p{margin:0}
 .santabar b{color:var(--gold);font-weight:800;font-variant-numeric:tabular-nums}
 .routewrap{overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 .routewrap::-webkit-scrollbar{display:none}
-.routewrap svg{display:block;height:300px}
+.routewrap svg{display:block;height:250px}
 .stop{cursor:pointer;outline:none}
 .stop:focus-visible circle.dot{stroke:#f2c14e;stroke-width:5}
 .lab{font:800 14px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;paint-order:stroke;stroke-width:4px;stroke-linejoin:round}
@@ -182,8 +182,8 @@ label.row{cursor:pointer}
 nav.tabs{position:fixed;z-index:50;left:50%;bottom:max(calc(env(safe-area-inset-bottom) - 12px),10px);width:min(calc(100% - 28px),440px);padding:4px;border-radius:34px;
  background:rgba(255,255,255,.72);-webkit-backdrop-filter:saturate(180%) blur(22px);backdrop-filter:saturate(180%) blur(22px);
  border:.5px solid rgba(0,0,0,.08);box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 10px 30px rgba(0,0,0,.14);
- transform:translate(-50%,0);transition:transform .42s cubic-bezier(.2,.9,.25,1),opacity .3s}
-nav.tabs.away{transform:translate(-50%,calc(100% + 44px));opacity:.4}
+ transform:translate(-50%,0)}
+nav.tabs.settle{transition:transform .38s cubic-bezier(.2,.9,.25,1)}
 nav.tabs .in{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
 nav.tabs .lens{position:absolute;top:0;bottom:0;left:0;width:20%;border-radius:30px;background:rgba(118,118,128,.14);box-shadow:0 0 0 .5px rgba(0,0,0,.04) inset;
  transform:translateX(calc(var(--i,0) * 100%));transition:transform .5s cubic-bezier(.3,1.35,.45,1)}
@@ -197,6 +197,17 @@ nav.tabs a[aria-current=page]{color:var(--tint)}
 nav.tabs a[aria-current=page] .f{fill:currentColor;fill-opacity:.18}
 @media (prefers-color-scheme:dark){nav.tabs{background:rgba(30,40,37,.72);border-color:rgba(255,255,255,.1);box-shadow:0 10px 30px rgba(0,0,0,.4)}nav.tabs a{color:#eef2ef}nav.tabs .lens{background:rgba(255,255,255,.12)}}
 :root[data-theme=dark] nav.tabs{background:rgba(30,40,37,.72)}:root[data-theme=dark] nav.tabs a{color:#eef2ef}
+
+/* day preview sheet (map taps) */
+.sheet-bg{position:fixed;inset:0;z-index:69;background:rgba(0,0,0,.28);opacity:0;pointer-events:none;transition:opacity .3s}
+.sheet-bg.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;z-index:70;left:8px;right:8px;bottom:max(calc(env(safe-area-inset-bottom) - 12px),8px);max-width:480px;margin:0 auto;max-height:82vh;overflow:auto;background:var(--card);border-radius:30px;box-shadow:0 18px 50px rgba(0,0,0,.3);transform:translateY(calc(100% + 60px));transition:transform .45s cubic-bezier(.2,.9,.25,1);visibility:hidden}
+.sheet.on{transform:none;visibility:visible}
+.sheet:not(.on){transition:transform .35s cubic-bezier(.4,0,.8,.4),visibility 0s .35s}
+.grab{position:absolute;z-index:2;top:8px;left:50%;width:38px;height:5px;margin-left:-19px;border-radius:3px;background:rgba(255,255,255,.75)}
+.sart .art{aspect-ratio:320/120}
+.sheet .btns{margin-top:4px}
+button.btn{cursor:pointer}
 
 /* motion between screens and inside them */
 @media (prefers-reduced-motion:no-preference){
@@ -226,7 +237,7 @@ nav.tabs a[aria-current=page] .f{fill:currentColor;fill-opacity:.18}
   <div class="routebox" id="routebox">
     <p class="santabar" id="santabar" aria-live="polite">Santa</p>
     <div class="routewrap" id="routewrap"><svg id="route" role="img" aria-label="The week as a route across the Front Range, with Santa's sleigh"></svg></div>
-    <p class="hint">Tap a stop to see that day.</p>
+    <p class="hint">Tap a stop for that day's plan.</p>
   </div>
   <div id="todayBody"></div>
 </section>
@@ -253,6 +264,8 @@ nav.tabs a[aria-current=page] .f{fill:currentColor;fill-opacity:.18}
 
 </div>
 
+<div class="sheet-bg" id="sheetBg" aria-hidden="true"></div>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetT" aria-hidden="true"><div class="grab" aria-hidden="true"></div><div id="sheetBody"></div></section>
 <nav class="tabs" id="tabs" aria-label="Sections"><div class="in"><i class="lens" aria-hidden="true"></i>
   <a href="#today" data-v="today"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path class="f" d="M14 3.2l3.2 6.6 7.2.9-5.3 5 1.4 7.2L14 19.4l-6.5 3.5 1.4-7.2-5.3-5 7.2-.9z"/></svg><span>Today</span></a>
   <a href="#week" data-v="week"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect class="f" x="3.5" y="5.5" width="21" height="19" rx="4"/><path d="M3.5 11h21M9 3v5M19 3v5"/><path d="M9 16h.01M14 16h.01M19 16h.01M9 20h.01M14 20h.01" stroke-width="2.6"/></svg><span>Week</span></a>
@@ -1242,15 +1255,15 @@ const placeSanta=now=>{if(!geo)return;const g=$("sleigh"),tr=$("strail"),bar=$("
 };
 const draw=()=>{
  if(!rw.clientWidth)return;
- const W=Math.max(rw.clientWidth,900),H=300;
+ const W=Math.max(rw.clientWidth,900),H=250;
  svg.setAttribute("width",W);svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
  let s=11;const rnd=()=>(s=s*16807%2147483647)/2147483647;
  const n=days.length,x0=70,step=(W-140)/(n-1);
- pts=days.map((d,i)=>[x0+i*step,d.high?H*.52:(d.foot?H*.66:H*.8)]);
+ pts=days.map((d,i)=>[x0+i*step,d.high?H*.46:(d.foot?H*.62:H*.78)]);
  let o=`<defs><linearGradient id="rsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d2a22"/><stop offset="1" stop-color="#2d5c5a"/></linearGradient><g id="rpine"><path d="M0 0 L-12 20 H-5 L-17 38 H-7 L-21 60 H21 L7 38 H17 L5 20 H12 Z" fill="#0b3a2a"/><path d="M0 0 L12 20 H5 L17 38 H7 L21 60 H0 Z" fill="#082b1f"/><rect x="-3" y="60" width="6" height="9" fill="#3b2a1e"/></g></defs>`;
  o+=`<rect width="${W}" height="${H}" fill="url(#rsky)"/>`;
  o+=`<g fill="#fff">`;for(let i=0;i<Math.round(W/16);i++)o+=`<circle cx="${(rnd()*W).toFixed(0)}" cy="${(rnd()*H*.38).toFixed(0)}" r="${(rnd()*1.3+.4).toFixed(1)}" opacity="${(rnd()*.6+.3).toFixed(2)}"/>`;o+=`</g>`;
- o+=`<circle cx="${W-90}" cy="64" r="22" fill="#fff6dc"/>`;
+ o+=`<circle cx="${W-90}" cy="44" r="20" fill="#fff6dc"/>`;
  let far=`M0 ${H*.62}`;for(let x=0;x<=W+120;x+=120)far+=` L${x+60} ${(H*(.32+rnd()*.14)).toFixed(0)} L${x+120} ${(H*(.5+rnd()*.1)).toFixed(0)}`;
  o+=`<path d="${far} L${W} ${H} L0 ${H}Z" fill="#5f8a8f" opacity=".55"/>`;
  const peaks=[];pts.forEach((p,i)=>{if(days[i].high)peaks.push([p[0],H*.27])});
@@ -1285,9 +1298,22 @@ const draw=()=>{
  svg.innerHTML=o;geo={W,H,hx,hy:hy-62};placeSanta(new Date());
  if(firstDraw&&rw.scrollWidth>rw.clientWidth){const k=todayIdx>=0?todayIdx:(phase==="after"?n-1:0);const nw=new Date();const fx=(nw>=tSanta&&nw<tSantaEnd)?Math.min(Math.max(santaX(nw),0),W):pts[k][0];rw.scrollLeft=Math.max(0,fx-rw.clientWidth/2);firstDraw=false}
 };
-const goDay=i=>{location.hash="#day-"+days[i].date.slice(-2)};
-svg.addEventListener("click",e=>{const g=e.target.closest(".stop");if(g)goDay(+g.dataset.i)});
-svg.addEventListener("keydown",e=>{const g=e.target.closest(".stop");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();goDay(+g.dataset.i)}});
+/* tapping a stop on the map opens a sheet with that day's summary, right where you are */
+let sheetOpen=false,sheetFrom=null;
+const openSheet=i=>{const x=days[i];sheetFrom=document.activeElement;
+ const items=x.ev.slice(0,4).map(e=>`<li class="row"><span class="tm${e.at?"":" slot"}">${e.at?clock(e.at):esc(e.when||"")}</span><span class="tx"><b>${esc(e.label)}</b></span></li>`).join("");
+ $("sheetBody").innerHTML=`<div class="sart">${art(x.art,"art",x.t)}</div><div class="pad" style="padding-bottom:4px"><p class="dk">${esc(dayLabel(x))}${i===todayIdx?" · Today":""}</p><h2 class="fest dtitle" id="sheetT">${esc(x.t)}</h2></div><ul class="list sched">${items}</ul>${x.ev.length>4?`<p class="note" style="padding:0 16px">And ${x.ev.length-4} more</p>`:""}<div class="btns pad" style="padding-top:6px"><a class="btn" href="#day-${x.date.slice(-2)}" id="sheetGo">See the full day</a><button class="btn sec" type="button" id="sheetX">Close</button></div>`;
+ $("sheetBg").classList.add("on");$("sheet").classList.add("on");$("sheet").setAttribute("aria-hidden","false");sheetOpen=true;setBar(barMax(),true);
+ $("sheetX").onclick=closeSheet;$("sheetGo").onclick=()=>closeSheet(true);setTimeout(()=>$("sheetX").focus({preventScroll:true}),50)};
+const closeSheet=keepBar=>{if(!sheetOpen)return;$("sheetBg").classList.remove("on");const sh=$("sheet");sh.classList.remove("on");sh.style.transform="";sh.setAttribute("aria-hidden","true");sheetOpen=false;setBar(0,true);if(sheetFrom&&keepBar!==true)try{sheetFrom.focus({preventScroll:true})}catch(e){}};
+svg.addEventListener("click",e=>{const g=e.target.closest(".stop");if(g)openSheet(+g.dataset.i)});
+svg.addEventListener("keydown",e=>{const g=e.target.closest(".stop");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();openSheet(+g.dataset.i)}});
+$("sheetBg").addEventListener("click",()=>closeSheet());
+addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet()});
+{let y0=null;const sh=$("sheet");
+ sh.addEventListener("touchstart",e=>{if(e.target.closest(".grab,.sart,.pad"))y0=e.touches[0].clientY},{passive:true});
+ sh.addEventListener("touchmove",e=>{if(y0==null)return;const d=Math.max(0,e.touches[0].clientY-y0);sh.style.transition="none";sh.style.transform=`translateY(${d}px)`},{passive:true});
+ sh.addEventListener("touchend",e=>{if(y0==null)return;const d=e.changedTouches[0].clientY-y0;y0=null;sh.style.transition="";if(d>90)closeSheet();else sh.style.transform=""})}
 new ResizeObserver(()=>{firstDraw=true;draw()}).observe(rw);
 
 /* header countdown */
@@ -1313,18 +1339,23 @@ const show=()=>{
  const prevI=VIEWS.indexOf(lastView),ni=VIEWS.indexOf(v);lastView=v;
  VIEWS.forEach(x=>{const el=$("v-"+x);el.classList.toggle("on",x===v);if(x===v&&changed){el.classList.toggle("from-left",ni<prevI);el.style.animation="none";void el.offsetWidth;el.style.animation=""}});
  const lens=document.querySelector("nav.tabs .lens");if(lens){lens.style.setProperty("--i",ni);if(changed){lens.classList.remove("moving");void lens.offsetWidth;lens.classList.add("moving")}}
- if(changed)$("tabs").classList.remove("away");
+ if(changed)setBar(0,true);
  document.querySelectorAll("nav.tabs a").forEach(a=>{if(a.dataset.v===v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
  if(v==="today")draw();
  if(h.startsWith("day-")){const d=$(h);if(d){d.open=true;setTimeout(()=>d.scrollIntoView({block:"start"}),0)}}
  else if(changed)window.scrollTo(0,0);
 };
 addEventListener("hashchange",show);
-let lastView="today",lastY=0,ticking=false;
-addEventListener("scroll",()=>{if(ticking)return;ticking=true;requestAnimationFrame(()=>{const y=scrollY,dy=y-lastY,nav=$("tabs");
- const atEnd=innerHeight+y>=document.documentElement.scrollHeight-4;
- if(y<60||dy<-4||atEnd)nav.classList.remove("away");else if(dy>4)nav.classList.add("away");
- lastY=y;ticking=false})},{passive:true});
+let lastView="today";
+/* Like the iOS tab bar in Matt's recording: it moves with the scroll (at about half the speed), can rest part-way,
+   and when scrolling stops it settles fully shown or fully hidden. Scrolling up brings it back the same way. */
+let barOff=0,lastY=scrollY,snapT=0,lastDir=0;
+const tabsEl=$("tabs"),barMax=()=>tabsEl.offsetHeight+40;
+const setBar=(v,animate)=>{barOff=v;tabsEl.classList.toggle("settle",!!animate);tabsEl.style.transform=`translate(-50%,${v.toFixed(1)}px)`};
+addEventListener("scroll",()=>{const y=scrollY,dy=y-lastY;lastY=y;if(dy)lastDir=Math.sign(dy);if(sheetOpen)return;
+ const atEnd=innerHeight+y>=document.documentElement.scrollHeight-2;
+ if(y<40||atEnd)setBar(0,true);else setBar(Math.min(barMax(),Math.max(0,barOff+dy*.5)),false);
+ clearTimeout(snapT);snapT=setTimeout(()=>{if(!sheetOpen)setBar(lastDir<0?0:(barOff>barMax()*.4?barMax():0),true)},120)},{passive:true});
 
 const tick=()=>{
  const {now,k}=state();
@@ -1340,7 +1371,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.27-13";
+const APP_VERSION="2026.11.27-14";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
