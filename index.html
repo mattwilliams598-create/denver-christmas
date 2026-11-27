@@ -2,332 +2,1109 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Christmas!!!</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Denver Christmas</title>
 <meta name="theme-color" content="#0d2a22">
-<meta name="description" content="Denver Christmas 2026: the family's trip plan, countdowns and Santa tracker">
+<meta name="description" content="Denver Christmas 2026: today's plan, directions, reservations, packing list and Santa tracker">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="Christmas">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Denver Xmas">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet">
 <style>
-/* VOICE occasion: warm family welcome, festive but easy to use on a phone
-   IDEA a mountain-town holiday travel brochure with the week drawn as a route map
-   PICTURE the Front Range at night in falling snow, the week's nine stops on one red route that climbs to Winter Park and Estes Park; today glows gold
-   COLOUR night pine #0d2a22 sky, snow white, cranberry #b3202a, gold light #f2c14e accent
-   TYPE Mountains of Christmas 700 + Nunito
-   LAYOUT laptop: title and live countdowns across the sky, route full width beneath (scrolls sideways on phones), then today and the week as a list with big hanging days */
+/* Denver Christmas: a trip companion built to Apple's Human Interface Guidelines.
+   Tab bar for the five top-level areas; Today first; system font that follows the phone's text size;
+   44pt touch targets; light and dark appearance; festive display type for titles only. */
 :root{color-scheme:light dark;
---bg:light-dark(#ffffff,#0b1915);
---panel:light-dark(#f5f1ea,#13261f);
---ink:light-dark(#14201b,#eef2ee);
---soft:light-dark(#4d5a54,#aebbb4);
---line:light-dark(#e2dcd2,#24392f);
---red:light-dark(#b3202a,#ff6b6f);
---pine:light-dark(#0f4a35,#7fd1a8);
---gold:#f2c14e;--night:#0d2a22;--night2:#163d31}
-:root[data-theme=light]{color-scheme:light}
-:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:72px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Mountains of Christmas",Georgia,serif;font-weight:700;line-height:1.05;letter-spacing:-.01em;margin:0;text-wrap:balance}
-h2{font-size:clamp(32px,4.4vw,46px);color:var(--red)}
-h3{font-size:24px}
-p{margin:0}
-a{color:var(--pine)}
-.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
-.wrap{max-width:1240px;margin:0 auto}
-.hero{background:var(--night);color:#fff;padding:clamp(28px,4vw,64px) 0 0}
-.top{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:28px;text-align:center;padding-inline:max(5vw,16px)}
-.hero h1{font-size:clamp(52px,8vw,96px);color:#fff}
-.hero h1 span{color:var(--gold)}
-.dates{font-size:clamp(17px,2vw,21px);font-weight:800;margin-top:10px;color:#ffe9b3}
-.lede{margin:12px auto 0;max-width:34em;color:#d9e7e0;text-wrap:balance}
-.count{display:grid;grid-template-columns:minmax(0,1fr);max-width:460px;width:100%;justify-self:center;align-self:center}
-.tick{background:var(--night2);border:1px solid #2b5a49;border-radius:18px;padding:clamp(20px,3vw,32px) 20px;text-align:center}
-.tick b{display:block;font:800 clamp(38px,5.6vw,64px)/1 Nunito,sans-serif;color:var(--gold);font-variant-numeric:tabular-nums;white-space:nowrap}
-.tick span{display:block;margin-top:10px;font-size:17px;font-weight:700;color:#d9e7e0}
-.tick b.txt{white-space:normal;font-size:clamp(28px,3.6vw,40px)}
-.tick small{display:block;font-size:14px;color:#9fbfb2;margin-top:4px}
-.routebox{position:relative;margin-top:24px}
-.santabar{position:absolute;left:max(5vw,16px);top:12px;z-index:2;pointer-events:none;background:rgba(8,28,23,.82);border:1px solid #2b5a49;border-radius:12px;padding:8px 12px;color:#eef2ee;font-size:14px;line-height:1.3;max-width:calc(100% - 32px)}
+--bg:#f4f1ec;--card:#fff;--card2:#f8f6f2;--ink:#16201c;--soft:#59645f;--sep:rgba(22,32,28,.13);
+--tint:#b3202a;--tintbg:rgba(179,32,42,.1);--ok:#1d734a;--okbg:rgba(29,115,74,.12);--go:#8a5200;--gobg:rgba(242,193,78,.26);
+--bar:rgba(250,248,244,.86);--pine:#0d2a22;--pine2:#163d31;--gold:#f2c14e}
+@media (prefers-color-scheme:dark){:root{
+--bg:#0a1512;--card:#14221e;--card2:#1b2c27;--ink:#eef2ef;--soft:#a7b4ae;--sep:rgba(238,242,239,.14);
+--tint:#ff7d81;--tintbg:rgba(255,125,129,.16);--ok:#73d6a4;--okbg:rgba(115,214,164,.15);--go:#ffc861;--gobg:rgba(255,200,97,.16);
+--bar:rgba(14,24,21,.86)}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;font-size:17px;scroll-padding-top:calc(env(safe-area-inset-top) + 12px)}
+@supports (font:-apple-system-body){html{font:-apple-system-body}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;font-size:1rem;line-height:1.4;-webkit-tap-highlight-color:transparent;overflow-x:hidden}
+a{color:var(--tint)}
+h1,h2,h3,p{margin:0}
+.fest{font-family:"Mountains of Christmas",Georgia,serif;font-weight:700;letter-spacing:-.01em}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.sb{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--pine);z-index:60}
+.app{max-width:720px;margin:0 auto;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.view{display:none}.view.on{display:block}
+
+/* headers */
+.hdr{background:var(--pine);color:#fff;padding:calc(env(safe-area-inset-top) + 20px) 20px 22px}
+.hdr h1{font-size:2.5rem;line-height:1.02}
+.hdr h1 span{color:var(--gold)}
+.hdr .sub{color:#cfe0d8;margin-top:6px;font-size:.94rem}
+.hero{text-align:center;padding-bottom:18px}
+.hero h1{font-size:3.1rem}
+.hero.compact h1{font-size:2.1rem}
+.hero.compact h1 br{display:none}
+.tile .ib{background:rgba(242,193,78,.2);color:var(--gold)}
+.kick{color:var(--gold);font-weight:700;font-size:.82rem;letter-spacing:.02em;text-transform:uppercase;margin-bottom:6px}
+.tile{margin:18px auto 0;max-width:440px;background:var(--pine2);border:1px solid #2b5a49;border-radius:18px;padding:14px 14px 14px 18px;display:flex;align-items:center;gap:12px;text-align:left}
+.tile .tt{flex:1;min-width:0}
+.tile .num{display:block;font-size:2.15rem;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums;line-height:1.05}
+.tile .num.txt{font-size:1.6rem}
+.tile .lab{display:block;font-weight:600;color:#eef4f0;margin-top:2px}
+.tile small{display:block;color:#b4cbc1;font-size:.82rem;margin-top:2px}
+
+/* route + Santa */
+.routebox{position:relative;background:var(--pine)}
+.routebox.inset{margin:4px 16px 18px;border-radius:16px;overflow:hidden}
+.santabar{position:absolute;left:12px;right:12px;top:10px;z-index:2;pointer-events:none;background:rgba(8,28,23,.84);border:1px solid #2b5a49;border-radius:12px;padding:8px 12px;color:#eef2ee;font-size:.82rem;line-height:1.3;width:max-content;max-width:calc(100% - 24px)}
 .santabar span{font-variant-numeric:tabular-nums;color:#d9e7e0}
 .santabar b{color:var(--gold);font-weight:800;font-variant-numeric:tabular-nums}
-.routewrap{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;background:#fff}
+.routewrap{overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 .routewrap::-webkit-scrollbar{display:none}
-.routewrap svg{display:block;height:360px}
+.routewrap svg{display:block;height:300px}
 .stop{cursor:pointer;outline:none}
 .stop:focus-visible circle.dot{stroke:#f2c14e;stroke-width:5}
-.lab{font:800 14px Nunito,sans-serif;paint-order:stroke;stroke-width:4px;stroke-linejoin:round}
-.lab.sm{font-size:13px;font-weight:700}
-.hint{background:#fff;color:#4d5a54;font-size:13px;padding:0 max(5vw,16px) 10px;text-align:center}
-nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
-nav .wrap{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px)}
-nav a{flex:none;text-decoration:none;color:var(--ink);font-weight:700;font-size:15px;padding:9px 14px;border-radius:999px;min-height:40px}
-nav a:hover,nav a:focus-visible{background:var(--panel);outline:none}
-.alert{background:var(--red);color:#fff;border-radius:14px;padding:14px 18px;margin-top:8px}
-.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:8px 24px;margin-bottom:22px}
-.head p{color:var(--soft);max-width:40em}
-.today{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px 36px;background:var(--night);color:#eef2ee;border-radius:20px;padding:clamp(18px,3vw,30px);margin-bottom:24px}
-.today[hidden]{display:none}
-.today .tag{font-weight:800;color:var(--gold)}
-.today h3{font-size:clamp(30px,4vw,40px);color:#fff;margin-top:4px}
-.next{margin-top:14px;background:var(--night2);border-radius:14px;padding:14px 16px}
-.next b{display:block;font:800 clamp(26px,3.4vw,34px)/1.1 Nunito,sans-serif;color:var(--gold);text-wrap:balance}
-.next span{color:#d9e7e0}
-.tl{list-style:none;margin:0;padding:0}
-.tl li{display:grid;grid-template-columns:86px minmax(0,1fr);gap:12px;padding:9px 0;border-bottom:1px solid #2b5a49}
-.tl li b{font-weight:800;color:var(--gold);white-space:nowrap;font-variant-numeric:tabular-nums}
-.tl li.done{opacity:.5}
-.tl li.done span{text-decoration:line-through}
-.tl li.now b{color:#fff}
-.tnote{margin-top:12px;color:#d9e7e0;font-size:15px}
-.today .wx{margin-top:10px;color:#ffe9b3;font-weight:700;font-size:15px}
-.days{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
-.day{display:grid;grid-template-columns:120px minmax(0,1fr) minmax(0,230px);gap:8px 28px;padding:20px 0;border-bottom:1px solid var(--line)}
-.day.past{opacity:.55}
-.day.is-today{outline:3px solid var(--gold);outline-offset:-3px;border-radius:14px;padding-inline:16px;margin-inline:-16px}
-.when{font-family:"Mountains of Christmas",Georgia,serif;font-size:30px;line-height:1;color:var(--red)}
-.when small{display:block;font:700 14px Nunito,sans-serif;color:var(--soft);margin-top:6px}
-.when em{display:inline-block;font:800 13px Nunito,sans-serif;font-style:normal;background:var(--gold);color:#14201b;border-radius:999px;padding:2px 9px;margin-top:8px}
-.what h3{color:var(--ink);margin-bottom:6px}
-.what ul{margin:0;padding-left:18px;color:var(--soft)}
-.what li{margin:2px 0}
-.side{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
-.chip{display:inline-block;font-size:14px;line-height:1.35;font-weight:700;padding:5px 11px;border-radius:999px;background:var(--panel);color:var(--ink)}
-.chip.ok{background:color-mix(in srgb,var(--pine) 16%,transparent);color:var(--pine)}
-.chip.go{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
-.chip.wx{background:color-mix(in srgb,var(--gold) 26%,transparent);color:var(--ink)}
-.chip i{font-style:normal;font-weight:800}
-.day.eve{background:color-mix(in srgb,var(--gold) 18%,transparent);border-radius:14px;padding-inline:16px;margin-inline:-16px}
-.alt{background:var(--panel)}
-.scroll{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:15px}
-th{text-align:left;font-size:14px;color:var(--soft);font-weight:700;padding:8px 10px;border-bottom:2px solid var(--ink)}
-td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-td.n{white-space:nowrap}
-td b{font-weight:800}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px}
-.card{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:18px}
-.alt .card{border-color:transparent}
-.card h3{font-size:24px;color:var(--pine);margin-bottom:6px}
-.card p{color:var(--soft);font-size:15px}
-.card .meta{margin-top:10px;font-size:14px;font-weight:700;color:var(--ink)}
-.stub{border:2px dashed var(--line);border-radius:16px;padding:16px 18px;background:var(--bg)}
-.stub h3{font:800 18px/1.3 Nunito,sans-serif;color:var(--ink)}
-.stub p{font-size:15px;color:var(--soft);margin-top:4px}
-.stub .chip{margin-top:10px}
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
-.eveplan{list-style:none;margin:0;padding:0}
-.eveplan li{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
-.eveplan b{font:800 20px/1.2 Nunito,sans-serif;color:var(--red);white-space:nowrap}
-.pairs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;margin-top:14px}
-.pair{background:var(--panel);border-radius:12px;padding:10px 14px;font-weight:700}
-.pair span{color:var(--red)}
-.tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:0 32px}
-.tip{padding:14px 0;border-top:1px solid var(--line)}
-.tip h3{font:800 17px/1.3 Nunito,sans-serif;color:var(--ink)}
-.tip p{color:var(--soft);font-size:15px;margin-top:4px}
-footer{background:var(--night);color:#d9e7e0}
-footer h2{color:#fff}
-footer p{margin-top:8px;max-width:40em}
-@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}.day{grid-template-columns:96px minmax(0,1fr)}.side{grid-column:2}.two,.today{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.day{grid-template-columns:minmax(0,1fr);gap:6px}.side{grid-column:1;flex-direction:row;flex-wrap:wrap}.when{font-size:28px}.when small{display:inline;margin-left:8px}.when em{margin:0 0 0 8px}.day.eve,.day.is-today{margin-inline:-8px;padding-inline:8px}
-table{font-size:14px}.stack,.stack tbody{display:block}.stack thead{display:none}.stack tr{display:block;background:var(--bg);border-radius:16px;padding:14px 16px 8px;margin-bottom:12px}.stack td{display:flex;justify-content:space-between;align-items:baseline;gap:16px;border:0;border-top:1px solid var(--line);padding:9px 0;text-align:right;white-space:normal}.stack td::before{content:attr(data-l);flex:none;color:var(--soft);font-size:14px;font-weight:700;text-align:left}.stack td:empty{display:none}.stack td:first-child{display:block;border:0;padding:0 0 8px;text-align:left;font-size:19px}.stack td:first-child::before{content:none}}
+.lab{font:800 14px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;paint-order:stroke;stroke-width:4px;stroke-linejoin:round}
+.lab.sm{font-size:12.5px;font-weight:700}
+.hint{color:#b4cbc1;font-size:.78rem;padding:6px 16px 10px;text-align:center}
 @media(prefers-reduced-motion:no-preference){.flake{animation:fall linear infinite}}
-@keyframes fall{to{transform:translate(-30px,420px)}}
+@keyframes fall{to{transform:translate(-30px,360px)}}
+
+/* section headers, cards, lists */
+.sh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:26px 20px 8px}
+.sh h2{font-size:1.3rem;font-weight:700}
+.sh a,.sh span{font-size:.9rem;color:var(--soft);text-decoration:none}
+.sh a{color:var(--tint);font-weight:600}
+.card{background:var(--card);border-radius:16px;margin:0 16px 16px;overflow:hidden}
+.pad{padding:16px}
+.art{display:block;width:100%;height:auto;aspect-ratio:320/140}
+.dtitle{font-size:2rem;line-height:1.05;margin-top:2px}
+.dk{color:var(--tint);font-weight:700;font-size:.82rem;text-transform:uppercase;letter-spacing:.02em}
+.wx{color:var(--soft);font-weight:600;font-size:.9rem;margin-top:6px}
+.list{list-style:none;margin:0;padding:0}
+.row{display:flex;align-items:center;gap:12px;padding:10px 16px;min-height:52px;border-top:.5px solid var(--sep)}
+.list>.row:first-child{border-top:0}
+.row .tm{flex:0 0 4.9em;font-weight:700;font-variant-numeric:tabular-nums;color:var(--tint);font-size:.94rem}
+.row .tx{flex:1;min-width:0}
+.row .tx b{display:block;font-weight:600}
+.row .tx small{display:block;color:var(--soft);font-size:.82rem;margin-top:1px}
+.row.done .tm,.row.done .tx b{color:var(--soft)}
+.row.done .tx b{text-decoration:line-through;text-decoration-thickness:1px}
+.row.now{background:var(--gobg)}
+.acts{display:flex;gap:8px;align-items:center;flex:none}
+.ib{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--tintbg);color:var(--tint);text-decoration:none;flex:none}
+.ib svg{width:22px;height:22px}
+.ib.res{background:var(--okbg);color:var(--ok)}
+.badge{display:inline-block;font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--okbg);color:var(--ok);vertical-align:1px}
+.badge.go{background:var(--gobg);color:var(--go)}
+.badge.gate{background:var(--card2);color:var(--soft)}
+.next{margin:14px 0 2px;background:var(--pine);color:#eef4f0;border-radius:14px;padding:12px 12px 12px 16px;display:flex;align-items:center;gap:12px}
+.next .tt{flex:1;min-width:0}
+.next b{display:block;font-size:1.2rem;color:var(--gold);line-height:1.2}
+.next small{display:block;color:#b4cbc1;font-size:.82rem}
+.next .ib{background:rgba(242,193,78,.2);color:var(--gold)}
+.bul{margin:10px 0 0;padding-left:1.1em}
+.bul li{margin:4px 0}
+.foot{padding:12px 16px 14px;color:var(--soft);font-size:.9rem;border-top:.5px solid var(--sep)}
+.foot b{color:var(--ink);font-weight:600}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;background:var(--tint);color:#fff;font-weight:600;text-decoration:none;font-size:.94rem;border:0;font-family:inherit}
+.btn svg{width:20px;height:20px}
+.btn.sec{background:var(--tintbg);color:var(--tint)}
+@media (prefers-color-scheme:dark){.btn{color:#1a0b0c}}
+.note{color:var(--soft);font-size:.9rem;margin-top:6px}
+.meta{font-weight:600;margin-top:4px}
+.empty{padding:16px;color:var(--soft)}
+
+/* week */
+details.day{background:var(--card);border-radius:16px;margin:0 16px 12px;overflow:hidden}
+details.day>summary{display:flex;align-items:center;gap:12px;padding:10px 14px 10px 10px;min-height:68px;list-style:none;cursor:pointer}
+details.day>summary::-webkit-details-marker{display:none}
+.thumb{width:72px;height:50px;border-radius:10px;overflow:hidden;flex:none;background:var(--pine)}
+.thumb svg{display:block;width:100%;height:100%}
+summary .tx{flex:1;min-width:0}
+summary .tx small{display:block;color:var(--soft);font-size:.82rem;font-weight:600}
+summary .tx b{display:block;font-weight:600;font-size:1.05rem}
+.chev{width:14px;height:14px;color:var(--soft);transition:transform .2s;flex:none}
+details[open] .chev{transform:rotate(90deg)}
+details.day.past .thumb{opacity:.55}
+.tag{display:inline-block;font-size:.72rem;font-weight:800;padding:2px 8px;border-radius:10px;background:var(--gold);color:#3a2a00;margin-left:6px;vertical-align:2px}
+
+/* pack */
+.prog{height:8px;border-radius:4px;background:rgba(255,255,255,.18);margin-top:14px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--gold);width:0;transition:width .3s}
+label.row{cursor:pointer}
+.row input[type=checkbox]{appearance:none;-webkit-appearance:none;margin:0;width:26px;height:26px;border-radius:50%;border:2px solid var(--soft);flex:none;display:grid;place-items:center}
+.row input[type=checkbox]:checked{background:var(--ok);border-color:var(--ok)}
+.row input[type=checkbox]:checked::after{content:"";width:12px;height:7px;border:solid #fff;border-width:0 0 2.5px 2.5px;transform:translateY(-2px) rotate(-45deg)}
+@media (prefers-color-scheme:dark){.row input[type=checkbox]:checked::after{border-color:#0a1512}}
+.row input:checked+.tx b{color:var(--soft);text-decoration:line-through}
+.tip{padding:14px 16px;border-top:.5px solid var(--sep)}
+.tip:first-child{border-top:0}
+.tip h3{font-size:1rem;font-weight:700}
+.tip p{color:var(--soft);margin-top:3px}
+.linkbtn{background:none;border:0;color:var(--tint);font:inherit;font-weight:600;min-height:44px;padding:0 20px;cursor:pointer}
+
+/* install hint */
+.install{display:flex;gap:12px;align-items:center}
+.install .x{margin-left:auto}
+.install svg.share{width:20px;height:20px;vertical-align:-4px;color:var(--tint)}
+
+/* tab bar */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--sep);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs .in{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:50px;padding-top:4px;color:var(--soft);text-decoration:none;font-size:10px;font-weight:600}
+nav.tabs a[aria-current=page]{color:var(--tint)}
+nav.tabs svg{width:26px;height:26px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 </style>
 </head>
 <body>
+<div class="sb" aria-hidden="true"></div>
+<div class="app">
 
-<header class="hero">
-  <div class="wrap top">
-    <div>
-      <h1>Denver <span>Christmas</span></h1>
-      <p class="dates">Thursday, Dec 17 to Friday, Dec 25, 2026</p>
-      <p class="lede">Nine days of mountains, snow, drinks, and Christmas together!</p>
+<section class="view" id="v-today" aria-label="Today">
+  <header class="hdr hero">
+    <p class="kick" id="kick">Thu Dec 17 to Fri Dec 25 · Denver</p>
+    <h1 class="fest">Denver <span>Christmas</span></h1>
+    <div class="tile" aria-live="polite">
+      <div class="tt"><b class="num" id="c1">--</b><span class="lab" id="l1">until Denver Christmas begins</span><small id="s1">Thu Dec 17, about 7:30 PM</small></div>
+      <span id="cdir"></span>
     </div>
-    <div class="count" aria-live="polite">
-      <div class="tick"><b id="c1">--</b><span id="l1">until Denver Christmas begins</span><small id="s1">Thu Dec 17, about 7:30 PM</small></div>
-    </div>
+  </header>
+  <div class="routebox" id="routebox">
+    <p class="santabar" id="santabar" aria-live="polite">Santa</p>
+    <div class="routewrap" id="routewrap"><svg id="route" role="img" aria-label="The week as a route across the Front Range, with Santa's sleigh"></svg></div>
+    <p class="hint">Tap a stop to see that day. Santa's sleigh flies live on Christmas Eve.</p>
   </div>
-  <div class="routebox" id="routebox"><p class="santabar" id="santabar" aria-live="polite">Santa</p><div class="routewrap" id="routewrap">
-    <svg id="route" role="img" aria-label="The week as a route across the Front Range: arrivals, Winter Park, Christkindlmarket, Englewood, Golden, putt-putt, Estes Park, Christmas Eve and flying home"></svg>
-  </div></div>
-  <p class="hint">Tap a stop to jump to that day.</p>
-</header>
+  <div id="todayBody"></div>
+</section>
 
-<nav aria-label="Sections"><div class="wrap">
-  <a href="#plan">The plan</a><a href="#booked">Booked</a><a href="#extras">More to do</a><a href="#arrivals">Flight info</a><a href="#eve">Christmas Eve</a><a href="#know">Know before you go</a>
+<section class="view" id="v-week" aria-label="The week">
+  <header class="hdr"><h1 class="fest">The <span>week</span></h1><p class="sub">Nine days, Thu Dec 17 to Fri Dec 25. A plan, not a contract: anyone can sit out, and we'll reshuffle as needed.</p></header>
+  <div id="weekBody" style="padding-top:16px"></div>
+</section>
+
+<section class="view" id="v-bookings" aria-label="Bookings">
+  <header class="hdr"><h1 class="fest">Book<span>ings</span></h1><p class="sub">What's reserved, what still needs tickets, and what we just show up for.</p></header>
+  <div id="bookBody"></div>
+</section>
+
+<section class="view" id="v-pack" aria-label="Packing list">
+  <header class="hdr"><h1 class="fest">Pack<span>ing</span></h1><p class="sub" id="packCount">Check things off as they go in the bag. Your checks stay on this phone.</p><div class="prog" aria-hidden="true"><i id="packBar"></i></div></header>
+  <div id="packBody"></div>
+</section>
+
+<section class="view" id="v-info" aria-label="Trip info">
+  <header class="hdr"><h1 class="fest">Trip <span>info</span></h1><p class="sub">Flights, Christmas Eve, the gift exchange and everything else.</p></header>
+  <div id="infoBody"></div>
+</section>
+
+</div>
+
+<nav class="tabs" aria-label="Sections"><div class="in">
+  <a href="#today" data-v="today"><svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M13 2.5l2.9 6.2 6.6.8-4.9 4.6 1.3 6.6L13 17.4l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>Today</a>
+  <a href="#week" data-v="week"><svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="20" height="18" rx="3.5"/><path d="M3 10.5h20M8.5 2.5v5M17.5 2.5v5"/><circle cx="8.5" cy="15" r="1" fill="currentColor"/><circle cx="13" cy="15" r="1" fill="currentColor"/><circle cx="17.5" cy="15" r="1" fill="currentColor"/><circle cx="8.5" cy="19" r="1" fill="currentColor"/><circle cx="13" cy="19" r="1" fill="currentColor"/></svg>Week</a>
+  <a href="#bookings" data-v="bookings"><svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5V6a1.5 1.5 0 011.5-1.5h17A1.5 1.5 0 0123 6v2.5a3.5 3.5 0 000 7V20a1.5 1.5 0 01-1.5 1.5h-17A1.5 1.5 0 013 20v-4.5a3.5 3.5 0 000-7z"/><path d="M16 5v16" stroke-dasharray="2 2.4"/></svg>Bookings</a>
+  <a href="#pack" data-v="pack"><svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="20" height="14" rx="3"/><path d="M9 8V5.5A1.5 1.5 0 0110.5 4h5A1.5 1.5 0 0117 5.5V8M3 14h20"/></svg>Pack</a>
+  <a href="#info" data-v="info"><svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="13" cy="13" r="10"/><path d="M13 12v6"/><circle cx="13" cy="8.2" r="1.1" fill="currentColor" stroke="none"/></svg>Info</a>
 </div></nav>
 
-<main>
-<section class="band" id="plan"><div class="wrap">
-  <div class="head">
-    <h2>The week, day by day</h2>
-    <p id="planNote">A plan, not a contract. Anyone can sit out of an activity, and we can reshuffle the schedule as needed.</p>
-  </div>
-  <div class="today" id="today" hidden aria-live="polite"></div>
-  <p class="alert" id="coors"><strong>Coors tickets:</strong> <span>the Monday tour goes on sale at 12:00 AM Thursday, Nov 26 (late Wednesday night) at coorsbrewerytour.com. It can sell out, so tell Matt if you're in.</span></p>
-  <ol class="days" id="days" style="margin-top:24px"></ol>
-</div></section>
-
-<section class="band alt" id="booked"><div class="wrap">
-  <div class="head"><h2>Already booked</h2><p>These are reserved. Show up hungry and on time.</p></div>
-  <div class="grid" id="stubs"></div>
-</div></section>
-
-<section class="band" id="extras"><div class="wrap">
-  <div class="head"><h2>More to do if there's time</h2><p>Drive times are from our house in Westminster.</p></div>
-  <div class="grid" id="ideas"></div>
-</div></section>
-
-<section class="band alt" id="arrivals"><div class="wrap">
-  <div class="head"><h2>Flight info</h2><p>Flights are Southwest. On Christmas morning everyone heads to the airport around 7:15 AM.</p></div>
-  <div class="scroll"><table class="stack">
-    <thead><tr><th>Who</th><th>Arrives</th><th>Flight</th><th>Pickup</th><th>Staying</th><th>Flies home Dec 25</th></tr></thead>
-    <tbody id="fly"></tbody>
-  </table></div>
-</div></section>
-
-<section class="band" id="eve"><div class="wrap two">
-  <div>
-    <h2>Christmas Eve</h2>
-    <ul class="eveplan" style="margin-top:16px">
-      <li><b>Daytime</b><span>Matt works part of the day. Everyone else takes it easy.</span></li>
-      <li><b>5 PM</b><span>Christmas Eve service. Matt gives the welcome and the prayer of invocation. We're out by about 6:15.</span></li>
-      <li><b>After</b><span>Dinner at the house, Advent readings and the Christmas story, then presents.</span></li>
-      <li><b>Santa</b><span>Our live tracker at the top of the page follows him all day: where he is, his next stop and gifts delivered. He reaches each place around local midnight, so ours is about 12 AM. For the official version, NORAD tracks him from Colorado Springs at noradsanta.org or 1-877-HI-NORAD.</span></li>
-      <li><b>Bedtime</b><span>Early. We're out the door by 7:15 AM on Christmas morning, and the celebrating keeps going in Greenville Dec 25 to 27.</span></li>
-    </ul>
-  </div>
-  <div>
-    <h2>Sibling gift exchange</h2>
-    <p style="margin-top:14px;color:var(--soft)">$75 each. We open them in Colorado and fly home the next morning, so pick something that packs flat.</p>
-    <div class="pairs" id="pairs"></div>
-  </div>
-</div></section>
-
-<section class="band alt" id="know"><div class="wrap">
-  <div class="head"><h2>Know before you go</h2></div>
-  <div class="tips">
-    <div class="tip"><h3>Altitude</h3><p>Denver sits about a mile up, and the Winter Park gondola tops out around 10,700 ft. Drink lots of water, go easy the first day, and expect a drink to hit harder.</p></div>
-    <div class="tip"><h3>Pack layers</h3><p>Bring a warm coat, hat, gloves and shoes with grip. Sunny afternoons turn cold fast once the sun drops.</p></div>
-    <div class="tip"><h3>Short days</h3><p>The sun sets around 4:40 PM that week, so we'll do Red Rocks, Estes Park and other outdoor stops early in the day.</p></div>
-    <div class="tip"><h3>Mountain roads</h3><p>Winter Park means crossing Berthoud Pass. We'll check road conditions at cotrip.org before we go and turn back if it's bad.</p></div>
-    <div class="tip"><h3>Dinner rotation</h3><p>Each couple takes a night: cook at the house or treat everyone to dinner out. Claim yours with Matt.</p></div>
-    <div class="tip"><h3>Getting around</h3><p>We'll have three cars with 12 seats between them: Matt's Civic, Susan's CR-V and Keith and Sandy's rental.</p></div>
-  </div>
-</div></section>
-</main>
-
-<footer class="band"><div class="wrap">
-  <h2>See you soon!</h2>
-  <p>Plans will shift a little before we go. Questions, food allergies or a dinner you want to claim: text Matt or Susan.</p>
-</div></footer>
+<!-- Trip data. The daily sync keeps this block in step with the CHRISTMAS!!!!! doc. -->
+<script type="application/json" id="trip">
+{
+ "places": {
+  "den": {
+   "name": "Denver International Airport",
+   "addr": "8500 Peña Blvd, Denver",
+   "q": "Denver International Airport",
+   "note": ""
+  },
+  "casa": {
+   "name": "Casa Bonita",
+   "addr": "6715 W Colfax Ave, Lakewood",
+   "q": "Casa Bonita, 6715 W Colfax Ave, Lakewood, CO 80214",
+   "note": "Cliff divers and unlimited sopapillas."
+  },
+  "gondola": {
+   "name": "Winter Park Resort gondola",
+   "addr": "Winter Park Resort base village",
+   "q": "Winter Park Resort Gondola, Winter Park, CO",
+   "note": "Free evening rides from 4 PM; last ride up 7 PM. The Lodge at Sunspot is at 10,700 ft."
+  },
+  "hernandos": {
+   "name": "Hernando's Pizza Pub",
+   "addr": "78199 US-40, Winter Park",
+   "q": "Hernando's Pizza Pub, 78199 US-40, Winter Park, CO 80482",
+   "note": "No reservations, but you can call ahead for priority seating. Bring a dollar bill to decorate and leave on the wall."
+  },
+  "market": {
+   "name": "Denver Christkindlmarket",
+   "addr": "Tivoli Quad, 1000 Larimer St, Denver",
+   "q": "Tivoli Quad, 1000 Larimer St, Denver, CO 80204",
+   "note": "Free entry. Mile High Tree light shows nightly 5 to 10 PM."
+  },
+  "rmpc": {
+   "name": "Rocky Mountain Presbyterian Church",
+   "addr": "Westminster",
+   "q": "Rocky Mountain Presbyterian Church, Westminster, CO",
+   "note": ""
+  },
+  "golden": {
+   "name": "Downtown Golden",
+   "addr": "Washington Ave, Golden",
+   "q": "Washington Ave, Golden, CO",
+   "note": "Lunch on Washington Ave, under the Welcome to Golden arch."
+  },
+  "coors": {
+   "name": "Coors Brewery Tour",
+   "addr": "13th St and Ford St, Golden",
+   "q": "Coors Brewery Tour, Golden, CO",
+   "note": "Guided tour, about 1.5 hours. No refund inside 24 hours."
+  },
+  "redrocks": {
+   "name": "Red Rocks Amphitheatre",
+   "addr": "18300 W Alameda Pkwy, Morrison",
+   "q": "Red Rocks Amphitheatre, 18300 W Alameda Pkwy, Morrison, CO 80465",
+   "note": "Free entry and parking by day. Christmas in Color is a drive-through light show in the evening and needs tickets."
+  },
+  "acreage": {
+   "name": "Acreage cidery",
+   "addr": "1380 Horizon Ave, Lafayette",
+   "q": "Acreage, 1380 Horizon Ave, Lafayette, CO 80026",
+   "note": "Early dinner timed for the sunset over the Front Range."
+  },
+  "adg": {
+   "name": "Adventure Golf & Raceway",
+   "addr": "9650 N Sheridan Blvd, Westminster",
+   "q": "Adventure Golf & Raceway, 9650 N Sheridan Blvd, Westminster, CO 80031",
+   "note": "Holiday Lights Mini Golf: three courses and 100,000+ lights. Hot cocoa and s'mores on site."
+  },
+  "cherry": {
+   "name": "Colorado Cherry Company",
+   "addr": "12311 N St Vrain Dr, Lyons",
+   "q": "Colorado Cherry Company, 12311 N St Vrain Dr, Lyons, CO 80540",
+   "note": "Cherry pie on US-36, right on the way to Estes Park."
+  },
+  "estes": {
+   "name": "Downtown Estes Park",
+   "addr": "Elkhorn Ave, Estes Park",
+   "q": "Elkhorn Ave, Estes Park, CO",
+   "note": ""
+  },
+  "rmnp": {
+   "name": "Rocky Mountain National Park",
+   "addr": "Beaver Meadows entrance, US-36",
+   "q": "Beaver Meadows Entrance Station, Rocky Mountain National Park, CO",
+   "note": "No reservation needed in December. Pay the entrance fee at the gate (about $30 per car, or a park pass)."
+  },
+  "botanic": {
+   "name": "Denver Botanic Gardens",
+   "addr": "1007 York St, Denver",
+   "q": "Denver Botanic Gardens, 1007 York St, Denver, CO 80206",
+   "note": ""
+  },
+  "pearl": {
+   "name": "Pearl Street Mall",
+   "addr": "Pearl St, Boulder",
+   "q": "Pearl Street Mall, Boulder, CO",
+   "note": ""
+  },
+  "dushanbe": {
+   "name": "Boulder Dushanbe Teahouse",
+   "addr": "1770 13th St, Boulder",
+   "q": "Boulder Dushanbe Teahouse, 1770 13th St, Boulder, CO 80302",
+   "note": ""
+  },
+  "chautauqua": {
+   "name": "Chautauqua Park",
+   "addr": "900 Baseline Rd, Boulder",
+   "q": "Chautauqua Park, 900 Baseline Rd, Boulder, CO 80302",
+   "note": ""
+  }
+ },
+ "days": [
+  {
+   "date": "2026-12-17",
+   "d": "Thu",
+   "n": "Dec 17",
+   "stop": "Arrivals",
+   "art": "arrive",
+   "t": "Arrivals",
+   "b": [
+    "Jared, Nikki, Will and Emily land about 7:30 to 8 PM. Matt picks up.",
+    "Settle in and grab a late snack."
+   ],
+   "ev": [
+    {
+     "at": "19:30",
+     "label": "Flights land, Matt picks up",
+     "place": "den"
+    }
+   ],
+   "also": [],
+   "dinner": ""
+  },
+  {
+   "date": "2026-12-18",
+   "d": "Fri",
+   "n": "Dec 18",
+   "stop": "Winter Park",
+   "high": 1,
+   "art": "gondola",
+   "t": "Casa Bonita + Winter Park",
+   "b": [
+    "Jennifer lands at 7:10 AM.",
+    "Lunch at Casa Bonita.",
+    "Leave for Winter Park by 2 PM (about 1.5 hr; check the roads first).",
+    "Free gondola from 4 PM; last ride up 7 PM.",
+    "Food and drinks at the top of the mountain, or Hernando's Pizza Pub."
+   ],
+   "ev": [
+    {
+     "at": "07:10",
+     "label": "Jennifer lands",
+     "place": "den"
+    },
+    {
+     "at": "11:00",
+     "label": "Casa Bonita lunch",
+     "place": "casa",
+     "booking": "casa"
+    },
+    {
+     "at": "14:00",
+     "label": "Leave for Winter Park",
+     "place": "gondola"
+    },
+    {
+     "at": "16:00",
+     "label": "Free gondola rides start",
+     "place": "gondola"
+    },
+    {
+     "at": "19:00",
+     "label": "Last gondola ride up",
+     "place": "gondola"
+    }
+   ],
+   "also": [
+    "hernandos"
+   ],
+   "dinner": "Winter Park"
+  },
+  {
+   "date": "2026-12-19",
+   "d": "Sat",
+   "n": "Dec 19",
+   "stop": "Christkindlmarket",
+   "art": "market",
+   "t": "Christkindlmarket",
+   "b": [
+    "Keith and Sandy land at 3 PM and come straight to the market.",
+    "Market is open until 9 PM; Mile High Tree light shows 5 to 10 PM.",
+    "Drone show at 7 PM."
+   ],
+   "ev": [
+    {
+     "at": "15:00",
+     "label": "Keith and Sandy land, then the market",
+     "place": "market"
+    },
+    {
+     "at": "17:00",
+     "label": "Mile High Tree light shows start",
+     "place": "market"
+    },
+    {
+     "at": "19:00",
+     "label": "Drone show",
+     "place": "market"
+    },
+    {
+     "at": "21:00",
+     "label": "Market closes"
+    }
+   ],
+   "also": [],
+   "dinner": ""
+  },
+  {
+   "date": "2026-12-20",
+   "d": "Sun",
+   "n": "Dec 20",
+   "stop": "Englewood",
+   "art": "church",
+   "t": "Church + Englewood",
+   "b": [
+    "Morning worship at RMPC.",
+    "Evening: dinner in Englewood at Soney's, where Garrit cooks eastern North Carolina barbecue."
+   ],
+   "ev": [],
+   "also": [
+    "rmpc"
+   ],
+   "dinner": "Soney's in Englewood"
+  },
+  {
+   "date": "2026-12-21",
+   "d": "Mon",
+   "n": "Dec 21",
+   "stop": "Golden + Coors",
+   "foot": 1,
+   "art": "golden",
+   "t": "Coors tour + Golden",
+   "b": [
+    "Lunch in Golden.",
+    "Coors Brewery tour at 2 PM.",
+    "Red Rocks if we can. Christmas in Color starts at 5:30 PM."
+   ],
+   "ev": [
+    {
+     "at": "14:00",
+     "label": "Coors Brewery tour",
+     "place": "coors",
+     "booking": "coors"
+    },
+    {
+     "at": "17:30",
+     "label": "Christmas in Color at Red Rocks, if we go",
+     "place": "redrocks",
+     "booking": "cic"
+    }
+   ],
+   "also": [
+    "golden"
+   ],
+   "dinner": ""
+  },
+  {
+   "date": "2026-12-22",
+   "d": "Tue",
+   "n": "Dec 22",
+   "stop": "Putt-putt night",
+   "art": "putt",
+   "t": "Easy day",
+   "b": [
+    "Rest up.",
+    "Early dinner at Acreage cidery with sunset views.",
+    "Christmas-lights putt-putt at Adventure Golf & Raceway."
+   ],
+   "ev": [
+    {
+     "at": "16:30",
+     "label": "Dinner at Acreage",
+     "place": "acreage",
+     "booking": "acreage"
+    },
+    {
+     "at": "19:00",
+     "label": "Christmas-lights putt-putt",
+     "place": "adg",
+     "booking": "putt"
+    }
+   ],
+   "also": [],
+   "dinner": "Acreage cidery"
+  },
+  {
+   "date": "2026-12-23",
+   "d": "Wed",
+   "n": "Dec 23",
+   "stop": "Estes Park",
+   "high": 1,
+   "art": "estes",
+   "t": "Estes Park",
+   "b": [
+    "About 1 hr 15 min each way, with cherry pie on the way.",
+    "Maybe Rocky Mountain National Park: no reservation needed in December; pay the fee at the gate."
+   ],
+   "ev": [],
+   "also": [
+    "cherry",
+    "estes",
+    "rmnp"
+   ],
+   "dinner": ""
+  },
+  {
+   "date": "2026-12-24",
+   "d": "Thu",
+   "n": "Dec 24",
+   "stop": "Christmas Eve",
+   "eve": 1,
+   "art": "eve",
+   "t": "Christmas Eve",
+   "b": [
+    "Matt works part of the day; everyone else takes it easy.",
+    "Christmas Eve service 5 to 6 PM. Matt gives the welcome and the prayer of invocation.",
+    "Dinner at the house, Advent readings and presents.",
+    "Early to bed: we leave for the airport at 7:15 AM."
+   ],
+   "ev": [
+    {
+     "at": "17:00",
+     "label": "Christmas Eve service",
+     "place": "rmpc"
+    },
+    {
+     "at": "18:15",
+     "label": "Dinner, Advent readings and presents"
+    }
+   ],
+   "also": [],
+   "dinner": "Christmas Eve special"
+  },
+  {
+   "date": "2026-12-25",
+   "d": "Fri",
+   "n": "Dec 25",
+   "stop": "Fly home",
+   "art": "home",
+   "t": "Merry Christmas! Fly home",
+   "b": [
+    "Leave for the airport about 7:15 AM.",
+    "Jared and Nikki: WN1697 at 8:55 AM.",
+    "Everyone else: WN1471 at 10:50 AM."
+   ],
+   "ev": [
+    {
+     "at": "07:15",
+     "label": "Leave for the airport",
+     "place": "den"
+    },
+    {
+     "at": "08:55",
+     "label": "Jared and Nikki fly (WN1697)",
+     "place": "den"
+    },
+    {
+     "at": "10:50",
+     "label": "Everyone else flies (WN1471)",
+     "place": "den"
+    }
+   ],
+   "also": [],
+   "dinner": ""
+  }
+ ],
+ "bookings": [
+  {
+   "id": "casa",
+   "what": "Casa Bonita",
+   "date": "2026-12-18",
+   "at": "11:00",
+   "party": "8 guests",
+   "place": "casa",
+   "status": "booked",
+   "link": "https://www.sevenrooms.com/explore/casabonitadenver/reservations/manage/?lang=en&token=NTBjNDViNzAzNTYxY2U1NjgzNjM5NGVjMDYzYjAxYzVmM2UyMmJjODp7ImFjdHVhbF9pZCI6ICJhaE56Zm5ObGRtVnVjbTl2YlhNdGMyVmpkWEpsY2lnTEVodHVhV2RvZEd4dmIzQmZVbVZ6WlhKMllYUnBiMjVCWTNSMVlXd1lnSUQzdm9mM3Z3c00iLCAiYWN0dWFsX2NyZWF0ZWRfdGltZXN0YW1wIjogIjE3OTQ3OTk5MTkuNzgzOTIzIiwgImV4cCI6IDE4MDAxNDQwMDB9",
+   "linkLabel": "Manage reservation",
+   "note": "SevenRooms: view, change or cancel."
+  },
+  {
+   "id": "coors",
+   "what": "Coors Brewery tour",
+   "date": "2026-12-21",
+   "at": "14:00",
+   "party": "8 guests",
+   "place": "coors",
+   "status": "booked",
+   "link": "",
+   "linkLabel": "",
+   "note": "Guided tour, about 1.5 hours. No refund inside 24 hours."
+  },
+  {
+   "id": "acreage",
+   "what": "Acreage cidery",
+   "date": "2026-12-22",
+   "at": "16:30",
+   "party": "10 guests",
+   "place": "acreage",
+   "status": "booked",
+   "link": "https://www.opentable.com/booking/view?rid=1143760&lang=en-us&utm_source=opentable&utm_medium=tms_email&utm_campaign=reso_change&confirmationNumber=228585&securityToken=010VhhW5e15WENY_rawOuKEOMr4gBZQwgGywgvR_9oB6U1",
+   "linkLabel": "Manage reservation",
+   "note": "OpenTable: view, change or cancel."
+  },
+  {
+   "id": "putt",
+   "what": "Christmas-lights putt-putt",
+   "date": "2026-12-22",
+   "at": "19:00",
+   "party": "9 adults, $16.50 each",
+   "place": "adg",
+   "status": "booked",
+   "link": "https://prod-adg-hhs-aws.vivaticket.com/get/confirmation/pdf/download?sale=2eef2bc77dbf5825da1d8242acceef2984abdf33bc69ccd72c6a8f645ef61187",
+   "linkLabel": "Show tickets",
+   "note": "Opens the ticket PDF to show at the gate."
+  },
+  {
+   "id": "cic",
+   "what": "Christmas in Color at Red Rocks",
+   "date": "2026-12-21",
+   "at": "17:30",
+   "party": "",
+   "place": "redrocks",
+   "status": "todo",
+   "link": "",
+   "linkLabel": "",
+   "note": "Drive-through light show. Needs tickets if we go."
+  },
+  {
+   "id": "blossoms",
+   "what": "Blossoms of Light",
+   "date": "",
+   "at": "",
+   "party": "",
+   "place": "botanic",
+   "status": "todo",
+   "link": "https://www.botanicgardens.org",
+   "linkLabel": "Get timed tickets",
+   "note": "Open 4:30 to 9 PM nightly through Dec 24. Timed tickets online only, not at the gate."
+  },
+  {
+   "id": "rmnp",
+   "what": "Rocky Mountain National Park",
+   "date": "2026-12-23",
+   "at": "",
+   "party": "",
+   "place": "rmnp",
+   "status": "gate",
+   "link": "",
+   "linkLabel": "",
+   "note": "No reservation in December. Pay at the gate."
+  },
+  {
+   "id": "hern",
+   "what": "Hernando's Pizza Pub",
+   "date": "2026-12-18",
+   "at": "",
+   "party": "",
+   "place": "hernandos",
+   "status": "gate",
+   "link": "",
+   "linkLabel": "",
+   "note": "No reservations. Call ahead for priority seating."
+  }
+ ],
+ "forecast": {},
+ "flights": [
+  {
+   "who": "Jared and Nikki",
+   "arrive": "Thu Dec 17, 7:30 to 8 PM",
+   "inFlight": "WN2931",
+   "pickup": "Matt",
+   "stay": "Airbnb",
+   "leave": "Fri Dec 25, 8:55 AM",
+   "outFlight": "WN1697"
+  },
+  {
+   "who": "Will and Emily",
+   "arrive": "Thu Dec 17, 7:30 to 8 PM",
+   "inFlight": "",
+   "pickup": "Matt",
+   "stay": "Airbnb",
+   "leave": "Fri Dec 25, 10:50 AM",
+   "outFlight": "WN1471"
+  },
+  {
+   "who": "Jennifer",
+   "arrive": "Fri Dec 18, 7:10 AM",
+   "inFlight": "WN3611",
+   "pickup": "Siblings",
+   "stay": "Basement",
+   "leave": "Fri Dec 25, 10:50 AM",
+   "outFlight": "WN1471"
+  },
+  {
+   "who": "Keith and Sandy",
+   "arrive": "Sat Dec 19, 3:00 PM",
+   "inFlight": "WN562",
+   "pickup": "Rental car",
+   "stay": "Hotel",
+   "leave": "Fri Dec 25, 10:50 AM",
+   "outFlight": "WN1471"
+  },
+  {
+   "who": "Matt and Susan",
+   "arrive": "",
+   "inFlight": "",
+   "pickup": "",
+   "stay": "Home",
+   "leave": "Fri Dec 25, 10:50 AM",
+   "outFlight": "WN1471"
+  }
+ ],
+ "ideas": [
+  {
+   "name": "Red Rocks",
+   "place": "redrocks",
+   "drive": "35 min",
+   "text": "Free entry and parking by day. The amphitheatre is open 9 AM to 5 PM in winter."
+  },
+  {
+   "name": "Blossoms of Light",
+   "place": "botanic",
+   "drive": "25 min",
+   "text": "Denver Botanic Gardens lit up for the holidays, 4:30 to 9 PM. Timed tickets online only."
+  },
+  {
+   "name": "Golden",
+   "place": "golden",
+   "drive": "30 min",
+   "text": "Old downtown and great food, with Coors and Red Rocks next door."
+  },
+  {
+   "name": "Pearl Street, Boulder",
+   "place": "pearl",
+   "drive": "25 min",
+   "text": "Shops and food on the pedestrian mall."
+  },
+  {
+   "name": "Dushanbe Teahouse",
+   "place": "dushanbe",
+   "drive": "25 min",
+   "text": "A hand-carved Tajik teahouse in Boulder. Great for tea and lunch."
+  },
+  {
+   "name": "Chautauqua Park",
+   "place": "chautauqua",
+   "drive": "30 min",
+   "text": "Flatirons views and a short walk."
+  },
+  {
+   "name": "Christkindlmarket again",
+   "place": "market",
+   "drive": "25 min",
+   "text": "Open through Wed Dec 23 if one visit isn't enough."
+  }
+ ],
+ "pairs": [
+  [
+   "Jared",
+   "Susan"
+  ],
+  [
+   "Susan",
+   "Will"
+  ],
+  [
+   "Will",
+   "Nikki"
+  ],
+  [
+   "Nikki",
+   "Matt"
+  ],
+  [
+   "Matt",
+   "Emily"
+  ],
+  [
+   "Emily",
+   "Jennifer"
+  ],
+  [
+   "Jennifer",
+   "Jared"
+  ]
+ ],
+ "packing": [
+  {
+   "group": "Stay warm",
+   "items": [
+    "Warm winter coat",
+    "Hat, gloves and a scarf or neck gaiter",
+    "Layers: base layer plus a fleece or sweater",
+    "Wool socks",
+    "Boots or shoes with good grip for ice and snow"
+   ]
+  },
+  {
+   "group": "Sun and dry air",
+   "items": [
+    "Sunglasses (snow glare is bright)",
+    "Sunscreen, even in December",
+    "Lip balm with SPF",
+    "Lotion: the air here is very dry",
+    "Saline nasal spray, if dry air bothers you"
+   ]
+  },
+  {
+   "group": "Altitude kit",
+   "items": [
+    "Refillable water bottle",
+    "Electrolyte packets",
+    "Your usual headache medicine",
+    "Any prescriptions, in your carry-on"
+   ]
+  },
+  {
+   "group": "For this trip",
+   "items": [
+    "Sibling gift ($75, something that packs flat)",
+    "Church clothes for Sunday and Christmas Eve",
+    "ID (Coors tour samples and drinks)",
+    "A dollar bill to decorate for Hernando's wall",
+    "Phone charger and a car charger"
+   ]
+  }
+ ],
+ "altitude": [
+  {
+   "h": "How high we'll be",
+   "p": "Denver is about a mile up (5,280 ft). Winter Park's Lodge at Sunspot, at the top of the gondola, is 10,700 ft. Altitude illness usually starts around 8,000 ft, though some people coming from sea level feel mild symptoms even in Denver."
+  },
+  {
+   "h": "Drink more water",
+   "p": "Start the day you fly and keep a bottle with you. Dry air plus altitude dehydrates you fast."
+  },
+  {
+   "h": "Go easy the first two days",
+   "p": "Skip hard workouts and go light on alcohol for the first 48 hours. Drinks hit harder up here."
+  },
+  {
+   "h": "Know the signs",
+   "p": "Headache, nausea, tiredness, dizziness and poor sleep are common, and usually ease in 1 to 3 days."
+  },
+  {
+   "h": "When to head down",
+   "p": "If symptoms get worse while resting, especially on the mountain, go down to a lower elevation and get help. Anyone with heart or lung conditions should check with their doctor before the trip."
+  }
+ ],
+ "tips": [
+  {
+   "h": "Short days",
+   "p": "The sun sets around 4:40 PM that week, so outdoor stops like Red Rocks and Estes Park happen early in the day."
+  },
+  {
+   "h": "Mountain roads",
+   "p": "Winter Park means crossing Berthoud Pass. We'll check cotrip.org before we go and turn back if it's bad."
+  },
+  {
+   "h": "Dinner rotation",
+   "p": "Each couple takes a night: cook at the house or treat everyone to dinner out. Claim yours with Matt."
+  },
+  {
+   "h": "Getting around",
+   "p": "Three cars with 12 seats: Matt's Civic, Susan's CR-V and Keith and Sandy's rental."
+  }
+ ],
+ "eve": [
+  {
+   "at": "Daytime",
+   "p": "Matt works part of the day. Everyone else takes it easy."
+  },
+  {
+   "at": "5 PM",
+   "p": "Christmas Eve service. Matt gives the welcome and the prayer of invocation."
+  },
+  {
+   "at": "After",
+   "p": "Dinner at the house, Advent readings and the Christmas story, then presents."
+  },
+  {
+   "at": "Midnight",
+   "p": "Santa reaches our house. Follow him live on the Today tab."
+  },
+  {
+   "at": "Bedtime",
+   "p": "Early. We leave for the airport at 7:15 AM, and the celebrating continues in Greenville Dec 25 to 27."
+  }
+ ]
+}
+</script>
 
 <script>
 {
-// Day-by-day plan. ev = timed events in Mountain Time (24-hour "HH:MM").
-const days=[
- {date:"2026-12-17",d:"Thu",n:"Dec 17",stop:"Arrivals",t:"Arrivals",b:["Jared, Nikki, Will and Emily land about 7:30 to 8 PM. Matt picks up.","Settle in and grab a late snack."],ev:[["19:30","Flights land, Matt picks up"]],side:[]},
- {date:"2026-12-18",d:"Fri",n:"Dec 18",stop:"Winter Park",high:1,t:"Casa Bonita + Winter Park",b:["Jennifer lands at 7:10 AM.","Lunch at Casa Bonita: cliff divers and unlimited sopapillas.","Leave for Winter Park by 2 PM (about 1.5 hr). The gondola is free from 4 PM; last ride up is 7 PM.","Food and drinks at the top of the mountain, or Hernando's Pizza Pub."],ev:[["07:10","Jennifer lands"],["11:00","Casa Bonita lunch"],["14:00","Leave for Winter Park"],["16:00","Free gondola rides start"],["19:00","Last gondola ride up"]],side:[["ok","Casa Bonita 11 AM, 8 guests"],["","Dinner: Winter Park"]]},
- {date:"2026-12-19",d:"Sat",n:"Dec 19",stop:"Christkindlmarket",t:"Christkindlmarket",b:["Keith and Sandy land at 3 PM and come straight to the market.","Market is open until 9 PM; the Mile High Tree light shows run 5 to 10 PM.","Drone show at 7 PM."],ev:[["15:00","Keith and Sandy land, then the market"],["17:00","Mile High Tree light shows start"],["19:00","Drone show"],["21:00","Market closes"]],side:[]},
- {date:"2026-12-20",d:"Sun",n:"Dec 20",stop:"Englewood",t:"Church + Englewood",b:["Morning worship.","Evening: dinner in Englewood at Soney's, where Garrit cooks eastern North Carolina barbecue."],ev:[],side:[["","Dinner: Soney's in Englewood"]]},
- {date:"2026-12-21",d:"Mon",n:"Dec 21",stop:"Golden + Coors",foot:1,t:"Coors tour + Golden",b:["Lunch in Golden.","Coors Brewery tour at 2 PM.","Red Rocks if we can. The evening event starts at 5:30 PM."],ev:[["14:00","Coors Brewery tour"],["17:30","Red Rocks evening event starts"]],side:[["ok","Coors 2 PM, 8 guests"]]},
- {date:"2026-12-22",d:"Tue",n:"Dec 22",stop:"Putt-putt night",t:"Easy day",b:["Rest up.","Early dinner at Acreage cidery with sunset views.","Christmas-lights putt-putt at Adventure Golf and Raceway."],ev:[["16:30","Dinner at Acreage"],["19:00","Christmas-lights putt-putt"]],side:[["ok","Acreage 4:30 PM, 10 guests"],["ok","Putt-putt 7 PM, 9 adults"],["","Dinner: Acreage"]]},
- {date:"2026-12-23",d:"Wed",n:"Dec 23",stop:"Estes Park",high:1,t:"Estes Park",b:["About 1 hr 15 min each way, with cherry pie on the way.","Maybe Rocky Mountain National Park: no reservation needed in December, pay the fee at the gate."],ev:[],side:[]},
- {date:"2026-12-24",d:"Thu",n:"Dec 24",stop:"Christmas Eve",t:"Christmas Eve",b:["Matt works part of the day.","Service 5 to 6 PM.","Dinner at the house, Advent readings and presents."],ev:[["17:00","Christmas Eve service"],["18:15","Dinner, Advent readings and presents"]],side:[["","Dinner: Christmas Eve special"]],eve:1},
- {date:"2026-12-25",d:"Fri",n:"Dec 25",stop:"Fly home",t:"Fly home",b:["Leave for the airport about 7:15 AM.","Jared and Nikki: WN1697 at 8:55 AM.","Everyone else: WN1471 at 10:50 AM."],ev:[["07:15","Leave for the airport"],["08:55","Jared and Nikki fly (WN1697)"],["10:50","Everyone else flies (WN1471)"]],side:[]}
-];
-// Forecasts, keyed by date. Filled in by the daily sync about 10 days out.
-// Example shape: "2026-12-18":{hi:41,lo:19,sky:"Sunny",mtn:"Winter Park: high 22°, light snow"}
-const forecast={};
-const fly=[
- ["Jared and Nikki","Thu Dec 17, 7:30 to 8 PM","WN2931","Matt","Airbnb","8:55 AM, WN1697"],
- ["Will and Emily","Thu Dec 17, 7:30 to 8 PM","","Matt","Airbnb","10:50 AM, WN1471"],
- ["Jennifer","Fri Dec 18, 7:10 AM","WN3611","Siblings","Basement","10:50 AM, WN1471"],
- ["Keith and Sandy","Sat Dec 19, 3:00 PM","WN562","Rental car","Hotel","10:50 AM, WN1471"],
- ["Matt and Susan","Home","","","Home","10:50 AM, WN1471"]
-];
-const stubs=[
- ["Casa Bonita","Fri Dec 18, 11 AM","Lunch for 8 in Lakewood."],
- ["Coors Brewery tour","Mon Dec 21, 2 PM","Guided tour in Golden for 8, about 1.5 hours."],
- ["Acreage cidery","Tue Dec 22, 4:30 PM","Early dinner for 10, timed for the sunset."],
- ["Christmas-lights putt-putt","Tue Dec 22, 7 PM","Adventure Golf and Raceway, 9 adults at $16.50 each."]
-];
-const ideas=[
- ["Red Rocks","35 min","Free entry and parking. The amphitheatre is open 9 AM to 5 PM in winter."],
- ["Blossoms of Light","25 min","Denver Botanic Gardens lit up for the holidays, 4:30 to 9 PM. Timed tickets online only."],
- ["Golden","30 min","Old downtown, great food, and Coors and Red Rocks next door."],
- ["Boulder","25 min","Pearl Street shops and the Dushanbe Teahouse, plus Chautauqua Park for Flatirons views and a short walk."],
- ["Christkindlmarket","25 min","Open until Dec 23 if one visit isn't enough. Free entry."]
-];
-const pairs=[["Jared","Susan"],["Susan","Will"],["Will","Nikki"],["Nikki","Matt"],["Matt","Emily"],["Emily","Jennifer"],["Jennifer","Jared"]];
-
+const T=JSON.parse(document.getElementById("trip").textContent);
+const {places,days,bookings,forecast,flights,ideas,pairs,packing,altitude,tips,eve}=T;
+const BK=Object.fromEntries(bookings.map(b=>[b.id,b]));
 const $=id=>document.getElementById(id);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const at=(date,hm)=>new Date(`${date}T${hm}:00-07:00`);
 const dkey=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Denver",year:"numeric",month:"2-digit",day:"2-digit"});
 const clock=hm=>{const [h,m]=hm.split(":").map(Number);return `${(h%12)||12}:${String(m).padStart(2,"0")} ${h<12?"AM":"PM"}`};
-const fmt=ms=>{const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4);return d>0?`${d}d ${h}h ${m}m`:(h>0?`${h}h ${m}m`:`${m}m`)};
-const put=(id,txt,isText)=>{const e=$(id);e.textContent=txt;e.classList.toggle("txt",!!isText)};
+const fmt=ms=>{const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4);return d>0?`${d}d ${h}h ${m}m`:(h>0?`${h}h ${m}m`:`${Math.max(1,m)}m`)};
 const wxText=f=>`${f.hi}° / ${f.lo}°${f.sky?", "+f.sky.toLowerCase():""}`;
+const dayLabel=d=>`${d.d} ${d.n}`;
+const store={get(k,f){try{const v=localStorage.getItem(k);return v==null?f:JSON.parse(v)}catch(e){return f}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
-// static lists
-const flyL=["Who","Arrives","Flight","Pickup","Staying","Flies home Dec 25"];
-$("fly").innerHTML=fly.map(r=>`<tr>${r.map((v,i)=>`<td data-l="${flyL[i]}"${i===1||i===2||i===5?' class="n"':""}>${i===0?`<b>${esc(v)}</b>`:esc(v)}</td>`).join("")}</tr>`).join("");
-$("stubs").innerHTML=stubs.map(s=>`<div class="stub"><h3>${esc(s[0])}</h3><p>${esc(s[1])}</p><p>${esc(s[2])}</p><span class="chip ok"><i>Booked</i></span></div>`).join("");
-$("ideas").innerHTML=ideas.map(i=>`<div class="card"><h3>${esc(i[0])}</h3><p>${esc(i[2])}</p><p class="meta">About ${esc(i[1])} away</p></div>`).join("");
-$("pairs").innerHTML=pairs.map(p=>`<div class="pair">${esc(p[0])} <span>gives to</span> ${esc(p[1])}</div>`).join("");
-if(Object.keys(forecast).length===0){$("planNote").textContent+=" Forecasts show up on each day about 10 days out."}
+/* icons */
+const I={
+ dir:`<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10.6 1.9a2 2 0 012.8 0l8.7 8.7a2 2 0 010 2.8l-8.7 8.7a2 2 0 01-2.8 0l-8.7-8.7a2 2 0 010-2.8z"/><path fill="none" stroke="var(--card,#fff)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 16v-3.5a2 2 0 012-2h5M13.5 7.5l3 3-3 3"/></svg>`,
+ res:`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M8.5 15l2.5 2.5 4.5-4.5"/></svg>`,
+ tix:`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 8V6a1 1 0 011-1h16a1 1 0 011 1v2a3 3 0 000 6v2a1 1 0 01-1 1H4a1 1 0 01-1-1v-2a3 3 0 000-6z"/></svg>`,
+ chev:`<svg class="chev" viewBox="0 0 14 14" aria-hidden="true"><path d="M5 2l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+ share:`<svg class="share" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4M5 11v8a2 2 0 002 2h10a2 2 0 002-2v-8"/></svg>`
+};
+const mapsUrl=pid=>"https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(places[pid].q);
+const dirBtn=pid=>places[pid]?`<a class="ib" href="${mapsUrl(pid)}" target="_blank" rel="noopener" aria-label="Directions to ${esc(places[pid].name)}">${I.dir}</a>`:"";
+const resBtn=bid=>{const b=BK[bid];if(!b||!b.link)return "";return `<a class="ib res" href="${esc(b.link)}" target="_blank" rel="noopener" aria-label="${esc(b.linkLabel||"Reservation")}: ${esc(b.what)}">${b.status==="booked"?(b.linkLabel==="Show tickets"?I.tix:I.res):I.tix}</a>`};
+const bkBadge=b=>b.status==="booked"?`<span class="badge">Booked${b.party?" · "+esc(b.party):""}</span>`:(b.status==="todo"?`<span class="badge go">Needs tickets</span>`:`<span class="badge gate">No booking needed</span>`);
 
-// state from the clock
-let todayIdx=-1,phase="before",lastKey="";
+/* illustrations: one small scene per day */
+let gid=0;
+const sky=(a,b)=>{const k="g"+(++gid);return [`<defs><linearGradient id="${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="320" height="140" fill="url(#${k})"/>`]};
+const stars=(n,seed,h=70)=>{let s=seed,o="";const r=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<n;i++)o+=`<circle cx="${(r()*320).toFixed(0)}" cy="${(r()*h).toFixed(0)}" r="${(r()*1.1+.4).toFixed(1)}" fill="#fff" opacity="${(r()*.5+.4).toFixed(2)}"/>`;return o};
+const pine=(x,y,s=1,c="#0b3a2a")=>`<path transform="translate(${x} ${y}) scale(${s})" d="M0 0L-9 15H-4L-13 28H-5L-16 43H16L5 28H13L4 15H9Z" fill="${c}"/>`;
+const range=(c="#3e6b6a",caps=true)=>`<path d="M0 104L38 66L64 86L104 42L142 82L182 54L222 88L262 48L320 84V140H0Z" fill="${c}"/>`+(caps?`<path d="M104 42L92 56L100 54L106 60L113 53L118 57Z M262 48L251 60L258 58L264 63L270 57L274 60Z M182 54L174 63L181 61L186 65L190 61Z" fill="#f4f8f8"/>`:"");
+const snow=`<path d="M0 118C90 108 190 126 320 112V140H0Z" fill="#eef5f4"/>`;
+const ART={
+ arrive:()=>sky("#0b2520","#2f5f5c")+stars(28,3)+`<circle cx="276" cy="28" r="13" fill="#fff6dc"/>`+range("#365f5c")+snow+
+  `<g fill="#f2c14e">${[...Array(13)].map((_,i)=>`<circle cx="${22+i*23}" cy="128" r="2.2"/>`).join("")}</g>`+
+  `<path d="M40 92 C90 80 130 64 170 52" stroke="#fff" stroke-width="2" stroke-dasharray="3 6" fill="none" opacity=".6"/>`+
+  `<g transform="translate(176 32) rotate(-14)"><path d="M0 8h64c9 0 14 3 14 6s-5 6-14 6H2L-8 9z" fill="#fff"/><path d="M28 14L12 34h9l24-20z" fill="#dfe7e4"/><path d="M2 8L-6-8h8L12 8z" fill="#b3202a"/>${[0,1,2,3,4,5].map(i=>`<circle cx="${24+i*7}" cy="12" r="1.4" fill="#9fb4ae"/>`).join("")}<circle cx="-6" cy="-6" r="2.4" fill="#ff4b4b"/></g>`,
+ gondola:()=>sky("#0d2a22","#3a6f78")+stars(22,5,50)+range("#4a7a78")+`<path d="M0 104L60 70L96 92L150 30L206 86L250 60L320 96V140H0Z" fill="#2f5c58"/><path d="M150 30L136 46L146 43L152 50L160 42L166 47Z" fill="#f4f8f8"/>`+snow+
+  `<path d="M-4 124L324 14" stroke="#cfd8d6" stroke-width="1.6"/><circle cx="290" cy="26" r="4" fill="#f2c14e"/>`+
+  `<g transform="translate(176 60)"><path d="M10 -7v12" stroke="#cfd8d6" stroke-width="1.6"/><rect x="-6" y="5" width="34" height="27" rx="6" fill="#b3202a"/><rect x="-1" y="10" width="10" height="9" rx="2" fill="#ffd98a"/><rect x="13" y="10" width="10" height="9" rx="2" fill="#ffd98a"/><path d="M-6 24h34" stroke="#7d151d" stroke-width="2"/></g>`+
+  `<g transform="translate(64 99)"><path d="M6 -4v7" stroke="#cfd8d6" stroke-width="1.4"/><rect x="-3" y="3" width="19" height="15" rx="4" fill="#f2c14e"/><rect x="0" y="6" width="5" height="5" rx="1" fill="#fff6dc"/><rect x="8" y="6" width="5" height="5" rx="1" fill="#fff6dc"/></g>`+
+  pine(22,104,.8)+pine(300,100,.9)+pine(276,108,.6),
+ market:()=>{let o=sky("#071d17","#1f4a44")+stars(26,7,60)+`<path d="M0 116C100 108 200 120 320 110V140H0Z" fill="#eef5f4"/>`;
+  for(let r=0;r<11;r++){const y=22+r*8.6,w=5+r*7.2,n=2+r;for(let i=0;i<n;i++){const x=160-w/2+(n>1?i*w/(n-1):w/2);o+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2" fill="${["#f2c14e","#ff5a5f","#fff6dc","#7fd1a8"][(r+i)%4]}"/>`}}
+  o+=`<path d="M160 10l3 6 6 1-5 4 1 6-5-3-5 3 1-6-5-4 6-1z" fill="#f2c14e"/>`;
+  const stall=(x,c)=>`<g transform="translate(${x} 92)"><rect x="0" y="14" width="64" height="22" fill="#5a3a26"/><rect x="6" y="19" width="52" height="12" fill="#ffd98a"/><path d="M-4 14L8 0H56L68 14Z" fill="${c}"/><path d="M8 0L4 14M20 0L18 14M32 0V14M44 0L46 14M56 0L60 14" stroke="#fff" stroke-width="4"/><path d="M-4 14H68" stroke="#eef5f4" stroke-width="3"/></g>`;
+  o+=stall(14,"#b3202a")+stall(240,"#b3202a");
+  o+=`<path d="M0 30Q60 52 120 34" stroke="#3a4f4a" stroke-width="1" fill="none"/><path d="M200 34Q260 52 320 30" stroke="#3a4f4a" stroke-width="1" fill="none"/>`;
+  [[10,33],[30,40],[52,44],[74,43],[96,39],[212,39],[234,43],[256,44],[278,40],[300,34]].forEach(([x,y],i)=>o+=`<circle cx="${x}" cy="${y}" r="2.4" fill="${["#f2c14e","#ff5a5f","#7fd1a8"][i%3]}"/>`);
+  return o},
+ church:()=>sky("#102b33","#4b7c84")+stars(24,11,56)+range("#3a6668",false)+snow+pine(40,92,1)+pine(70,100,.7)+pine(276,94,.95)+
+  `<g transform="translate(116 22)"><rect x="34" y="18" width="20" height="34" fill="#f4f1ea"/><path d="M30 20L44 -6L58 20Z" fill="#e6e1d6"/><path d="M44 -14v10M39 -9h10" stroke="#f2c14e" stroke-width="2.4"/><rect x="40" y="26" width="8" height="10" rx="4" fill="#ffd98a"/><rect x="0" y="50" width="88" height="46" fill="#f4f1ea"/><path d="M-6 52L44 26L94 52Z" fill="#e6e1d6"/><path d="M-6 52L44 26L94 52" stroke="#fff" stroke-width="4" fill="none"/>${[10,26,58,74].map(x=>`<rect x="${x}" y="60" width="8" height="14" rx="4" fill="#ffd98a"/>`).join("")}<path d="M36 96V80a8 8 0 0116 0v16Z" fill="#b3202a"/></g>`+
+  `<g transform="translate(226 100)"><ellipse cx="22" cy="12" rx="22" ry="10" fill="#2b2f2e"/><path d="M6 20L2 32M38 20L42 32" stroke="#2b2f2e" stroke-width="3"/><rect x="34" y="-10" width="6" height="14" fill="#2b2f2e"/><path d="M37 -12c-6-6 6-10 0-18M41 -14c-4-5 5-8 1-14" stroke="#dfe7e4" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".8"/></g>`,
+ golden:()=>sky("#2c5576","#f0b75f")+`<circle cx="70" cy="70" r="20" fill="#fff0c4" opacity=".9"/>`+
+  `<path d="M0 98L50 72L90 90L130 60L180 84L240 58L320 86V140H0Z" fill="#5e6f7a" opacity=".7"/>`+
+  `<path d="M0 140V92L26 54L58 96L70 140Z" fill="#b5452a"/><path d="M40 140L70 70L104 120L100 140Z" fill="#9a3820"/><path d="M250 140L272 64L304 110L300 140Z" fill="#b5452a"/><path d="M286 140L312 80L320 92V140Z" fill="#8a311b"/>`+
+  `<path d="M0 124C100 118 220 128 320 120V140H0Z" fill="#eef5f4"/>`+
+  `<g transform="translate(110 54)"><path d="M6 72V22M94 72V22" stroke="#e8e2d0" stroke-width="5"/><path d="M0 26Q50 -8 100 26" stroke="#e8e2d0" stroke-width="7" fill="none"/><path id="arcT" d="M8 22Q50 -6 92 22" fill="none"/><text font-size="8.5" font-weight="800" fill="#7a3b2a" font-family="-apple-system,system-ui,sans-serif" letter-spacing=".5"><textPath href="#arcT" startOffset="50%" text-anchor="middle">WELCOME TO GOLDEN</textPath></text></g>`,
+ putt:()=>sky("#2a1f4a","#f29b5a")+`<circle cx="250" cy="96" r="22" fill="#ffd58a" opacity=".9"/><path d="M0 100L40 78L80 94L130 66L180 90L230 72L320 98V140H0Z" fill="#3b2b4f"/>`+
+  `<ellipse cx="160" cy="138" rx="210" ry="34" fill="#2f8a5f"/><ellipse cx="190" cy="122" rx="9" ry="3" fill="#123d29"/><path d="M190 122V72" stroke="#fff" stroke-width="2.5"/><path d="M190 72L216 80L190 88Z" fill="#b3202a"/><circle cx="132" cy="126" r="6" fill="#fff"/><circle cx="130" cy="124" r="1" fill="#d8dedc"/><circle cx="134" cy="127" r="1" fill="#d8dedc"/>`+
+  `<path d="M0 18Q80 50 160 22Q240 50 320 18" stroke="#2a2340" stroke-width="1" fill="none"/>`+[...Array(15)].map((_,i)=>{const x=10+i*21.4,y=i<8?18+Math.sin(i/7*Math.PI)*16:22+Math.sin((i-7)/7*Math.PI)*16;return `<circle cx="${x.toFixed(0)}" cy="${(y+2).toFixed(0)}" r="3" fill="${["#f2c14e","#ff5a5f","#7fd1a8","#8ab4ff"][i%4]}"/>`}).join(""),
+ estes:()=>sky("#16324a","#7a9fb0")+stars(14,13,40)+`<path d="M0 100L70 40L104 62L150 16L200 58L240 38L320 92V140H0Z" fill="#4d6f7d"/><path d="M150 16L132 36L144 33L151 42L160 32L170 38Z M70 40L58 52L66 50L72 56L78 50Z" fill="#f4f8f8"/><path d="M0 112L80 96L150 108L230 92L320 106V140H0Z" fill="#2f4f4a"/>`+snow+pine(24,96,1)+pine(48,104,.7)+pine(300,96,1)+pine(278,104,.7)+
+  `<g transform="translate(176 76)" fill="#2a1c14" stroke="#2a1c14" stroke-linecap="round"><ellipse cx="0" cy="22" rx="20" ry="9" stroke="none"/><path d="M14 18L26 4" stroke-width="7"/><ellipse cx="29" cy="2" rx="7" ry="4" transform="rotate(30 29 2)" stroke="none"/><path d="M-14 28v14M-6 28v14M8 28v14M15 27v14" stroke-width="3"/><path d="M26 -1L22 -16M22 -16L16 -22M22 -16L26 -26M23 -9L16 -12" stroke-width="2" fill="none"/><path d="M30 -1L36 -14M36 -14L33 -24M36 -14L44 -20M34 -8L40 -8" stroke-width="2" fill="none"/></g>`,
+ eve:()=>sky("#06150f","#14382d")+stars(40,17,90)+`<circle cx="160" cy="34" r="30" fill="#f2c14e" opacity=".12"/><circle cx="160" cy="34" r="16" fill="#f2c14e" opacity=".18"/>`+
+  `<path d="M160 14L164 30L180 34L164 38L160 54L156 38L140 34L156 30Z" fill="#ffe08a"/><path d="M160 54L160 92" stroke="#ffe08a" stroke-width="1" opacity=".5"/>`+
+  `<path d="M0 116C100 106 210 122 320 110V140H0Z" fill="#eef5f4"/>`+
+  `<g transform="translate(122 76)"><path d="M-6 26L38 0L82 26Z" fill="#2a1c14"/><rect x="2" y="24" width="72" height="22" fill="#3b2a1e"/><path d="M26 46V34a12 12 0 0124 0v12Z" fill="#ffd98a"/></g>`+pine(40,84,1.1)+pine(282,84,1.1)+pine(70,94,.7)+pine(252,94,.7),
+ home:()=>sky("#1d3557","#ffcf8a")+`<circle cx="70" cy="112" r="26" fill="#fff0c4"/><path d="M0 108L50 84L90 100L140 70L190 96L240 76L320 100V140H0Z" fill="#3e5a6a"/>`+snow+
+  `<path d="M120 112C170 96 210 72 250 44" stroke="#fff" stroke-width="2" stroke-dasharray="3 6" fill="none" opacity=".7"/>`+
+  `<g transform="translate(244 30) rotate(-28)"><path d="M0 8h54c8 0 12 3 12 5s-4 5-12 5H2L-7 9z" fill="#fff"/><path d="M24 13L10 30h8l20-17z" fill="#dfe7e4"/><path d="M2 8L-5-6h7L10 8z" fill="#b3202a"/></g>`+
+  `<g transform="translate(150 98)"><rect x="0" y="8" width="30" height="22" fill="#b3202a"/><rect x="-2" y="4" width="34" height="7" fill="#c9343e"/><path d="M15 4v26M-2 7.5h34" stroke="#f2c14e" stroke-width="3"/><path d="M15 4c-6-8-12-4-8 0M15 4c6-8 12-4 8 0" stroke="#f2c14e" stroke-width="2.4" fill="none"/></g>`
+};
+const art=(k,cls="art",label="")=>`<svg class="${cls}" viewBox="0 0 320 140" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(label)}">${(ART[k]||ART.arrive)()}</svg>`;
+
+/* state from the clock */
+let todayIdx=-1,phase="before",lastKey="",view="today";
 const state=()=>{const now=new Date(),k=dkey.format(now);
  todayIdx=days.findIndex(x=>x.date===k);
  phase=todayIdx>=0?"during":(k<days[0].date?"before":"after");return {now,k}};
+const allEv=()=>days.flatMap(d=>d.ev.map(e=>({...e,t:at(d.date,e.at),d})));
 
-const renderDays=()=>{
- $("days").innerHTML=days.map((x,i)=>{
-  const cls=["day"];if(x.eve)cls.push("eve");
-  if(phase==="after"||(phase==="during"&&i<todayIdx))cls.push("past");
-  if(i===todayIdx)cls.push("is-today");
-  const f=forecast[x.date];
-  const chips=x.side.map(([k,v])=>`<span class="chip ${k}">${k==="ok"?"<i>Booked</i> ":""}${esc(v)}</span>`);
-  if(f){chips.push(`<span class="chip wx">Forecast: ${esc(wxText(f))}</span>`);if(f.mtn)chips.push(`<span class="chip wx">${esc(f.mtn)}</span>`)}
-  return `<li class="${cls.join(" ")}" id="d${x.date.slice(-2)}"><div class="when">${x.d}<small>${x.n}</small>${i===todayIdx?"<em>Today</em>":""}</div><div class="what"><h3>${esc(x.t)}</h3><ul>${x.b.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></div><div class="side">${chips.join("")}</div></li>`}).join("");
+/* a day's schedule rows, shared by Today and Week */
+const evRow=(e,now,cls="")=>{const p=places[e.place],b=BK[e.booking];
+ const sub=[p&&p.name!==e.label?esc(p.name):"",b?bkBadge(b):""].filter(Boolean).join(" ");
+ return `<li class="row ${cls}"><span class="tm">${clock(e.at)}</span><span class="tx"><b>${esc(e.label)}</b>${sub?`<small>${sub}</small>`:""}</span><span class="acts">${e.booking?resBtn(e.booking):""}${e.place?dirBtn(e.place):""}</span></li>`};
+const placeRow=pid=>{const p=places[pid];if(!p)return "";const b=bookings.find(x=>x.place===pid);
+ return `<li class="row"><span class="tx"><b>${esc(p.name)}</b><small>${esc(p.addr)}${p.note?" · "+esc(p.note):""}</small>${b&&b.status!=="booked"?`<small>${bkBadge(b)}</small>`:""}</span><span class="acts">${b?resBtn(b.id):""}${dirBtn(pid)}</span></li>`};
+const dayBody=(x,isToday,now,week)=>{
+ const f=forecast[x.date];
+ let o=(week?art(x.art,"art",x.t):"")+`<div class="pad">${week?"":`<p class="dk">${isToday?"Today · ":""}${esc(dayLabel(x))}</p><h2 class="fest dtitle">${esc(x.t)}</h2>`}${f?`<p class="wx">Forecast: ${esc(wxText(f))}${f.mtn?" · "+esc(f.mtn):""}</p>`:""}`;
+ if(isToday){
+  const evs=x.ev.map(e=>({...e,t:at(x.date,e.at)}));const nx=evs.find(e=>e.t>now);const nd=days[days.indexOf(x)+1];
+  if(nx)o+=`<div class="next"><span class="tt"><small>Next up at ${clock(nx.at)}</small><b>${esc(nx.label)}</b><small>in ${fmt(nx.t-now)}${nx.place?" · "+esc(places[nx.place].name):""}</small></span>${nx.place?dirBtn(nx.place):""}</div>`;
+  else if(evs.length)o+=`<div class="next"><span class="tt"><small>That's everything on today's schedule.</small><b>${nd?"Tomorrow: "+esc(nd.t):"Merry Christmas!"}</b></span></div>`;
+ }
+ o+=`</div>`;
+ if(x.ev.length){o+=`<ul class="list" style="border-top:.5px solid var(--sep)">${x.ev.map(e=>{const t=at(x.date,e.at);const cls=isToday?(t<=now&&now-t<45*6e4?"now":(t<=now?"done":"")):"";return evRow(e,now,cls)}).join("")}</ul>`}
+ if(x.also.length)o+=`<p class="dk" style="padding:14px 16px 2px;color:var(--soft)">${x.ev.length?"Also on the list":"Where we're going"}</p><ul class="list">${x.also.map(placeRow).join("")}</ul>`;
+ o+=`<div class="foot"><b>The plan</b><ul class="bul" style="margin-top:4px">${x.b.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></div>`;
+ if(x.dinner)o+=`<p class="foot"><b>Dinner:</b> ${esc(x.dinner)}</p>`;
+ return o;
 };
 
+/* TODAY */
 const renderToday=now=>{
- const el=$("today");
- if(phase!=="during"){el.hidden=true;return}
- const x=days[todayIdx],nx=days[todayIdx+1],f=forecast[x.date];
- const evs=x.ev.map(([hm,label])=>({t:at(x.date,hm),hm,label}));
- const next=evs.find(e=>e.t>now);
- const nowEv=[...evs].reverse().find(e=>e.t<=now&&now-e.t<60*6e4);
- let nextHtml;
- if(next){nextHtml=`<div class="next"><span>Next up at ${clock(next.hm)}</span><b>${esc(next.label)}</b><span>in ${fmt(next.t-now)}</span></div>`}
- else if(evs.length){nextHtml=`<div class="next"><span>That's everything on today's schedule.</span><b>${nx?"Tomorrow: "+esc(nx.stop):"Merry Christmas!"}</b></div>`}
- else{nextHtml=`<div class="next"><span>No set times today.</span><b>${esc(x.t)}</b><span>${esc(x.b[0])}</span></div>`}
- const list=evs.length?`<ul class="tl">${evs.map(e=>`<li class="${e===nowEv?"now":(e.t<=now?"done":"")}"><b>${clock(e.hm)}</b><span>${esc(e.label)}</span></li>`).join("")}</ul>`:`<ul class="tl">${x.b.map(t=>`<li><b>Today</b><span>${esc(t)}</span></li>`).join("")}</ul>`;
- const extra=x.eve?`<p class="tnote">Santa is flying today. <a href="#routebox" style="color:#f2c14e">Watch him cross the map</a>.</p>`:(nx?`<p class="tnote">Tomorrow: ${esc(nx.t)}.</p>`:"");
- el.innerHTML=`<div><p class="tag">Today · ${x.d} ${x.n}</p><h3>${esc(x.t)}</h3>${f?`<p class="wx">Forecast: ${esc(wxText(f))}${f.mtn?" · "+esc(f.mtn):""}</p>`:""}${nextHtml}</div><div>${list}${extra}</div>`;
- el.hidden=false;
+ const body=$("todayBody"),rb=$("routebox");let o="";
+ const isEve=phase==="during"&&days[todayIdx].eve;
+ // during the trip (except Christmas Eve) today's card comes first and the map follows it
+ if(phase==="during"&&!isEve){if(body.nextElementSibling!==rb){body.after(rb);rb.classList.add("inset");firstDraw=true;draw()}}
+ else if(body.previousElementSibling!==rb){body.before(rb);rb.classList.remove("inset");firstDraw=true;draw()}
+ if(phase==="during"){
+  const x=days[todayIdx];
+  o+=`<div class="sh"><h2>${isEve?"Christmas Eve":"Today"}</h2><a href="#week">See the week</a></div>`;
+  o+=`<article class="card">${art(x.art,"art",x.t)}${dayBody(x,true,now)}</article>`;
+  const nd=days[todayIdx+1];
+  if(nd)o+=`<div class="sh"><h2>Tomorrow</h2><span>${esc(dayLabel(nd))}</span></div><a class="card" href="#day-${nd.date.slice(-2)}" style="display:flex;align-items:center;gap:12px;padding:10px 14px 10px 10px;text-decoration:none;color:inherit"><span class="thumb">${art(nd.art,"",nd.t)}</span><span class="tx" style="flex:1"><b style="display:block;font-weight:600">${esc(nd.t)}</b><small style="color:var(--soft)">${esc(nd.ev[0]?clock(nd.ev[0].at)+" · "+nd.ev[0].label:nd.b[0])}</small></span>${I.chev}</a>`;
+ }else if(phase==="before"){
+  const packed=Object.values(store.get("dc-pack",{})).filter(Boolean).length,total=packing.reduce((a,g)=>a+g.items.length,0);
+  const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+  if(!standalone&&!store.get("dc-install-x",false))o+=`<div class="card pad install" style="margin-top:16px"><span>Put this on your Home Screen: tap ${I.share} <b>Share</b>, then <b>Add to Home Screen</b>.</span><button class="linkbtn x" id="instx" aria-label="Dismiss">Done</button></div>`;
+  const x=days[0];
+  o+=`<div class="sh"><h2>First up</h2><span>${esc(dayLabel(x))}</span></div><article class="card">${art(x.art,"art",x.t)}${dayBody(x,false,now)}</article>`;
+  const booked=bookings.filter(b=>b.status==="booked").length,todo=bookings.filter(b=>b.status==="todo").length;
+  o+=`<div class="sh"><h2>Get ready</h2></div><ul class="card list">
+   <li><a class="row" href="#bookings" style="color:inherit;text-decoration:none"><span class="tx"><b>Bookings</b><small>${booked} booked${todo?` · ${todo} still need tickets`:""}</small></span>${I.chev}</a></li>
+   <li><a class="row" href="#pack" style="color:inherit;text-decoration:none"><span class="tx"><b>Packing list</b><small>${packed} of ${total} packed · plus altitude tips</small></span>${I.chev}</a></li>
+   <li><a class="row" href="#info" style="color:inherit;text-decoration:none"><span class="tx"><b>Flights and trip info</b><small>Who lands when, Christmas Eve, the gift exchange</small></span>${I.chev}</a></li></ul>`;
+ }else{
+  o+=`<article class="card" style="margin-top:16px">${art("home","art","Flying home")}<div class="pad"><h2 class="fest dtitle">Merry Christmas!</h2><p class="note">Thanks for coming. Safe travels home, and on to Greenville.</p></div></article>`;
+ }
+ body.innerHTML=o;
+ const ix=$("instx");if(ix)ix.onclick=()=>{store.set("dc-install-x",true);renderToday(new Date())};
+ document.querySelector(".hero").classList.toggle("compact",phase==="during");
+ $("kick").textContent=phase==="during"?`${dayLabel(days[todayIdx])} · Day ${todayIdx+1} of ${days.length}`:"Thu Dec 17 to Fri Dec 25 · Denver";
 };
 
-// route picture
+/* WEEK */
+const renderWeek=now=>{
+ $("weekBody").innerHTML=days.map((x,i)=>{
+  const past=phase==="after"||(phase==="during"&&i<todayIdx),isT=i===todayIdx;
+  const nb=x.ev.filter(e=>BK[e.booking]&&BK[e.booking].status==="booked").length;
+  return `<details class="day${past?" past":""}" id="day-${x.date.slice(-2)}"${isT?" open":""}><summary><span class="thumb">${art(x.art,"",x.t)}</span><span class="tx"><small>${esc(dayLabel(x))}${isT?`<span class="tag">Today</span>`:""}</small><b>${esc(x.t)}</b>${nb?`<small style="color:var(--ok)">${nb} booked</small>`:""}</span>${I.chev}</summary>${dayBody(x,false,now,true)}</details>`}).join("");
+};
+
+/* BOOKINGS */
+const renderBookings=()=>{
+ const card=b=>{const p=places[b.place],d=days.find(x=>x.date===b.date);
+  return `<article class="card"><div class="pad"><p class="dk">${d?esc(dayLabel(d)):"Any night"}${b.at?" · "+clock(b.at):""}</p><h3 style="font-size:1.2rem;margin-top:2px">${esc(b.what)}</h3><p class="meta">${bkBadge(b)}</p>${p?`<p class="note">${esc(p.name)} · ${esc(p.addr)}</p>`:""}${b.note?`<p class="note">${esc(b.note)}</p>`:""}
+  <div class="btns">${b.link?`<a class="btn" href="${esc(b.link)}" target="_blank" rel="noopener">${b.linkLabel==="Show tickets"?I.tix:I.res}${esc(b.linkLabel||"Open")}</a>`:""}${p?`<a class="btn sec" href="${mapsUrl(b.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}</div></div></article>`};
+ const by=s=>bookings.filter(b=>b.status===s).sort((a,b)=>(a.date+a.at).localeCompare(b.date+b.at));
+ $("bookBody").innerHTML=`<div class="sh"><h2>Booked</h2></div>${by("booked").map(card).join("")}<div class="sh"><h2>Still needs tickets</h2></div>${by("todo").map(card).join("")||`<p class="empty">Nothing left to book.</p>`}<div class="sh"><h2>Just show up</h2></div>${by("gate").map(card).join("")}`;
+};
+
+/* PACK */
+const renderPack=()=>{
+ const st=store.get("dc-pack",{});let n=0,t=0;
+ let o=packing.map((g,gi)=>`<div class="sh"><h2>${esc(g.group)}</h2></div><ul class="card list">${g.items.map((it,ii)=>{const k=gi+"-"+ii;t++;if(st[k])n++;return `<li><label class="row"><input type="checkbox" data-k="${k}"${st[k]?" checked":""}><span class="tx"><b>${esc(it)}</b></span></label></li>`}).join("")}</ul>`).join("");
+ o+=`<div class="sh"><h2>Altitude 101</h2><span>We're a mile up</span></div><div class="card">${altitude.map(a=>`<div class="tip"><h3>${esc(a.h)}</h3><p>${esc(a.p)}</p></div>`).join("")}</div>`;
+ o+=`<div style="text-align:center"><button class="linkbtn" id="packReset">Uncheck everything</button></div>`;
+ $("packBody").innerHTML=o;
+ $("packCount").textContent=n===t?`All ${t} packed. Denver, here we come!`:`${n} of ${t} packed. Your checks stay on this phone.`;
+ $("packBar").style.width=(t?n/t*100:0)+"%";
+ $("packBody").querySelectorAll("input[data-k]").forEach(cb=>cb.addEventListener("change",()=>{const s=store.get("dc-pack",{});s[cb.dataset.k]=cb.checked;store.set("dc-pack",s);renderPack()}));
+ $("packReset").onclick=()=>{store.set("dc-pack",{});renderPack()};
+};
+
+/* INFO */
+const renderInfo=()=>{
+ let o=`<div class="sh"><h2>Flights</h2><span>All Southwest</span></div><ul class="card list">${flights.map(f=>`<li class="row"><span class="tx"><b>${esc(f.who)}</b>${f.arrive?`<small>Lands ${esc(f.arrive)}${f.inFlight?" · "+esc(f.inFlight):""}${f.pickup?" · "+esc(f.pickup==="Rental car"?"Rental car":"Pickup: "+f.pickup):""}</small>`:""}<small>Staying: ${esc(f.stay)} · Flies ${esc(f.leave)}${f.outFlight?" · "+esc(f.outFlight):""}</small></span></li>`).join("")}</ul>`;
+ o+=`<p class="note" style="margin:-6px 20px 0">Christmas morning: everyone leaves for the airport around 7:15 AM.</p>`;
+ o+=`<div class="sh"><h2>Christmas Eve</h2></div><ul class="card list">${eve.map(e=>`<li class="row"><span class="tm" style="flex-basis:5.6em">${esc(e.at)}</span><span class="tx">${esc(e.p)}</span></li>`).join("")}</ul>`;
+ o+=`<div class="sh"><h2>Sibling gift exchange</h2><span>$75 each</span></div><ul class="card list">${pairs.map(p=>`<li class="row"><span class="tx"><b>${esc(p[0])}</b><small>gives to ${esc(p[1])}</small></span></li>`).join("")}</ul><p class="note" style="margin:-6px 20px 0">We open them in Colorado and fly home the next morning, so pick something that packs flat.</p>`;
+ o+=`<div class="sh"><h2>More to do</h2><span>Drive times from our house</span></div><ul class="card list">${ideas.map(d=>`<li class="row"><span class="tx"><b>${esc(d.name)}</b><small>About ${esc(d.drive)} · ${esc(d.text)}</small></span><span class="acts">${dirBtn(d.place)}</span></li>`).join("")}</ul>`;
+ o+=`<div class="sh"><h2>Know before you go</h2></div><div class="card">${tips.map(a=>`<div class="tip"><h3>${esc(a.h)}</h3><p>${esc(a.p)}</p></div>`).join("")}<div class="tip"><h3>Altitude</h3><p>Water, sunscreen and an easy first day. <a href="#pack">See Altitude 101</a>.</p></div></div>`;
+ o+=`<div class="sh"><h2>On your phone</h2></div><div class="card pad"><p>Open this page in Safari, tap ${I.share} <b>Share</b>, then <b>Add to Home Screen</b>. It works offline and updates itself every morning.</p></div>`;
+ o+=`<p class="note" style="text-align:center;margin:24px 20px 0">Questions, food allergies or a dinner to claim? Text Matt or Susan.</p>`;
+ $("infoBody").innerHTML=o;
+};
+
+/* route picture with Santa's sleigh */
 const svg=$("route"),rw=$("routewrap");
 let pts=[],firstDraw=true,geo=null;
-// Our own live Santa tracker. Model: Santa reaches each place at about local midnight on Christmas Eve,
-// working east to west from the date line. December UTC offsets; lon in degrees east.
+// Santa reaches each place at about local midnight on Christmas Eve, east to west. December UTC offsets; lon east.
 const STOPS=[
  ["Kiritimati, Kiribati",14,-157.4,0.01],["Nuku'alofa, Tonga",13,-175.2,0.02],["Auckland, New Zealand",13,174.8,1.1],["Apia, Samoa",13,-171.8,0.05],
  ["Suva, Fiji",12,178.4,0.3],["Sydney, Australia",11,151.2,1.6],["Melbourne, Australia",11,145,1.5],["Adelaide, Australia",10.5,138.6,0.4],["Brisbane, Australia",10,153,0.7],["Port Moresby, Papua New Guinea",10,147.2,1.8],
@@ -351,14 +1128,14 @@ const santaNow=now=>{let i=STOPS.findIndex(x=>x.t>now);if(i<0)i=STOPS.length;con
 const giftsFmt=g=>Math.round(g).toLocaleString("en-US");
 const santaX=now=>{const {W,hx}=geo;if(now<tHouse)return -120+(hx+120)*(now-tSanta)/(tHouse-tSanta);return hx+(W+260-hx)*Math.min(1,(now-tHouse)/(tSantaEnd-tHouse))};
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
-const skyY=x=>{const {W,H,hx,hy}=geo;const base=H*.2+22*Math.sin(x/W*Math.PI*3);const k=Math.max(0,1-Math.abs(x-hx)/170);return base*(1-k*k*(3-2*k))+(hy-26)*(k*k*(3-2*k))};
+const skyY=x=>{const {W,H,hx,hy}=geo;const base=H*.2+18*Math.sin(x/W*Math.PI*3);const k=Math.max(0,1-Math.abs(x-hx)/170);return base*(1-k*k*(3-2*k))+(hy-26)*(k*k*(3-2*k))};
 let drift=null;
 const placeSanta=now=>{if(!geo)return;const g=$("sleigh"),tr=$("strail"),bar=$("santabar");if(!g)return;
- const {W,H,hx}=geo;
- if(now<tSanta){ // before takeoff: practice laps across the sky
+ const {W,H}=geo;
+ if(now<tSanta){
   tr.setAttribute("d","");
-  if(!drift){let t0=performance.now();const lap=60000;const step=()=>{if(!geo||!$("sleigh"))return;const f=reduce?.35:((performance.now()-t0)%lap)/lap;const x=-120+(geo.W+380)*f;$("sleigh").setAttribute("transform",`translate(${x.toFixed(1)} ${(geo.H*.2+18*Math.sin(x/geo.W*Math.PI*3)).toFixed(1)})`);if(!reduce)drift=requestAnimationFrame(step)};drift=1;step()}
-  bar.innerHTML=`Santa is doing practice laps. <b>Takeoff from the North Pole in ${fmt(tSanta-now)}</b>`;
+  if(!drift){let t0=performance.now();const lap=60000;const step=()=>{if(!geo||!$("sleigh"))return;const f=reduce?.35:((performance.now()-t0)%lap)/lap;const x=-120+(geo.W+380)*f;$("sleigh").setAttribute("transform",`translate(${x.toFixed(1)} ${(geo.H*.24+14*Math.sin(x/geo.W*Math.PI*3)).toFixed(1)})`);if(!reduce)drift=requestAnimationFrame(step)};drift=1;step()}
+  bar.innerHTML=`Santa is doing practice laps. <b>Takeoff in ${fmt(tSanta-now)}</b>`;
  }else if(now<tSantaEnd){
   if(drift){cancelAnimationFrame(drift);drift=null}
   const x=santaX(now),y=skyY(Math.min(Math.max(x,-120),W+260));
@@ -366,10 +1143,10 @@ const placeSanta=now=>{if(!geo)return;const g=$("sleigh"),tr=$("strail"),bar=$("
   let d="";for(let xx=-120;xx<=x-70;xx+=12)d+=(d?" L":"M")+xx.toFixed(0)+" "+(skyY(xx)+8).toFixed(0);tr.setAttribute("d",d);
   const st=santaNow(now);const at2=st.prev&&now-st.prev.t<4*6e4;
   let l1;if(!st.prev)l1=`<b>Live: Santa has left the North Pole.</b> First stop ${esc(st.next.name)} in ${fmt(st.next.t-now)}`;
-  else if(!st.next)l1=`<b>Live: Santa is flying home to the North Pole.</b> Last stop was ${esc(st.prev.name)}`;
+  else if(!st.next)l1=`<b>Live: Santa is flying home.</b> Last stop was ${esc(st.prev.name)}`;
   else if(st.prev===home&&at2)l1=`<b>Live: Santa is at our house!</b>`;
   else l1=`<b>Live: Santa ${at2?"is delivering in":"just left"} ${esc(st.prev.name)}.</b> Next: ${esc(st.next.name)} in ${fmt(Math.max(6e4,st.next.t-now))}`;
-  const l2=`${giftsFmt(st.gifts)} gifts delivered${now<tHouse?` · our house ${tHouse-now<6e4?"any second now":"in "+fmt(tHouse-now)}${now>at("2026-12-24","20:00")?", so off to bed":""}`:""}`;
+  const l2=`${giftsFmt(st.gifts)} gifts delivered${now<tHouse?` · our house ${tHouse-now<6e4?"any second now":"in "+fmt(tHouse-now)}${now>at("2026-12-24","20:00")?", so off to bed!":""}`:""}`;
   bar.innerHTML=`${l1}<br><span>${l2}</span>`;
  }else{
   if(drift){cancelAnimationFrame(drift);drift=null}
@@ -378,38 +1155,34 @@ const placeSanta=now=>{if(!geo)return;const g=$("sleigh"),tr=$("strail"),bar=$("
  }
 };
 const draw=()=>{
- const W=Math.max(rw.clientWidth,980),H=360;
+ if(!rw.clientWidth)return;
+ const W=Math.max(rw.clientWidth,900),H=300;
  svg.setAttribute("width",W);svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
  let s=11;const rnd=()=>(s=s*16807%2147483647)/2147483647;
  const n=days.length,x0=70,step=(W-140)/(n-1);
- pts=days.map((d,i)=>[x0+i*step,d.high?H*.5:(d.foot?H*.665:H*.8)]);
+ pts=days.map((d,i)=>[x0+i*step,d.high?H*.52:(d.foot?H*.66:H*.8)]);
  let o=`<defs><linearGradient id="rsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d2a22"/><stop offset="1" stop-color="#2d5c5a"/></linearGradient><g id="rpine"><path d="M0 0 L-12 20 H-5 L-17 38 H-7 L-21 60 H21 L7 38 H17 L5 20 H12 Z" fill="#0b3a2a"/><path d="M0 0 L12 20 H5 L17 38 H7 L21 60 H0 Z" fill="#082b1f"/><rect x="-3" y="60" width="6" height="9" fill="#3b2a1e"/></g></defs>`;
  o+=`<rect width="${W}" height="${H}" fill="url(#rsky)"/>`;
  o+=`<g fill="#fff">`;for(let i=0;i<Math.round(W/16);i++)o+=`<circle cx="${(rnd()*W).toFixed(0)}" cy="${(rnd()*H*.38).toFixed(0)}" r="${(rnd()*1.3+.4).toFixed(1)}" opacity="${(rnd()*.6+.3).toFixed(2)}"/>`;o+=`</g>`;
- o+=`<circle cx="${W-90}" cy="58" r="24" fill="#fff6dc"/>`;
- // far range
- let far=`M0 ${H*.62}`;for(let x=0;x<=W+120;x+=120)far+=` L${x+60} ${(H*(.3+rnd()*.14)).toFixed(0)} L${x+120} ${(H*(.48+rnd()*.1)).toFixed(0)}`;
+ o+=`<circle cx="${W-90}" cy="64" r="22" fill="#fff6dc"/>`;
+ let far=`M0 ${H*.62}`;for(let x=0;x<=W+120;x+=120)far+=` L${x+60} ${(H*(.32+rnd()*.14)).toFixed(0)} L${x+120} ${(H*(.5+rnd()*.1)).toFixed(0)}`;
  o+=`<path d="${far} L${W} ${H} L0 ${H}Z" fill="#5f8a8f" opacity=".55"/>`;
- // near range with tall peaks behind the mountain stops
- const peaks=[];pts.forEach((p,i)=>{if(days[i].high)peaks.push([p[0],H*.24])});
- for(let x=40;x<W;x+=150){if(!peaks.some(p=>Math.abs(p[0]-x)<110))peaks.push([x+rnd()*40,H*(.42+rnd()*.12)])}
+ const peaks=[];pts.forEach((p,i)=>{if(days[i].high)peaks.push([p[0],H*.27])});
+ for(let x=40;x<W;x+=150){if(!peaks.some(p=>Math.abs(p[0]-x)<110))peaks.push([x+rnd()*40,H*(.44+rnd()*.12)])}
  peaks.sort((a,b)=>a[0]-b[0]);
  let near=`M0 ${H*.66}`;peaks.forEach(([px,py],i)=>{const nxp=peaks[i+1]?(px+peaks[i+1][0])/2:W;near+=` L${px.toFixed(0)} ${py.toFixed(0)} L${nxp.toFixed(0)} ${(H*(.6+rnd()*.06)).toFixed(0)}`});
  o+=`<path d="${near} L${W} ${H} L0 ${H}Z" fill="#3e6b6a"/>`;
- peaks.filter(p=>p[1]<H*.3).forEach(([px,py])=>{o+=`<path d="M${px} ${py} L${px-26} ${py+30} L${px-12} ${py+24} L${px} ${py+34} L${px+14} ${py+22} L${px+28} ${py+30}Z" fill="#f4f8f8"/>`});
+ peaks.filter(p=>p[1]<H*.32).forEach(([px,py])=>{o+=`<path d="M${px} ${py} L${px-26} ${py+30} L${px-12} ${py+24} L${px} ${py+34} L${px+14} ${py+22} L${px+28} ${py+30}Z" fill="#f4f8f8"/>`});
  o+=`<path d="M0 ${H*.72} C${W*.25} ${H*.68} ${W*.5} ${H*.74} ${W*.75} ${H*.7} S${W} ${H*.71} ${W} ${H*.71} V${H} H0Z" fill="#eef5f4"/>`;
  o+=`<path d="M0 ${H*.86} C${W*.3} ${H*.82} ${W*.6} ${H*.88} ${W} ${H*.84} V${H} H0Z" fill="#ffffff"/>`;
- // pines away from stops
- for(let x=20;x<W;x+=34+rnd()*30){if(pts.some(p=>Math.abs(p[0]-x)<58))continue;const sc=.6+rnd()*.45;o+=`<use href="#rpine" transform="translate(${x.toFixed(0)} ${(H*.62+rnd()*10).toFixed(0)}) scale(${sc.toFixed(2)})"/>`}
- // route path (Catmull-Rom to Bezier)
+ for(let x=20;x<W;x+=34+rnd()*30){if(pts.some(p=>Math.abs(p[0]-x)<58))continue;const sc=.55+rnd()*.4;o+=`<use href="#rpine" transform="translate(${x.toFixed(0)} ${(H*.62+rnd()*10).toFixed(0)}) scale(${sc.toFixed(2)})"/>`}
  const path=(p,k=p.length-1)=>{let d=`M${p[0][0]} ${p[0][1]}`;for(let i=0;i<k;i++){const a=p[i-1]||p[i],b=p[i],c=p[i+1],e=p[i+2]||c;d+=` C${(b[0]+(c[0]-a[0])/6).toFixed(1)} ${(b[1]+(c[1]-a[1])/6).toFixed(1)} ${(c[0]-(e[0]-b[0])/6).toFixed(1)} ${(c[1]-(e[1]-b[1])/6).toFixed(1)} ${c[0].toFixed(1)} ${c[1].toFixed(1)}`}return d};
  o+=`<path d="${path(pts)}" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity=".9"/>`;
  o+=`<path d="${path(pts)}" fill="none" stroke="#b3202a" stroke-width="4" stroke-dasharray="2 10" stroke-linecap="round"/>`;
  const doneTo=phase==="after"?n-1:(phase==="during"?todayIdx:-1);
  if(doneTo>0)o+=`<path d="${path(pts,doneTo)}" fill="none" stroke="#b3202a" stroke-width="6" stroke-linecap="round"/>`;
- // house at Christmas Eve
- const hi=days.findIndex(d=>d.eve);if(hi>=0){const [hx,hy]=pts[hi];o+=`<g transform="translate(${hx-17} ${hy-62})"><path d="M0 14 L17 0 L34 14Z" fill="#fff"/><rect x="3" y="14" width="28" height="20" fill="#7a3b2a"/><rect x="7" y="19" width="7" height="7" fill="#ffd98a"/><rect x="20" y="19" width="7" height="7" fill="#ffd98a"/><circle cx="6" cy="15" r="2" fill="#f2c14e"/><circle cx="17" cy="17" r="2" fill="#b3202a"/><circle cx="28" cy="15" r="2" fill="#f2c14e"/></g>`}
- // stops and labels
+ const hi=days.findIndex(d=>d.eve);const [hx,hy]=pts[hi];
+ o+=`<g transform="translate(${hx-17} ${hy-62})"><path d="M0 14 L17 0 L34 14Z" fill="#fff"/><rect x="3" y="14" width="28" height="20" fill="#7a3b2a"/><rect x="7" y="19" width="7" height="7" fill="#ffd98a"/><rect x="20" y="19" width="7" height="7" fill="#ffd98a"/><circle cx="6" cy="15" r="2" fill="#f2c14e"/><circle cx="17" cy="17" r="2" fill="#b3202a"/><circle cx="28" cy="15" r="2" fill="#f2c14e"/></g>`;
  const above=[0,1,0,1,0,1,1,0,1];
  days.forEach((d,i)=>{const [x,y]=pts[i];const isT=i===todayIdx,past=doneTo>=0&&i<doneTo||phase==="after";
   const fill=isT?"#f2c14e":(past?"#b3202a":"#fff"),r=isT?13:9;
@@ -417,48 +1190,62 @@ const draw=()=>{
   const onSky=nameY<H*.6;const col=onSky?"#fff":"#14201b",halo=onSky?"#0d2a22":"#fff";
   o+=`<g class="stop" tabindex="0" role="link" data-i="${i}" aria-label="${d.d} ${d.n}: ${esc(d.stop)}">`;
   if(isT)o+=`<circle cx="${x}" cy="${y}" r="21" fill="none" stroke="#f2c14e" stroke-width="3" opacity=".7"/>`;
-  o+=`<circle class="dot" cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="#b3202a" stroke-width="3"/>`;
+  o+=`<circle cx="${x}" cy="${y}" r="24" fill="transparent"/><circle class="dot" cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="#b3202a" stroke-width="3"/>`;
   o+=`<text class="lab" x="${x}" y="${nameY}" text-anchor="middle" fill="${col}" stroke="${halo}">${esc(d.stop)}</text>`;
-  o+=`<text class="lab sm" x="${x}" y="${dayY}" text-anchor="middle" fill="${onSky?"#ffe9b3":"#4d5a54"}" stroke="${halo}">${isT?"Today":d.d+" "+d.n.slice(4)}</text>`;
-  o+=`</g>`});
- // Santa's sleigh (positioned by placeSanta)
+  o+=`<text class="lab sm" x="${x}" y="${dayY}" text-anchor="middle" fill="${onSky?"#ffe9b3":"#4d5a54"}" stroke="${halo}">${isT?"Today":d.d+" "+d.n.slice(4)}</text></g>`});
  o+=`<path id="strail" fill="none" stroke="#f2c14e" stroke-width="2.5" stroke-dasharray="1 7" stroke-linecap="round" opacity=".85"/>`;
- o+=`<g id="sleigh"><g id="sleighArt" transform="scale(.6)"><g fill="#f2c14e"><path d="M0 0 C10 -6 30 -6 40 0 L44 -10 L50 -12 L48 -4 L52 2 L46 6 L42 4 L40 14 L36 14 L36 6 L10 6 L8 14 L4 14 L4 6 C0 6 -4 4 -2 0 Z" transform="translate(150 0)"/><path d="M0 0 C10 -6 30 -6 40 0 L44 -10 L50 -12 L48 -4 L52 2 L46 6 L42 4 L40 14 L36 14 L36 6 L10 6 L8 14 L4 14 L4 6 C0 6 -4 4 -2 0 Z" transform="translate(95 4)"/><path d="M0 0 C10 -6 30 -6 40 0 L44 -10 L50 -12 L48 -4 L52 2 L46 6 L42 4 L40 14 L36 14 L36 6 L10 6 L8 14 L4 14 L4 6 C0 6 -4 4 -2 0 Z" transform="translate(40 8)"/></g><circle cx="200" cy="-4" r="3.5" fill="#ff3b3b"/><path d="M-50 10 L40 12" stroke="#f2c14e" stroke-width="1.5"/><path d="M-110 0 H-50 C-44 0 -40 6 -42 14 L-48 30 H-104 C-114 30 -118 20 -112 12 Z" fill="#b3202a"/><path d="M-118 38 H-40 C-34 38 -32 32 -36 30" stroke="#f2c14e" stroke-width="3" fill="none"/><circle cx="-84" cy="-6" r="10" fill="#b3202a"/><circle cx="-84" cy="-16" r="5" fill="#fff"/><rect x="-104" y="-14" width="22" height="16" rx="3" fill="#7a3b2a"/></g></g>`;
- // falling snow
- for(let i=0;i<36;i++){const fx=(rnd()*W).toFixed(0),dur=(7+rnd()*7).toFixed(1),del=(-rnd()*14).toFixed(1);o+=`<circle class="flake" cx="${fx}" cy="-10" r="${(1.2+rnd()*2).toFixed(1)}" fill="#fff" opacity="${(.5+rnd()*.5).toFixed(2)}" style="animation-duration:${dur}s;animation-delay:${del}s"/>`}
- svg.innerHTML=o;geo={W,H,hx:pts[hi][0],hy:pts[hi][1]-62};placeSanta(new Date());
+ o+=`<g id="sleigh"><g transform="scale(.6)"><g fill="#f2c14e"><path d="M0 0 C10 -6 30 -6 40 0 L44 -10 L50 -12 L48 -4 L52 2 L46 6 L42 4 L40 14 L36 14 L36 6 L10 6 L8 14 L4 14 L4 6 C0 6 -4 4 -2 0 Z" transform="translate(150 0)"/><path d="M0 0 C10 -6 30 -6 40 0 L44 -10 L50 -12 L48 -4 L52 2 L46 6 L42 4 L40 14 L36 14 L36 6 L10 6 L8 14 L4 14 L4 6 C0 6 -4 4 -2 0 Z" transform="translate(95 4)"/><path d="M0 0 C10 -6 30 -6 40 0 L44 -10 L50 -12 L48 -4 L52 2 L46 6 L42 4 L40 14 L36 14 L36 6 L10 6 L8 14 L4 14 L4 6 C0 6 -4 4 -2 0 Z" transform="translate(40 8)"/></g><circle cx="200" cy="-4" r="3.5" fill="#ff3b3b"/><path d="M-50 10 L40 12" stroke="#f2c14e" stroke-width="1.5"/><path d="M-110 0 H-50 C-44 0 -40 6 -42 14 L-48 30 H-104 C-114 30 -118 20 -112 12 Z" fill="#b3202a"/><path d="M-118 38 H-40 C-34 38 -32 32 -36 30" stroke="#f2c14e" stroke-width="3" fill="none"/><circle cx="-84" cy="-6" r="10" fill="#b3202a"/><circle cx="-84" cy="-16" r="5" fill="#fff"/><rect x="-104" y="-14" width="22" height="16" rx="3" fill="#7a3b2a"/></g></g>`;
+ for(let i=0;i<30;i++){const fx=(rnd()*W).toFixed(0),dur=(7+rnd()*7).toFixed(1),del=(-rnd()*14).toFixed(1);o+=`<circle class="flake" cx="${fx}" cy="-10" r="${(1.2+rnd()*2).toFixed(1)}" fill="#fff" opacity="${(.5+rnd()*.5).toFixed(2)}" style="animation-duration:${dur}s;animation-delay:${del}s"/>`}
+ svg.innerHTML=o;geo={W,H,hx,hy:hy-62};placeSanta(new Date());
  if(firstDraw&&rw.scrollWidth>rw.clientWidth){const k=todayIdx>=0?todayIdx:(phase==="after"?n-1:0);const nw=new Date();const fx=(nw>=tSanta&&nw<tSantaEnd)?Math.min(Math.max(santaX(nw),0),W):pts[k][0];rw.scrollLeft=Math.max(0,fx-rw.clientWidth/2);firstDraw=false}
 };
-const go=i=>{const li=$("d"+days[i].date.slice(-2));if(li)li.scrollIntoView({behavior:"smooth",block:"start"})};
-svg.addEventListener("click",e=>{const g=e.target.closest(".stop");if(g)go(+g.dataset.i)});
-svg.addEventListener("keydown",e=>{const g=e.target.closest(".stop");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();go(+g.dataset.i)}});
-const ro=new ResizeObserver(()=>draw());ro.observe(rw);
+const goDay=i=>{location.hash="#day-"+days[i].date.slice(-2)};
+svg.addEventListener("click",e=>{const g=e.target.closest(".stop");if(g)goDay(+g.dataset.i)});
+svg.addEventListener("keydown",e=>{const g=e.target.closest(".stop");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();goDay(+g.dataset.i)}});
+new ResizeObserver(()=>{firstDraw=true;draw()}).observe(rw);
 
-
-// countdowns and modes
+/* header countdown */
 const tArrive=at("2026-12-17","19:30");
+const putC=(num,lab,small,txt,pid)=>{const c=$("c1");c.textContent=num;c.classList.toggle("txt",!!txt);$("l1").textContent=lab;$("s1").textContent=small;$("cdir").innerHTML=pid?dirBtn(pid):""};
+const tickHeader=now=>{
+ if(phase==="before")putC(fmt(tArrive-now),"until Denver Christmas begins","Thu Dec 17, about 7:30 PM",0,"");
+ else if(phase==="during"){
+  const nx=allEv().find(e=>e.t>now);
+  if(now>=at("2026-12-24","18:30")&&now<tHouse)putC(fmt(tHouse-now),"until Santa reaches our house","About midnight · follow him on the map",0,"");
+  else if(nx)putC(fmt(nx.t-now),"next: "+nx.label,`${dayLabel(nx.d)}, ${clock(nx.at)}${nx.place?" · "+places[nx.place].name:""}`,0,nx.place);
+  else putC("Merry Christmas","safe travels home","",1,"");
+ }else putC("Home safe","thanks for coming","Merry Christmas",1,"");
+};
+
+/* views and navigation */
+const VIEWS=["today","week","bookings","pack","info"];
+const show=()=>{
+ const h=location.hash.slice(1)||"today";let v=h.startsWith("day-")?"week":(VIEWS.includes(h)?h:"today");
+ const changed=v!==view;view=v;
+ VIEWS.forEach(x=>$("v-"+x).classList.toggle("on",x===v));
+ document.querySelectorAll("nav.tabs a").forEach(a=>{if(a.dataset.v===v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+ if(v==="today")draw();
+ if(h.startsWith("day-")){const d=$(h);if(d){d.open=true;setTimeout(()=>d.scrollIntoView({block:"start"}),0)}}
+ else if(changed)window.scrollTo(0,0);
+};
+addEventListener("hashchange",show);
+
 const tick=()=>{
  const {now,k}=state();
- if(k!==lastKey){lastKey=k;renderDays();draw()}
- renderToday(now);
- if(phase==="before"){$("c1").textContent=fmt(tArrive-now)}
- else if(phase==="during"){
-  const x=days[todayIdx];const nxt=days.slice(todayIdx).flatMap(d=>d.ev.map(([hm,l])=>({t:at(d.date,hm),hm,l,d}))).find(e=>e.t>now);
-  if(nxt){$("c1").textContent=fmt(nxt.t-now);$("l1").textContent="next: "+nxt.l;$("s1").textContent=`${nxt.d.d} ${nxt.d.n}, ${clock(nxt.hm)}`}
-  else{put("c1","Home safe",1);$("l1").textContent="thanks for coming";$("s1").textContent="Merry Christmas"}
- }else{put("c1","Home safe",1);$("l1").textContent="thanks for coming";$("s1").textContent="Merry Christmas"}
- placeSanta(now);
- $("coors").hidden=true;
- if(now>new Date("2026-11-26T00:00:00-07:00"))$("coors").querySelector("span").textContent="the Monday tour tickets are on sale now at coorsbrewerytour.com. It can sell out, so tell Matt if you're in.";
+ if(k!==lastKey){lastKey=k;renderWeek(now);renderBookings();renderPack();renderInfo();firstDraw=true}
+ renderToday(now);tickHeader(now);
+ if(view==="today")placeSanta(now);
 };
-tick();setInterval(tick,30000);
-setInterval(()=>{const n=new Date();if(n>=tSanta&&n<tSantaEnd)placeSanta(n)},1000);
+tick();show();draw();
+setInterval(tick,30000);
+setInterval(()=>{const n=new Date();if(view==="today"&&n>=tSanta&&n<tSantaEnd)placeSanta(n)},1000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 }
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.27-1";
-if("serviceWorker" in navigator){addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})})}
+const APP_VERSION="2026.11.27-2";
+if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
 </html>

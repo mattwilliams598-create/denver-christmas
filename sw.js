@@ -1,6 +1,6 @@
 // Denver Christmas service worker: network first for the page so updates show
 // as soon as there's a connection; cached copy when offline.
-const CACHE = "denver-christmas-v1";
+const CACHE = "denver-christmas-v2";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/apple-touch-icon.png"];
 
 self.addEventListener("install", e => {

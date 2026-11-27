@@ -5,5 +5,5 @@ Served by GitHub Pages at https://mattwilliams598-create.github.io/denver-christ
 
 On iPhone: open the link in Safari, tap Share, then Add to Home Screen.
 
-The page is kept in step with the CHRISTMAS!!!!! Google Doc by a daily scheduled task.
+The trip data lives in the `<script type="application/json" id="trip">` block in index.html. A daily scheduled task keeps it in step with the CHRISTMAS!!!!! Google Doc.
 `APP_VERSION` in index.html is bumped with every update so installed copies refresh.
