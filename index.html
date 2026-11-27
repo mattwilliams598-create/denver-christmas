@@ -47,7 +47,7 @@ h1,h2,h3,p{margin:0}
 .fest{font-family:"Mountains of Christmas",Georgia,serif;font-weight:700;letter-spacing:-.01em}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .sb{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--pine);z-index:60}
-.app{background:var(--bg);min-height:100vh;padding-bottom:calc(env(safe-area-inset-bottom) + 92px)}
+.app{background:var(--bg);min-height:100vh;padding-bottom:calc(max(env(safe-area-inset-bottom) - 12px,10px) + 78px)}
 #todayBody,#weekBody,#bookBody,#packBody,#infoBody{max-width:720px;margin-left:auto;margin-right:auto}
 @media (min-width:752px){.routebox.inset{max-width:688px;margin-left:auto;margin-right:auto}}
 .view{display:none}.view.on{display:block}
@@ -547,7 +547,7 @@ button.btn{cursor:pointer}
    "d": "Sun",
    "n": "Dec 20",
    "foot": 1,
-   "art": "church",
+   "art": "boulder",
    "t": "Boulder",
    "ev": [
     {
@@ -607,7 +607,7 @@ button.btn{cursor:pointer}
    "date": "2026-12-22",
    "d": "Tue",
    "n": "Dec 22",
-   "art": "putt",
+   "art": "acreage",
    "t": "Rest Day",
    "ev": [
     {
@@ -1074,6 +1074,23 @@ const ART={
   /* shrubs */
   `<g fill="#3f6e45">${[[86,121,7],[100,123,6],[138,122,6],[186,122,7],[222,121,8],[238,124,6]].map(([x,y,r])=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*.7}"/>`).join("")}</g>`+
   pine(30,92,1)+pine(56,100,.7),
+ boulder:()=>sky("#3f7fb8","#d4e6f2")+`<g fill="#fff" opacity=".8"><ellipse cx="54" cy="22" rx="26" ry="7"/><ellipse cx="76" cy="18" rx="16" ry="6"/><ellipse cx="276" cy="24" rx="26" ry="6"/></g>`+
+  `<path d="M0 92L50 64L100 50L150 34L196 26L240 36L284 30L320 40V140H0Z" fill="#46695a"/>`+
+  `<path d="M70 114L104 54L132 22L146 40L150 112Z" fill="#c77650"/><path d="M132 22L146 40L150 112L140 112Z" fill="#8f4a31"/>`+
+  `<path d="M146 114L176 60L200 32L212 50L214 112Z" fill="#bf6d48"/><path d="M200 32L212 50L214 112L204 112Z" fill="#884430"/>`+
+  `<path d="M210 114L234 76L252 52L262 66L264 112Z" fill="#b66641"/><path d="M252 52L262 66L264 112L256 112Z" fill="#7f3f2b"/>`+
+  `<path d="M116 40L104 62M124 34L110 76M134 44L120 98M186 48L176 70M194 44L182 94M244 66L236 88" stroke="#7d3f29" stroke-width="1.2" opacity=".45"/>`+
+  `<path d="M132 22L124 34L130 33L134 38L140 31Z M200 32L193 42L198 41L202 45L207 39Z M252 52L247 60L251 59L254 62L258 58Z" fill="#f6f2ec"/>`+
+  `<path d="M0 104L60 94L110 100L170 96L230 102L320 94V140H0Z" fill="#2f4d3f"/>`+
+  `<path d="M0 118C90 108 200 126 320 110V140H0Z" fill="#eef5f4"/>`+pine(22,90,1.15,"#1f4a35")+pine(46,98,.8,"#1f4a35")+pine(298,88,1.15,"#1f4a35")+pine(276,98,.8,"#1f4a35")+pine(176,102,.6,"#1f4a35"),
+ acreage:()=>sky("#2b3a78","#ffbe7a")+`<circle cx="214" cy="66" r="34" fill="#ffd9a0" opacity=".28"/><circle cx="214" cy="66" r="15" fill="#ffe3a8"/>`+
+  `<path d="M0 80L30 64L54 72L86 50L112 66L140 46L170 68L200 58L232 74L262 54L292 68L320 60V140H0Z" fill="#6a5a92"/>`+
+  `<path d="M0 90L40 78L78 86L118 72L160 84L206 76L250 86L290 78L320 84V140H0Z" fill="#4a4074"/>`+
+  `<path d="M0 98C80 94 220 96 320 94V140H0Z" fill="#39405e"/>`+
+  [...Array(12)].map((_,i)=>{const x=14+i*27,y=104;return `<path d="M${x} ${y}v-7M${x} ${y-4}l-4-4M${x} ${y-5}l4-5M${x-3} ${y-7}l-2-2M${x+3} ${y-9}l2-1" stroke="#2a2d44" stroke-width="1.3" stroke-linecap="round" fill="none"/>`}).join("")+
+  `<path d="M0 110C100 104 220 108 320 102V140H0Z" fill="#e9eef2"/>`+
+  `<path d="M0 122H320" stroke="#6b4a33" stroke-width="5"/><path d="M0 136H320" stroke="#6b4a33" stroke-width="5"/>`+[...Array(9)].map((_,i)=>`<rect x="${6+i*40}" y="118" width="6" height="22" fill="#5a3d2a"/>`).join("")+
+  `<path d="M0 14Q80 40 160 18Q240 40 320 14" stroke="#1d2140" stroke-width="1" fill="none"/>`+[...Array(15)].map((_,i)=>{const x=10+i*21.4,y=i<8?14+Math.sin(i/7*Math.PI)*12:18+Math.sin((i-7)/7*Math.PI)*12;return `<circle cx="${x.toFixed(0)}" cy="${(y+2).toFixed(0)}" r="2.6" fill="#ffd98a"/>`}).join(""),
  golden:()=>sky("#2c5576","#f0b75f")+`<circle cx="70" cy="70" r="20" fill="#fff0c4" opacity=".9"/>`+
   `<path d="M0 98L50 72L90 90L130 60L180 84L240 58L320 86V140H0Z" fill="#5e6f7a" opacity=".7"/>`+
   `<path d="M0 140V92L26 54L58 96L70 140Z" fill="#b5452a"/><path d="M40 140L70 70L104 120L100 140Z" fill="#9a3820"/><path d="M250 140L272 64L304 110L300 140Z" fill="#b5452a"/><path d="M286 140L312 80L320 92V140Z" fill="#8a311b"/>`+
@@ -1369,6 +1386,7 @@ addEventListener("scroll",()=>{const y=clampY(),dy=y-lastY;lastY=y;if(sheetOpen|
  const d=dy>0?1:-1;if(d!==sDir){sDir=d;sAcc=0}sAcc+=Math.abs(dy);
  if(y<40){setBar(0,true);return}
  // down: the bar follows at half speed. up: only after a deliberate 24pt, so momentum jitter can't pop it back
+ if(y>=maxY()-4){clearTimeout(snapT);setBar(0,true);return}
  if(sDir>0||sAcc>24)setBar(Math.min(barMax(),Math.max(0,barOff+dy*.5)),false);
  clearTimeout(snapT);snapT=setTimeout(()=>{if(sheetOpen)return;
   const show=sDir<0&&sAcc>24?true:barOff<barMax()*.4;setBar(show?0:barMax(),true)},180)},{passive:true});
@@ -1387,7 +1405,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.27-23";
+const APP_VERSION="2026.11.27-24";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
