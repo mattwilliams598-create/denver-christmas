@@ -212,8 +212,8 @@ button.btn{cursor:pointer}
 
 /* motion between screens and inside them */
 @media (prefers-reduced-motion:no-preference){
- .view.on{animation:viewIn .34s cubic-bezier(.2,.8,.2,1)}
- .view.on.from-left{animation-name:viewInL}
+ .view.on>:not(.hdr),.view.on>.hdr>*{animation:viewIn .34s cubic-bezier(.2,.8,.2,1)}
+ .view.on.from-left>:not(.hdr),.view.on.from-left>.hdr>*{animation-name:viewInL}
  details.day[open]>:not(summary){animation:openIn .3s cubic-bezier(.2,.8,.2,1)}
  .row input[type=checkbox]:checked{animation:pop .3s cubic-bezier(.3,1.6,.5,1)}
  .card,.sh{animation:none}
@@ -1341,7 +1341,7 @@ const show=()=>{
  const h=location.hash.slice(1)||"today";let v=h.startsWith("day-")?"week":(VIEWS.includes(h)?h:"today");
  const changed=v!==view;view=v;
  const prevI=VIEWS.indexOf(lastView),ni=VIEWS.indexOf(v);lastView=v;
- VIEWS.forEach(x=>{const el=$("v-"+x);el.classList.toggle("on",x===v);if(x===v&&changed){el.classList.toggle("from-left",ni<prevI);el.style.animation="none";void el.offsetWidth;el.style.animation=""}});
+ VIEWS.forEach(x=>{const el=$("v-"+x);el.classList.toggle("on",x===v);if(x===v&&changed){el.classList.toggle("from-left",ni<prevI);const kids=el.querySelectorAll(":scope>:not(.hdr),:scope>.hdr>*");kids.forEach(k=>k.style.animation="none");void el.offsetWidth;kids.forEach(k=>k.style.animation="")}});
  const lens=document.querySelector("nav.tabs .lens");if(lens)lens.style.setProperty("--i",ni);
  if(changed)setBar(0,true);
  document.querySelectorAll("nav.tabs a").forEach(a=>{if(a.dataset.v===v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
@@ -1381,7 +1381,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.27-17";
+const APP_VERSION="2026.11.27-18";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
