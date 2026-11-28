@@ -1661,7 +1661,13 @@ const leaveAt=(x,e)=>{const l=LIVE_DRIVE[x.date+"|"+e.at+"|"+origin(e)],live=!!(
  const ins=evLegs(x,e).filter(g=>g.kind==="in");
  if(ins.length){const est=ins.map(g=>legLive(g,x.date)).filter(v=>v&&v.est).map(v=>v.est).sort().pop();return {t:at(x.date,est||e.at),m,live,land:true}}
  const t=new Date(Math.floor((+at(x.date,e.at)-(m+(e.buf||0))*6e4)/3e5)*3e5);return {t,m,live}};
-const leaveLine=(x,e)=>{if(!e.drive||!e.at)return "";const L=leaveAt(x,e);return L.land?`Leave at landing, ${tf(L.t)}`:`Leave by ${tf(L.t)}`};
+// who's picking up an arrival: a named person, or everyone staying where the pickup leaves from
+const pickupOf=(x,e)=>{if(!e.who)return null;const f=flights.find(f=>f.who===e.who&&f.inDate===x.date);if(!f||!f.pickup)return null;
+ if(/rental/i.test(f.pickup))return {rental:true,names:[]};if(people.some(p=>p.name===f.pickup))return {names:[f.pickup]};
+ const st=e.from&&e.from!=="home"?e.from:"home";return {names:people.filter(p=>p.stay===st).map(p=>p.name)}};
+const notMyPickup=(x,e)=>{const pk=pickupOf(x,e);return !!(pk&&me&&!pk.names.includes(me))};
+const pickupText=(x,e)=>{const pk=pickupOf(x,e);return pk?(pk.rental?"Picking up a rental car":`${esc(listN(pk.names.map(n=>n===me?"You":dn(n))))} ${pk.names.length>1?"are":"is"} picking ${/ and /.test(e.who)?"them":"her"} up`):""};
+const leaveLine=(x,e)=>{if(!e.drive||!e.at)return "";if(notMyPickup(x,e))return pickupText(x,e);const L=leaveAt(x,e);return L.land?`Leave at landing, ${tf(L.t)}`:`Leave by ${tf(L.t)}`};
 const geoCache=store.get("dc-geo",{});
 const geocode=async pid=>{const gk=places[pid].q;if(geoCache[gk])return geoCache[gk];
  const r=await fetch(`https://api.tomtom.com/search/2/geocode/${encodeURIComponent(places[pid].q)}.json?key=${TOMTOM_KEY}&limit=1&countrySet=US`);
@@ -1718,7 +1724,7 @@ const upNext=now=>{for(let i=todayIdx;i>=0&&i<days.length&&i<=todayIdx+1;i++){co
   const t=at(x.date,roughAt(x,e));if(e.at?t>now:+t+60*6e4>now)return {x,e,t,tomorrow:i>todayIdx}}}return null};
 const upCard=(u,now)=>{const {x,e,t}=u,p=places[e.place],b=BK[e.booking],mins=Math.round((t-now)/6e4);
  const when=!e.at?(u.tomorrow?({Morning:"Tomorrow morning",Lunch:"Tomorrow at lunch",Afternoon:"Tomorrow afternoon",Evening:"Tomorrow evening"}[e.when]||"Tomorrow"):SLOTSAY[e.when]||"Today"):u.tomorrow?`Tomorrow · ${clock(e.at)}`:`In ${mins<60?mins+" min":Math.floor(mins/60)+" hr"+(mins%60?" "+mins%60+" min":"")} · ${clock(e.at)}`;
- let lv="";if(e.drive){const L=leaveAt(x,e),dl=Math.round((L.t-now)/6e4);
+ let lv="";if(e.drive&&notMyPickup(x,e))lv=`<p class="uplv"><span>${pickupText(x,e)}</span></p>`;else if(e.drive){const L=leaveAt(x,e),dl=Math.round((L.t-now)/6e4);
   const head=u.tomorrow||dl>60?`${L.land?"Leave at":"Leave by"} ${tf(L.t)}`:dl>0?`Leave in ${dl} min`:"Leave now";
   lv=`<p class="uplv"><b${!u.tomorrow&&dl<=15?' class="soon"':""}>${head}</b><span class="${L.live?"livetag":""}">${L.land?"When the flight lands · ":""}${L.live?`${L.m} min in traffic now`:`About ${L.m} min drive`} from ${esc(fromName(origin(e)))}</span></p>`}
  return `<article class="card up"><div class="pad"><p class="dk">Up next · ${esc(when)}</p><h2 class="fest dtitle">${esc(e.label)}</h2>${p?`<p class="note">${esc(p.name)}${p.addr&&p.addr!==p.name?" · "+esc(p.addr):""}</p>`:""}${e.note?`<p class="note">${esc(e.note)}</p>`:""}${evLegs(x,e).length?`<p class="upfl">${legLines(x,e)}</p>`:""}${(()=>{const o=e.who&&e.at?x.ev.filter(q=>q!==e&&q.who&&q.at===e.at).map(q=>q.who):[];return o.length?`<p class="note">${esc(listN(o))} land${o.length===1&&!/ and /.test(o[0])?"s":""} at the same time</p>`:""})()}${lv}${upStrip(x,e)}<div class="btns">${p?`<a class="btn" href="${mapsUrl(e.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}${b&&b.link?`<a class="btn sec" href="${esc(b.link)}" target="_blank" rel="noopener">${b.linkLabel==="Tickets"?I.tix:I.res}${esc(b.linkLabel)}</a>`:""}${(()=>{const l=evLegs(x,e).find(g=>g.fn);return l?`<a class="btn sec" href="${gfl(l.fn)}" target="_blank" rel="noopener">${I.plane}Track flight</a>`:""})()}</div></div></article>`};
@@ -1799,7 +1805,9 @@ const renderBookings=()=>{
   <div class="btns">${b.link?`<a class="btn" href="${esc(b.link)}" target="_blank" rel="noopener">${b.linkLabel==="Tickets"?I.tix:I.res}${esc(b.linkLabel)}</a>`:""}${p?`<a class="btn sec" href="${mapsUrl(b.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}</div></div></article>`};
  const by=s=>bookings.filter(b=>b.status===s).sort((a,b)=>(a.date+a.at).localeCompare(b.date+b.at));
  const sec=(title,list)=>list.length?`<div class="sh"><h2>${title}</h2></div>${list.map(card).join("")}`:"";
- $("bookBody").innerHTML=sec("Reservations",bookings.filter(b=>b.status==="booked"||b.status==="todo").sort((a,b)=>(a.date+(a.at||"12:00")).localeCompare(b.date+(b.at||"12:00"))))+`<div class="sh"><h2>More to do</h2></div><ul class="card list">${ideas.map(d=>optRow({label:d.name,place:d.place,note:`About ${d.drive} away · ${d.text}`})).join("")}</ul>`;
+ const res=bookings.filter(b=>b.status==="booked"||b.status==="todo").sort((a,b)=>(a.date+(a.at||"12:00")).localeCompare(b.date+(b.at||"12:00")));
+ const today=dkey.format(new Date()),past=res.filter(b=>b.date<today),next=res.filter(b=>b.date>=today);
+ $("bookBody").innerHTML=sec("Reservations",next)+`<div class="sh"><h2>More to do</h2></div><ul class="card list">${ideas.map(d=>optRow({label:d.name,place:d.place,note:`About ${d.drive} away · ${d.text}`})).join("")}</ul>`+(past.length?`<div class="sh"><h2>Earlier</h2></div><ul class="card list">${past.map(b=>{const d=days.find(x=>x.date===b.date);return `<li class="row"><span class="tx"><b>${esc(b.what)}</b><small class="one">${esc([d?dayLabel(d):"",b.at?clock(b.at):""].filter(Boolean).join(" · "))}${b.ref?" · Confirmation "+esc(b.ref):""}</small></span></li>`}).join("")}</ul>`:"");
 };
 
 /* PACK */
@@ -1878,7 +1886,7 @@ const placeSanta=now=>{if(!geo)return;const g=$("sleigh"),tr=$("strail"),bar=$("
  }else{
   if(drift){cancelAnimationFrame(drift);drift=null}
   g.setAttribute("transform",`translate(${W+400} 0)`);tr.setAttribute("d","");
-  bar.hidden=false;bar.innerHTML=`<b>He made it. Merry Christmas!</b>`;
+  bar.hidden=now>=at("2026-12-26","00:00");bar.innerHTML=`<b>He made it. Merry Christmas!</b>`;
  }
 };
 const draw=()=>{
@@ -2019,7 +2027,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.28-35";
+const APP_VERSION="2026.11.28-36";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
