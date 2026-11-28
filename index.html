@@ -1217,7 +1217,7 @@ const flightsCard=(k,now)=>{const legs=legsOn(k).filter(l=>{const v=l.fn?LIVE.fl
  const rows=legs.map(l=>{const v=l.fn?LIVE.flights[`${l.fn}@${k}`]:null,num=l.fn?`Southwest ${l.fn.replace(/^WN/,"")}`:"No flight number yet";
   const est=v&&v.est&&v.est!==l.at?v.est:null,verb=l.kind==="in"?"Lands":"Leaves";
   const who=l.who.length>2?l.who.slice(0,-1).join(", ")+" and "+l.who.slice(-1):l.who.join(" and ");
-  const line1=[est?`${verb} ${clock(est)}, was ${clock(l.at)}`:"",v&&v.gate?`Gate ${v.gate}`:""].filter(Boolean).join(" · ");
+  const line1=est?`${verb} ${clock(est)}, was ${clock(l.at)}`:"";
   const line2=[num,l.pickup&&l.pickup!=="Rental car"?`${l.pickup} picking up`:l.pickup].filter(Boolean).join(" · ");
   return `<li class="row"><span class="tm">${clock(est||l.at)}</span><span class="tx"><b>${esc(who)}</b>${line1?`<small class="lv">${esc(line1)}</small>`:""}<small>${esc(line2)}</small></span>${l.fn?`<span class="pill ${pillFor(v&&v.status)}">${esc(v&&v.status||"Scheduled")}</span>`:""}</li>`}).join("");
  const up=LIVE.updated?`Updated ${tf(new Date(LIVE.updated))}`:"Live status starts a few hours before each flight";
@@ -1517,7 +1517,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.27-28";
+const APP_VERSION="2026.11.27-29";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
