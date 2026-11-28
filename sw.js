@@ -1,6 +1,6 @@
 // Denver Christmas service worker: network first for the page so updates show
 // as soon as there's a connection; cached copy when offline.
-const CACHE = "denver-christmas-v7";
+const CACHE = "denver-christmas-v8";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png?v=5", "icons/apple-touch-icon.png?v=5"];
 
 self.addEventListener("install", e => {
@@ -59,7 +59,7 @@ self.addEventListener("fetch", e => {
 self.addEventListener("push", e => {
   let m = {};
   try { m = e.data ? e.data.json() : {}; } catch (err) { m = { body: e.data ? e.data.text() : "" }; }
-  e.waitUntil(self.registration.showNotification(m.title || "Denver Christmas", {
+  e.waitUntil(self.registration.showNotification(typeof m.title === "string" ? m.title : "Denver Christmas", {
     body: m.body || "", tag: m.tag || undefined, icon: "icons/icon-192.png?v=5",
     data: { url: m.url || "./#today" }
   }));

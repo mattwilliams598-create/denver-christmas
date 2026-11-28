@@ -26,6 +26,7 @@ export default {
     }
     if (req.method !== "POST" || !env.PUSH) return out({ ok: false }, 400);
     let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "bad json" }, 400); }
+    if (path.endsWith("/try")) return tryHeaders(env, b, out);
     const s = b.sub || {}, ep = s.endpoint || b.endpoint || "";
     let host = ""; try { host = new URL(ep).hostname; } catch (e) {}
     if (!/^https:/.test(ep) || !PUSH_HOSTS.test(host)) return out({ ok: false, error: "unknown push service" }, 400);
@@ -49,6 +50,17 @@ export default {
   },
   async scheduled(evt, env, ctx) { ctx.waitUntil(run(env, evt && evt.scheduledTime ? evt.scheduledTime : Date.now())); }
 };
+
+async function tryHeaders(env, b, out) {   // header experiments, sent only to phones already signed up under that name
+  const name = String(b.name || ""), to = (await listSubs(env)).filter(x => x.n === name);
+  const tries = [
+    { title: "", body: "Test 1 of 2: no title. Leave by 4:25 PM for the 5 PM start. About 24 min in traffic from the Airbnb.", tag: "try1" },
+    { title: "Denver Xmas", body: "Test 2 of 2: title is the app's name. Leave by 4:25 PM for the 5 PM start.", tag: "try2" }
+  ];
+  const res = [];
+  for (const s of to) for (const m of tries) res.push(await sendTo(env, s, { ...m, url: SITE + "#today", ttl: 600, urgency: "high" }));
+  return out({ ok: res.length > 0, sent: res });
+}
 
 /* ---------- the every-5-minutes run ---------- */
 export async function run(env, now) {
