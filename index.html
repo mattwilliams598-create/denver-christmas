@@ -484,16 +484,13 @@ button.btn{cursor:pointer}
      "buf": 10
     },
     {
-     "at": "14:00",
-     "label": "Leave for Winter Park",
-     "place": "gondola",
-     "note": "About 1.5 hr over Berthoud Pass"
-    },
-    {
      "at": "16:00",
      "label": "Free gondola rides start",
      "place": "gondola",
-     "note": "Live music at the Lodge at Sunspot, 10,700 ft"
+     "note": "Live music at the Lodge at Sunspot, 10,700 ft",
+     "drive": 90,
+     "from": "casa",
+     "buf": 30
     },
     {
      "at": "19:00",
@@ -568,9 +565,11 @@ button.btn{cursor:pointer}
    "t": "Boulder",
    "ev": [
     {
-     "when": "Morning",
+     "at": "11:00",
      "label": "Worship at RMPC",
-     "place": "rmpc"
+     "place": "rmpc",
+     "drive": 10,
+     "from": "home"
     },
     {
      "when": "Afternoon",
@@ -713,9 +712,8 @@ button.btn{cursor:pointer}
      "label": "Christmas Eve service",
      "place": "rmpc",
      "note": "Matt gives the welcome and the invocation",
-     "drive": 15,
-     "from": "home",
-     "buf": 10
+     "drive": 10,
+     "from": "home"
     },
     {
      "at": "18:15",
@@ -1186,7 +1184,7 @@ const allEv=()=>days.flatMap(d=>d.ev.filter(e=>e.at).map(e=>({...e,t:at(d.date,e
 const TOMTOM_KEY="5DKWApabDEYXNEbeJil2Ysak2Eiw3Z5Q";   // free key from developer.tomtom.com turns on live traffic
 const tfm=new Intl.DateTimeFormat("en-US",{timeZone:"America/Denver",hour:"numeric",minute:"2-digit"});
 const tf=d=>tfm.format(d);
-const FROMNAME={home:"the house",airbnb:"the Airbnb",hotel:"the hotel",goldenmill:"the Golden Mill"};
+const FROMNAME={home:"the house",casa:"Casa Bonita",airbnb:"the Airbnb",hotel:"the hotel",goldenmill:"the Golden Mill"};
 const fromName=pid=>FROMNAME[pid]||(places[pid]?places[pid].name:"");
 const LIVE_DRIVE={};
 const leaveAt=(x,e)=>{const l=LIVE_DRIVE[x.date+"|"+e.at],live=!!(l&&Date.now()-l.t<20*6e4),m=live?l.mins:e.drive;
@@ -1522,7 +1520,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.27-34";
+const APP_VERSION="2026.11.27-35";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
