@@ -1,6 +1,6 @@
 // Denver Christmas service worker: network first for the page so updates show
 // as soon as there's a connection; cached copy when offline.
-const CACHE = "denver-christmas-v5";
+const CACHE = "denver-christmas-v6";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png?v=5", "icons/apple-touch-icon.png?v=5"];
 
 self.addEventListener("install", e => {
@@ -29,6 +29,16 @@ self.addEventListener("fetch", e => {
       fetch(req, { cache: "no-store" })
         .then(res => { const copy = res.clone(); caches.open(CACHE).then(c => c.put("index.html", copy)); return res; })
         .catch(() => caches.match("index.html").then(r => r || caches.match("./")))
+    );
+    return;
+  }
+
+  // live flight status: always the network, the last copy only when offline
+  if (sameOrigin && url.pathname.endsWith("live.json")) {
+    e.respondWith(
+      fetch(req, { cache: "no-store" })
+        .then(res => { const copy = res.clone(); caches.open(CACHE).then(c => c.put("live.json", copy)); return res; })
+        .catch(() => caches.match("live.json"))
     );
     return;
   }
