@@ -569,6 +569,7 @@ button.btn{cursor:pointer}
      "label": "Lunch at Casa Bonita",
      "place": "casa",
      "booking": "casa",
+     "note": "Cliff divers, sopapillas",
      "drive": 25,
      "from": "home",
      "buf": 10
@@ -661,7 +662,7 @@ button.btn{cursor:pointer}
      "at": "11:00",
      "label": "Worship at RMPC",
      "place": "rmpc",
-     "note": "4097 Main St, Westminster",
+     "note": "Matt leading liturgy",
      "drive": 10,
      "from": "home"
     },
@@ -702,7 +703,7 @@ button.btn{cursor:pointer}
    "ev": [
     {
      "when": "Morning",
-     "label": "Red Rocks, if it's open",
+     "label": "Visit Red Rocks",
      "place": "redrocks",
      "note": "Free; may close early"
     },
@@ -717,6 +718,7 @@ button.btn{cursor:pointer}
      "label": "Coors Brewery tour",
      "place": "coors",
      "booking": "coors",
+     "note": "1.5-hour tour, samples",
      "drive": 5,
      "from": "goldenmill",
      "buf": 10
@@ -761,6 +763,7 @@ button.btn{cursor:pointer}
      "label": "Christmas-lights putt-putt",
      "place": "adg",
      "booking": "putt",
+     "note": "Entry 7:00 to 8:29 PM",
      "drive": 20,
      "from": "acreage",
      "buf": 5
@@ -789,21 +792,21 @@ button.btn{cursor:pointer}
    "ev": [
     {
      "when": "On the way",
-     "label": "Cherry pie stop",
+     "label": "Colorado Cherry Co.",
      "place": "cherry",
-     "note": "Colorado Cherry Co."
+     "note": "Quaint cherry pie shop"
     },
     {
      "when": "Then",
      "label": "Downtown Estes Park",
      "place": "estes",
-     "note": "1 hr 15 min from home"
+     "note": "Quaint mountain town"
     },
     {
      "when": "Maybe",
      "label": "Rocky Mountain National Park",
      "place": "rmnp",
-     "note": "Pay at the gate"
+     "note": "World-class views"
     }
    ],
    "options": [],
@@ -835,21 +838,21 @@ button.btn{cursor:pointer}
    "ev": [
     {
      "when": "Daytime",
-     "label": "Take it easy",
-     "note": "Matt works part of the day"
+     "label": "Take it easy"
     },
     {
      "at": "17:00",
-     "label": "Christmas Eve service",
+     "label": "Christmas Eve Service",
      "place": "rmpc",
-     "note": "Matt gives the welcome",
+     "note": "Traditional candlelight",
      "drive": 10,
      "from": "home"
     },
     {
      "at": "18:15",
-     "label": "Dinner, Advent readings and presents",
-     "note": "At the house"
+     "label": "Christmas Eve Dinner",
+     "note": "Food, readings, presents",
+     "rsvp": true
     },
     {
      "when": "Midnight",
@@ -1878,7 +1881,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.28-8";
+const APP_VERSION="2026.11.28-9";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
