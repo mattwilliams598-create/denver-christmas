@@ -1085,7 +1085,7 @@ button.btn{cursor:pointer}
    "text": "Flatirons views and a short walk."
   },
   {
-   "name": "Soney's",
+   "name": "Dinner at Soney's",
    "place": "soneys",
    "drive": "30 min",
    "text": "Eastern North Carolina barbecue in Englewood, for one of the open dinners."
@@ -1664,7 +1664,7 @@ const renderBookings=()=>{
   <div class="btns">${b.link?`<a class="btn" href="${esc(b.link)}" target="_blank" rel="noopener">${b.linkLabel==="Tickets"?I.tix:I.res}${esc(b.linkLabel)}</a>`:""}${p?`<a class="btn sec" href="${mapsUrl(b.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}</div></div></article>`};
  const by=s=>bookings.filter(b=>b.status===s).sort((a,b)=>(a.date+a.at).localeCompare(b.date+b.at));
  const sec=(title,list)=>list.length?`<div class="sh"><h2>${title}</h2></div>${list.map(card).join("")}`:"";
- $("bookBody").innerHTML=sec("Booked",by("booked"))+sec("Not booked yet",by("todo"))+`<div class="sh"><h2>More to do</h2></div><ul class="card list">${ideas.map(d=>optRow({label:d.name,place:d.place,note:`About ${d.drive} away · ${d.text}`})).join("")}</ul>`;
+ $("bookBody").innerHTML=sec("Reservations",bookings.filter(b=>b.status==="booked"||b.status==="todo").sort((a,b)=>(a.date+(a.at||"12:00")).localeCompare(b.date+(b.at||"12:00"))))+`<div class="sh"><h2>More to do</h2></div><ul class="card list">${ideas.map(d=>optRow({label:d.name,place:d.place,note:`About ${d.drive} away · ${d.text}`})).join("")}</ul>`;
 };
 
 /* PACK */
@@ -1878,7 +1878,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.28-7";
+const APP_VERSION="2026.11.28-8";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
