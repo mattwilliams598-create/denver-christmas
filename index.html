@@ -1391,8 +1391,10 @@ const placeSanta=now=>{if(!geo)return;const g=$("sleigh"),tr=$("strail"),bar=$("
 };
 const draw=()=>{
  if(!rw.clientWidth)return;
- const W=Math.max(rw.clientWidth,900),H=250;
- svg.setAttribute("width",W);svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+ const mc=document.createElement("canvas").getContext("2d");mc.font="800 14px -apple-system,BlinkMacSystemFont,system-ui,sans-serif";
+ const lw=days.map(d=>mc.measureText(d.t).width);let need=0;for(let i=1;i<lw.length;i++)need=Math.max(need,(lw[i-1]+lw[i])/2+18);
+ const W=Math.max(rw.clientWidth,900,Math.ceil(140+need*(days.length-1))),H=250;
+ svg.setAttribute("width",W);svg.setAttribute("viewBox",`0 0 ${W} ${H-28}`);svg.style.height=(H-28)+"px";
  let s=11;const rnd=()=>(s=s*16807%2147483647)/2147483647;
  const n=days.length,x0=70,step=(W-140)/(n-1);
  pts=days.map((d,i)=>[x0+i*step,d.high?H*.46:(d.foot?H*.62:H*.78)]);
@@ -1417,17 +1419,15 @@ const draw=()=>{
  const doneTo=phase==="after"?n-1:(phase==="during"?todayIdx:-1);
  if(doneTo>0)o+=`<path d="${path(pts,doneTo)}" fill="none" stroke="#b3202a" stroke-width="6" stroke-linecap="round"/>`;
  const hi=days.findIndex(d=>d.eve);const [hx,hy]=pts[hi];
- o+=`<g transform="translate(${hx-17} ${hy-62})"><path d="M0 14 L17 0 L34 14Z" fill="#fff"/><rect x="3" y="14" width="28" height="20" fill="#7a3b2a"/><rect x="7" y="19" width="7" height="7" fill="#ffd98a"/><rect x="20" y="19" width="7" height="7" fill="#ffd98a"/><circle cx="6" cy="15" r="2" fill="#f2c14e"/><circle cx="17" cy="17" r="2" fill="#b3202a"/><circle cx="28" cy="15" r="2" fill="#f2c14e"/></g>`;
- const above=[0,1,0,1,0,1,1,0,1];
+ o+=`<g transform="translate(${hx-17} ${hy-78})"><path d="M0 14 L17 0 L34 14Z" fill="#fff"/><rect x="3" y="14" width="28" height="20" fill="#7a3b2a"/><rect x="7" y="19" width="7" height="7" fill="#ffd98a"/><rect x="20" y="19" width="7" height="7" fill="#ffd98a"/><circle cx="6" cy="15" r="2" fill="#f2c14e"/><circle cx="17" cy="17" r="2" fill="#b3202a"/><circle cx="28" cy="15" r="2" fill="#f2c14e"/></g>`;
  days.forEach((d,i)=>{const [x,y]=pts[i];const isT=i===todayIdx,past=doneTo>=0&&i<doneTo||phase==="after";
-  const fill=isT?"#f2c14e":(past?"#b3202a":"#fff"),r=isT?13:9;
-  const up=above[i]??(i%2);const nameY=up?y-34:y+30,dayY=up?y-18:y+46;
-  const onSky=nameY<H*.6;const col=onSky?"#fff":"#14201b",halo=onSky?"#0d2a22":"#fff";
+  const fill=isT?"#f2c14e":(past?"#b3202a":"#fff"),tc=isT?"#14201b":(past?"#fff":"#b3202a"),r=isT?14:12;
+  const nameY=y-r-9,onSky=nameY<H*.6,col=isT?(onSky?"#f2c14e":"#8a5a00"):(onSky?"#fff":"#14201b"),halo=onSky?"#0d2a22":"#fff";
   o+=`<g class="stop" tabindex="0" role="link" data-i="${i}" aria-label="${d.d} ${d.n}: ${esc(d.t)}">`;
   if(isT)o+=`<circle cx="${x}" cy="${y}" r="21" fill="none" stroke="#f2c14e" stroke-width="3" opacity=".7"/>`;
   o+=`<circle cx="${x}" cy="${y}" r="24" fill="transparent"/><circle class="dot" cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="#b3202a" stroke-width="3"/>`;
-  o+=`<text class="lab" x="${x}" y="${nameY}" text-anchor="middle" fill="${col}" stroke="${halo}">${esc(d.t)}</text>`;
-  o+=`<text class="lab sm" x="${x}" y="${dayY}" text-anchor="middle" fill="${onSky?"#ffe9b3":"#4d5a54"}" stroke="${halo}">${isT?"Today":d.d+" "+d.n.slice(4)}</text></g>`});
+  o+=`<text x="${x}" y="${y+4.5}" text-anchor="middle" font-size="12.5" font-weight="800" fill="${tc}" font-family="-apple-system,BlinkMacSystemFont,system-ui,sans-serif">${d.n.slice(4)}</text>`;
+  o+=`<text class="lab" x="${x}" y="${nameY}" text-anchor="middle" fill="${col}" stroke="${halo}">${esc(d.t)}</text></g>`});
  o+=`<path id="strail" fill="none" stroke="#f2c14e" stroke-width="2.5" stroke-dasharray="1 7" stroke-linecap="round" opacity=".85"/>`;
  o+=`<g id="sleigh"><g transform="scale(.6)"><g fill="#f2c14e"><path d="M0 0 C10 -6 30 -6 40 0 L44 -10 L50 -12 L48 -4 L52 2 L46 6 L42 4 L40 14 L36 14 L36 6 L10 6 L8 14 L4 14 L4 6 C0 6 -4 4 -2 0 Z" transform="translate(150 0)"/><path d="M0 0 C10 -6 30 -6 40 0 L44 -10 L50 -12 L48 -4 L52 2 L46 6 L42 4 L40 14 L36 14 L36 6 L10 6 L8 14 L4 14 L4 6 C0 6 -4 4 -2 0 Z" transform="translate(95 4)"/><path d="M0 0 C10 -6 30 -6 40 0 L44 -10 L50 -12 L48 -4 L52 2 L46 6 L42 4 L40 14 L36 14 L36 6 L10 6 L8 14 L4 14 L4 6 C0 6 -4 4 -2 0 Z" transform="translate(40 8)"/></g><circle cx="200" cy="-4" r="3.5" fill="#ff3b3b"/><path d="M-50 10 L40 12" stroke="#f2c14e" stroke-width="1.5"/><path d="M-110 0 H-50 C-44 0 -40 6 -42 14 L-48 30 H-104 C-114 30 -118 20 -112 12 Z" fill="#b3202a"/><path d="M-118 38 H-40 C-34 38 -32 32 -36 30" stroke="#f2c14e" stroke-width="3" fill="none"/><circle cx="-84" cy="-6" r="10" fill="#b3202a"/><circle cx="-84" cy="-16" r="5" fill="#fff"/><rect x="-104" y="-14" width="22" height="16" rx="3" fill="#7a3b2a"/></g></g>`;
  for(let i=0;i<30;i++){const fx=(rnd()*W).toFixed(0),dur=(7+rnd()*7).toFixed(1),del=(-rnd()*14).toFixed(1);o+=`<circle class="flake" cx="${fx}" cy="-10" r="${(1.2+rnd()*2).toFixed(1)}" fill="#fff" opacity="${(.5+rnd()*.5).toFixed(2)}" style="animation-duration:${dur}s;animation-delay:${del}s"/>`}
@@ -1522,7 +1522,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.27-32";
+const APP_VERSION="2026.11.27-34";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
