@@ -180,6 +180,7 @@ li.row[data-rsvp]{cursor:pointer}
 .sched .row{align-items:flex-start;padding-top:12px;padding-bottom:12px}
 .sched .row .tm{padding-top:2px}
 .sched .row .tx{min-width:0}
+small.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sched .row .tx>b+small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sched .rsvpl{margin-top:8px}
 .acts.mini .ib{position:relative;width:32px;height:32px}
@@ -1685,7 +1686,7 @@ const renderPack=()=>{
 
 /* INFO */
 const renderInfo=()=>{
- let o=`<div class="sh"><h2>Profile</h2></div><div class="card"><ul class="list"><li class="row"><span class="tx"><b>${me?esc(me):"Who are you?"}</b><small>${me?`Staying at ${esc(fromName(myStay))} · leave-by times start there`:"Pick your name so leave-by times start from where you're staying"}</small></span><span class="acts"><button type="button" class="chip" data-who>${me?"Change":"Choose"}</button></span></li></ul></div><div class="sh"><h2>Where we're staying</h2></div><div class="card"><ul class="list">${stays.map(s=>{const p=places[s.place];return `<li class="row"><span class="tx"><b>${esc(s.label||p.name)}</b><small>${esc(s.who)}</small><small>${esc(p.addr)}</small></span><span class="acts mini">${dirBtn(s.place)}</span></li>`}).join("")}</ul></div>`;
+ let o=`<div class="sh"><h2>Profile</h2></div><div class="card"><ul class="list"><li class="row"><span class="tx"><b>${me?esc(me):"Who are you?"}</b><small class="one">${me?`Staying at ${esc(fromName(myStay))}`:"Pick your name to get started"}</small></span><span class="acts"><button type="button" class="chip" data-who>${me?"Change":"Choose"}</button></span></li></ul></div><div class="sh"><h2>Where we're staying</h2></div><div class="card"><ul class="list">${stays.map(s=>{const p=places[s.place];return `<li class="row"><span class="tx"><b>${esc(s.label||p.name)}</b><small>${esc(s.who)}</small><small>${esc(p.addr)}</small></span><span class="acts mini">${dirBtn(s.place)}</span></li>`}).join("")}</ul></div>`;
  o+=`<div class="sh"><h2>Flights</h2><span>Tap a flight to track it</span></div><div class="card"><ul class="list">${flights.map(f=>`<li class="row"><span class="tx"><b>${esc(f.who)}</b>${f.arrive?`<small>Lands ${esc(f.arrive)}${f.inFlight?" · "+flLink(f.inFlight):""}${f.pickup?" · "+esc(f.pickup==="Rental car"?"Rental car":"Pickup: "+f.pickup):""}</small>`:""}<small>Flies home ${esc(f.leave)}${f.outFlight?" · "+flLink(f.outFlight):""}</small></span></li>`).join("")}</ul><p class="foot">Christmas morning, everyone leaves for the airport at 7:15 AM.</p></div>`;
  o+=`<div class="sh"><h2>Packing</h2></div><ul class="card list">${linkRow("#pack","Packing list",packN===packT?`All ${packT} packed`:`${packN} of ${packT} packed`)}</ul>`;
  o+=`<div class="sh"><h2>Good to know</h2></div><div class="card">${tips.map(a=>`<div class="tip"><h3>${esc(a.h)}</h3><p>${esc(a.p)}</p></div>`).join("")}</div>`;
@@ -1881,7 +1882,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.28-9";
+const APP_VERSION="2026.11.28-10";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
