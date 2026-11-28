@@ -1422,7 +1422,7 @@ const setStay=st=>{if(st===myStay)return;myStay=st;store.set("dc-stay",myStay);f
 
 /* WHO'S GOING: everyone counts as going to each plan once they've arrived; people tap a plan to sit it out.
    Answers go to Matt's Google Sheet through a small Apps Script web app, and everyone sees who's out. */
-const RSVP_URL="https://script.google.com/macros/s/AKfycbz4mhUvkZdOPNCeKk6WwmS0U1YAtclwIrwzTpVvtC3_dpW0gW_NDEEC-2KGuo25etwr/exec";
+const RSVP_URL="https://script.google.com/macros/s/AKfycbyxnsWh1hTe2VORjzoe9HLWFFdM0V9nxo6OKvzzj0JDgwMRVcZcgV4THvxVgQ5Gkcn-/exec";
 let me=store.get("dc-me","");if(me&&!people.some(p=>p.name===me))me="";
 let RS=store.get("dc-rs",{});                 // plan key -> names sitting out, as the sheet last said
 let MINE=store.get("dc-mine",{});             // plan key -> "out" | "in": my answers the sheet hasn't confirmed yet
@@ -1927,7 +1927,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.28-16";
+const APP_VERSION="2026.11.28-17";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
