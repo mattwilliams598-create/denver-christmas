@@ -1181,7 +1181,7 @@ const state=()=>{const now=new Date(),k=dkey.format(now);
 const allEv=()=>days.flatMap(d=>d.ev.filter(e=>e.at).map(e=>({...e,t:at(d.date,e.at),d})));
 
 /* LEAVE-BY: typical drive (from the data) until a live-traffic number comes in on the day */
-const TOMTOM_KEY="";   // free key from developer.tomtom.com turns on live traffic
+const TOMTOM_KEY="5DKWApabDEYXNEbeJil2Ysak2Eiw3Z5Q";   // free key from developer.tomtom.com turns on live traffic
 const tfm=new Intl.DateTimeFormat("en-US",{timeZone:"America/Denver",hour:"numeric",minute:"2-digit"});
 const tf=d=>tfm.format(d);
 const FROMNAME={home:"the house",airbnb:"the Airbnb",hotel:"the hotel",goldenmill:"the Golden Mill"};
@@ -1517,7 +1517,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.27-29";
+const APP_VERSION="2026.11.27-30";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
