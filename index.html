@@ -1596,13 +1596,19 @@ const legLines=(x,e,compact)=>{const legs=evLegs(x,e);return legs.map(l=>{const 
 const trackBtn=(x,e)=>{const l=evLegs(x,e).find(g=>g.fn);return l?`<a class="ib" href="${gfl(l.fn)}" target="_blank" rel="noopener" aria-label="Track Southwest ${esc(l.fn.replace(/^WN/,""))} on Google">${I.plane}</a>`:""};
 
 /* UP NEXT: the next timed thing, today or first thing tomorrow */
-const upNext=now=>{for(let i=todayIdx;i>=0&&i<days.length&&i<=todayIdx+1;i++){const x=days[i];for(const e of x.ev){if(!e.at)continue;const t=at(x.date,e.at);if(t>now)return {x,e,t,tomorrow:i>todayIdx}}}return null};
+// rough times for untimed plans, only to decide what's next ("Then" and "On the way" follow the plan before)
+const SLOT={Morning:"09:00",Daytime:"10:00",Lunch:"12:00",Afternoon:"14:00",Evening:"18:00",Midnight:"23:59"};
+const SLOTSAY={Morning:"This morning",Lunch:"At lunch",Afternoon:"This afternoon",Evening:"This evening"};
+const roughAt=(x,e)=>{if(e.at)return e.at;if(SLOT[e.when])return SLOT[e.when];const i=x.ev.indexOf(e);
+ if(i<=0)return "09:00";const [h,m]=roughAt(x,x.ev[i-1]).split(":").map(Number),t=Math.min(23*60+59,h*60+m+60);return String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0")};
+const upNext=now=>{for(let i=todayIdx;i>=0&&i<days.length&&i<=todayIdx+1;i++){const x=days[i];for(const e of x.ev){if(!e.place&&!e.rsvp)continue;
+  const t=at(x.date,roughAt(x,e));if(e.at?t>now:+t+60*6e4>now)return {x,e,t,tomorrow:i>todayIdx}}}return null};
 const upCard=(u,now)=>{const {x,e,t}=u,p=places[e.place],b=BK[e.booking],mins=Math.round((t-now)/6e4);
- const when=u.tomorrow?`Tomorrow · ${clock(e.at)}`:`In ${mins<60?mins+" min":Math.floor(mins/60)+" hr"+(mins%60?" "+mins%60+" min":"")} · ${clock(e.at)}`;
+ const when=!e.at?(u.tomorrow?({Morning:"Tomorrow morning",Lunch:"Tomorrow at lunch",Afternoon:"Tomorrow afternoon",Evening:"Tomorrow evening"}[e.when]||"Tomorrow"):SLOTSAY[e.when]||"Today"):u.tomorrow?`Tomorrow · ${clock(e.at)}`:`In ${mins<60?mins+" min":Math.floor(mins/60)+" hr"+(mins%60?" "+mins%60+" min":"")} · ${clock(e.at)}`;
  let lv="";if(e.drive){const L=leaveAt(x,e),dl=Math.round((L.t-now)/6e4);
   const head=u.tomorrow||dl>60?`${L.land?"Leave at":"Leave by"} ${tf(L.t)}`:dl>0?`Leave in ${dl} min`:"Leave now";
   lv=`<p class="uplv"><b${!u.tomorrow&&dl<=15?' class="soon"':""}>${head}</b><span class="${L.live?"livetag":""}">${L.land?"When the flight lands · ":""}${L.live?`${L.m} min in traffic now`:`About ${L.m} min drive`} from ${esc(fromName(origin(e)))}</span></p>`}
- return `<article class="card up"><div class="pad"><p class="dk">Up next · ${esc(when)}</p><h2 class="fest dtitle">${esc(e.label)}</h2>${p?`<p class="note">${esc(p.name)}${p.addr&&p.addr!==p.name?" · "+esc(p.addr):""}</p>`:""}${e.note?`<p class="note">${esc(e.note)}</p>`:""}${evLegs(x,e).length?`<p class="upfl">${legLines(x,e)}</p>`:""}${lv}${upStrip(x,e)}<div class="btns">${p?`<a class="btn" href="${mapsUrl(e.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}${b&&b.link?`<a class="btn sec" href="${esc(b.link)}" target="_blank" rel="noopener">${b.linkLabel==="Tickets"?I.tix:I.res}${esc(b.linkLabel)}</a>`:""}${(()=>{const l=evLegs(x,e).find(g=>g.fn);return l?`<a class="btn sec" href="${gfl(l.fn)}" target="_blank" rel="noopener">${I.plane}Track flight</a>`:""})()}</div></div></article>`};
+ return `<article class="card up"><div class="pad"><p class="dk">Up next · ${esc(when)}</p><h2 class="fest dtitle">${esc(e.label)}</h2>${p?`<p class="note">${esc(p.name)}${p.addr&&p.addr!==p.name?" · "+esc(p.addr):""}</p>`:""}${e.note?`<p class="note">${esc(e.note)}</p>`:""}${evLegs(x,e).length?`<p class="upfl">${legLines(x,e)}</p>`:""}${(()=>{const o=e.who&&e.at?x.ev.filter(q=>q!==e&&q.who&&q.at===e.at).map(q=>q.who):[];return o.length?`<p class="note">${esc(listN(o))} land${o.length===1&&!/ and /.test(o[0])?"s":""} at the same time</p>`:""})()}${lv}${upStrip(x,e)}<div class="btns">${p?`<a class="btn" href="${mapsUrl(e.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}${b&&b.link?`<a class="btn sec" href="${esc(b.link)}" target="_blank" rel="noopener">${b.linkLabel==="Tickets"?I.tix:I.res}${esc(b.linkLabel)}</a>`:""}${(()=>{const l=evLegs(x,e).find(g=>g.fn);return l?`<a class="btn sec" href="${gfl(l.fn)}" target="_blank" rel="noopener">${I.plane}Track flight</a>`:""})()}</div></div></article>`};
 
 const lvSoon=(x,e)=>{const n=Date.now(),L=leaveAt(x,e),dl=(L.t-n)/6e4;return dl<=15&&n<+at(x.date,e.at)};
 /* one row style for everything in a day: a time (or a short slot label), what, where, and up to two actions */
@@ -1644,7 +1650,7 @@ const renderToday=now=>{
   if(u)o+=upCard(u,now);
   if(me)o+=tipCard();
   o+=`${u?`<div class="sh"><h2>Today</h2><span>${esc(dayLabel(x))}</span></div>`:""}<article class="card"${u?"":` style="margin-top:16px"`}>${dayHead(x,"")}${dayBody(x,true,now)}</article>`;
-  if(nd){const first=nd.ev[0];o+=`<div class="sh"><h2>Tomorrow</h2><span>${esc(dayLabel(nd))}</span></div><ul class="card list"><li><a class="row" href="#day-${nd.date.slice(-2)}" style="color:inherit;text-decoration:none;gap:12px"><span class="thumb">${art(nd.art,"",nd.t)}</span><span class="tx"><b>${esc(nd.t)}</b><small>${esc(first?(first.at?clock(first.at):first.when)+" · "+first.label:"")}</small></span>${I.chev}</a></li></ul>`}
+  if(nd){const first=nd.ev.find(e=>e.place||e.rsvp)||nd.ev[0];o+=`<div class="sh"><h2>Tomorrow</h2><span>${esc(dayLabel(nd))}</span></div><ul class="card list"><li><a class="row" href="#day-${nd.date.slice(-2)}" style="color:inherit;text-decoration:none;gap:12px"><span class="thumb">${art(nd.art,"",nd.t)}</span><span class="tx"><b>${esc(nd.t)}</b><small class="one">${esc(first?(first.at?clock(first.at):first.when)+" · "+first.label:"")}</small></span>${I.chev}</a></li></ul>`}
  }else if(phase==="before"){
   const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
   if(!standalone&&!store.get("dc-install-x",false))o+=`<div class="card pad install" style="margin-top:16px"><span>Put this on your Home Screen: tap ${I.share} <b>Share</b>, then <b>Add to Home Screen</b>.</span><button class="linkbtn x" id="instx">Done</button></div>`;
@@ -1894,7 +1900,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.28-14";
+const APP_VERSION="2026.11.28-15";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
