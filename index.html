@@ -266,7 +266,8 @@ label.row{cursor:pointer}
 .linkbtn{background:none;border:0;color:var(--tint);font:inherit;font-weight:600;min-height:44px;padding:0 20px;cursor:pointer}
 
 /* install hint */
-.install{display:flex;gap:12px;align-items:center}
+.inst{margin-top:16px}.inst>svg.share{stroke:var(--tint)}
+.tipk .steps b{display:inline;font-size:inherit}.steps{margin:8px 0 0;padding-left:20px;font-size:.92rem;line-height:1.5}.steps li{padding-left:2px}.steps svg{width:15px;height:15px;vertical-align:-2px;stroke:var(--tint)}
 .install .x{margin-left:auto}
 svg.share{width:1.15em;height:1.15em;vertical-align:-.2em;color:var(--tint)}
 
@@ -1566,7 +1567,7 @@ const pushSection=()=>{if(!PUSH_URL)return "";let b;const types=PUSH_TYPES.filte
  if(!("PushManager" in window)||!("Notification" in window))b=`<p class="pad note">${isStandalone()?"Notifications need iOS 16.4 or later.":"To get notifications, add this app to your Home Screen and open it from there."}</p>`;
  else if(pushPerm()==="denied")b=`<p class="pad note">Notifications are turned off for this app. To turn them on, open Settings, tap Notifications, then this app.</p>`;
  else if(!PUSH.on)b=`<ul class="list"><li class="row"><span class="tx"><b>Get a heads-up</b><small class="one">${types.map(t=>t[1]).join(", ")}</small></span><span class="acts"><button type="button" class="chip" data-pushon>Turn On</button></span></li></ul>`;
- else{const p=pushPrefs();b=`<ul class="list">${types.map(([k,t,s])=>`<li><label class="row"><span class="tx"><b>${t}</b><small class="one">${s}</small></span><input type="checkbox" class="sw" role="switch" data-pushk="${k}"${p[k]?" checked":""} aria-label="${t}"></label></li>`).join("")}<li class="row" style="min-height:44px;padding-top:0;padding-bottom:0"><button type="button" class="lnk" data-pushtest>Send a test notification</button></li></ul>`}
+ else{const p=pushPrefs();b=`<ul class="list">${types.map(([k,t,s])=>`<li><label class="row"><span class="tx"><b>${t}</b><small class="one">${s}</small></span><input type="checkbox" class="sw" role="switch" data-pushk="${k}"${p[k]?" checked":""} aria-label="${t}"></label></li>`).join("")}${me==="Matt"?`<li class="row" style="min-height:44px;padding-top:0;padding-bottom:0"><button type="button" class="lnk" data-pushtest>Send a test notification</button></li>`:""}</ul>`}
  return `<div class="sh"><h2>Notifications</h2></div><div class="card">${b}${PUSHMSG?`<p class="foot" role="status">${esc(PUSHMSG)}</p>`:""}</div>`};
 document.addEventListener("click",ev=>{const t=ev.target;
  const m=t.closest("[data-me]");if(m){const first=me!==m.dataset.me;me=m.dataset.me;store.set("dc-me",me);const pp=people.find(p=>p.name===me);if(pp)setStay(pp.stay);
@@ -1738,7 +1739,7 @@ const renderToday=now=>{
   if(nd){const first=nd.ev.find(e=>e.place||e.rsvp)||nd.ev[0];o+=`<div class="sh"><h2>Tomorrow</h2><span>${esc(dayLabel(nd))}</span></div><ul class="card list"><li><a class="row" href="#day-${nd.date.slice(-2)}" style="color:inherit;text-decoration:none;gap:12px"><span class="thumb">${art(nd.art,"",nd.t)}</span><span class="tx"><b>${esc(nd.t)}</b><small class="one">${esc(first?(first.at?clock(first.at):first.when)+" · "+first.label:"")}</small></span>${I.chev}</a></li></ul>`}
  }else if(phase==="before"){
   const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
-  if(!standalone&&!store.get("dc-install-x",false))o+=`<div class="card pad install" style="margin-top:16px"><span>Put this on your Home Screen: tap ${I.share} <b>Share</b>, then <b>Add to Home Screen</b>.</span><button class="linkbtn x" id="instx">Done</button></div>`;
+  if(!standalone&&!store.get("dc-install-x",false))o+=`<div class="card tipk inst">${I.share}<div><b>Add it to your Home Screen</b><p>It opens like an app, works offline and can remind you when it's time to leave.</p><ol class="steps"><li>In Safari, tap <b>•••</b>, then ${I.share} <b>Share</b></li><li>Scroll down, tap <b>Add to Home Screen</b>, then <b>Add</b></li><li>Open <b>Denver Xmas</b> from your Home Screen</li></ol></div><button type="button" class="x" id="instx" aria-label="Not now"><span>×</span></button></div>`;
   const x=days[0];
   if(me)o+=pushCard()||tipCard();
   o+=`<div class="sh"><h2>First up</h2></div><article class="card">${dayHead(x,dayLabel(x))}${dayBody(x,false,now)}</article>`;
@@ -1991,7 +1992,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.28-30";
+const APP_VERSION="2026.11.28-31";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
