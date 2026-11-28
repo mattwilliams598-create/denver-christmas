@@ -5,7 +5,7 @@
 // Its signing key is made on first use and kept in that KV namespace, so this file holds no secrets.
 
 const SITE = "https://mattwilliams598-create.github.io/denver-christmas/";
-const RSVP_URL = "https://script.google.com/macros/s/AKfycbzyz1AaU2JNGSWBmAOZGQMpZM1GEPRp2QDMIbKDkMhigQcempEDI55eZGKoxbkp98wp/exec";
+const RSVP_URL = "https://script.google.com/macros/s/AKfycbyZlVNM19gVD-GwDpZdVrJI3o_YILbyl6Rf6TKQgK9l31xtd45FIGBU3LQeb0S7TmCp/exec";
 const TOMTOM_KEY = "5DKWApabDEYXNEbeJil2Ysak2Eiw3Z5Q";
 
 const PLAN_CHANGES = false;          // switch to true to send plan-change notifications
