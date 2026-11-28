@@ -34,7 +34,7 @@ export default {
     if (path.endsWith("/test")) {
       const hit = (await env.PUSH.getWithMetadata(key)).metadata;
       if (!hit) return out({ ok: false, error: "not signed up" }, 404);
-      const st = await sendTo(env, hit, { title: "Notifications are on", body: "You'll get a heads-up when it's time to leave, plus flight updates and a morning note.", tag: "test", url: SITE + "#today", ttl: 600, urgency: "high" });
+      const st = await sendTo(env, hit, { title: "Notifications are on", body: "You'll get a heads-up when it's time to leave, plus a morning note with the day's plan.", tag: "test", url: SITE + "#today", ttl: 600, urgency: "high" });
       return out({ ok: st >= 200 && st < 300, status: st });
     }
     if (path.endsWith("/sub")) {
@@ -76,14 +76,16 @@ export async function run(env, now) {
     // 1. morning heads-up
     const isLast = x.date === T.days[T.days.length - 1].date, mt = isLast ? MORNING_LAST_DAY : MORNING;
     if (L.hm >= mt && L.hm < "11:00" && !st.sent["am|" + x.date]) {
-      const items = await nm(x.ev.filter(e => !e.at || e.at > mt).slice(0, 3).map(e => e.label + (e.at ? " " + clock(e.at) : "")).join(" · "));
+      const plan = await nm(dayPlan(x.ev.filter(e => !e.at || e.at > mt)));
       let wx = "";
       if (x.wx && x.wx.lat) try {
-        const w = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${x.wx.lat}&longitude=${x.wx.lon}&daily=temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&timezone=America%2FDenver&forecast_days=1`)).json();
+        const w = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${x.wx.lat}&longitude=${x.wx.lon}&daily=temperature_2m_max,temperature_2m_min,weather_code&temperature_unit=fahrenheit&timezone=America%2FDenver&forecast_days=1`)).json();
         const hi = Math.round(w.daily.temperature_2m_max[0]), lo = Math.round(w.daily.temperature_2m_min[0]);
-        wx = ` High ${hi}°, low ${lo}°${x.wx.n && x.wx.n !== "Westminster" ? " in " + x.wx.n : ""}.${lo <= 10 ? " Dress warm." : ""}`;
+        const away = x.wx.n && x.wx.n !== "Westminster" ? `In ${x.wx.n}: ` : "";
+        const sky = skyWord(w.daily.weather_code[0]);
+        wx = ` ${away}${away ? sky.toLowerCase() : sky}, high ${hi}°, low ${lo}°.${lo <= 10 ? " Dress warm." : ""}`;
       } catch (e) {}
-      msgs.push({ id: "am|" + x.date, pref: "morning", names: hereAt(x.date, mt), title: isLast ? "Merry Christmas" : "Today: " + x.t, body: items + "." + wx, tag: "am", url: SITE + "#today", ttl: 3 * 3600, urgency: "normal" });
+      msgs.push({ id: "am|" + x.date, pref: "morning", names: hereAt(x.date, mt), title: isLast ? "Merry Christmas" : "Today: " + x.t, body: plan + wx, tag: "am", url: SITE + "#today", ttl: 3 * 3600, urgency: "normal" });
     }
 
     // 2. time to leave (regular plans and the airport run)
@@ -94,7 +96,7 @@ export async function run(env, now) {
         const lt = evT;
         if (now >= lt - 12 * 6e4 && now < lt + 3 * 6e4) {
           const left = Math.max(0, Math.round((lt - now) / 6e4));
-          msgs.push({ id: "lv|" + x.date + "|" + e.label, pref: "leave", names: hereAt(x.date, e.at), title: e.label, body: left >= 2 ? `In ${left} min, at ${clock(e.at)}.` : `It's time, ${clock(e.at)}.`, tag: "lv", url: SITE + "#today", ttl: 900, urgency: "high" });
+          msgs.push({ id: "lv|" + x.date + "|" + e.label, pref: "leave", names: hereAt(x.date, e.at), title: e.label, body: left >= 2 ? `Out the door in ${left} min, at ${clock(e.at)}.` : `Time to head out. Safe travels!`, tag: "lv", url: SITE + "#today", ttl: 900, urgency: "high" });
         }
         continue;
       }
@@ -114,7 +116,7 @@ export async function run(env, now) {
         const lt = Math.floor((evT - (mins + buf) * 6e4) / 3e5) * 3e5;
         if (now < lt - 12 * 6e4 || now >= lt + 4 * 6e4) continue;
         const left = Math.round((lt - now) / 6e4);
-        msgs.push({ id, pref: "leave", names, title: e.label, body: `${left >= 2 ? `Leave in ${left} min, by ${clock(hhmm(lt))}` : `Time to leave`}. About ${mins} min ${inTraffic ? "in traffic " : "drive "}from ${fromName(T, o)}; starts at ${clock(e.at)}.`, tag: "lv", url: SITE + "#today", ttl: 900, urgency: "high" });
+        msgs.push({ id, pref: "leave", names, title: e.label, body: `${left >= 2 ? `Leave by ${clock(hhmm(lt))}` : `Time to leave`} for the ${clock(e.at)} start. About ${dur(mins)}${inTraffic ? " in traffic" : ""} from ${fromName(T, o)}.`, tag: "lv", url: SITE + "#today", ttl: 900, urgency: "high" });
       }
     }
 
@@ -133,9 +135,9 @@ export async function run(env, now) {
       const lt = at(x.date, pk.land), id = "pk|" + k;
       if (st.sent[id] || now < lt - 12 * 6e4 || now >= lt + 4 * 6e4) continue;
       const names = pickupNames(T, x, pk.f, pk.e).filter(n => hereAt(x.date, pk.land).includes(n));
-      const who = await nm(listN(pk.who.flatMap(w => w.split(" and "))));
+      const ppl = pk.who.flatMap(w => w.split(" and ")), who = await nm(listN(ppl));
       const left = Math.round((lt - now) / 6e4);
-      msgs.push({ id, pref: "leave", names, title: "Pick up " + who, body: `${pk.fns.length ? "Southwest " + pk.fns.map(f => f.replace(/^WN/, "")).join(", ") + " is" : "Their flight is"} due at DEN at ${clock(pk.land)}. ${left >= 2 ? `Leave in ${left} min` : "Time to leave"}, about ${pk.e.drive} min drive.`, tag: "pk", url: SITE + "#today", ttl: 1800, urgency: "high" });
+      msgs.push({ id, pref: "leave", names, title: "Airport pickup", body: `${who} land${ppl.length > 1 ? "" : "s"} at ${clock(pk.land)}. ${left >= 2 ? `Head to DEN in ${left} min` : "Head to DEN now"}. It's about ${dur(pk.e.drive)} away.`, tag: "pk", url: SITE + "#today", ttl: 1800, urgency: "high" });
     }
 
     // 4. flight updates for the people doing pickups
@@ -145,13 +147,16 @@ export async function run(env, now) {
       const prev = st.fl[key] || {}, s = v.status.toLowerCase(), sched = v.sched || f.inAt, est = v.est || "";
       const e = x.ev.find(e => e.who === f.who) || { from: "home" };
       const names = pickupNames(T, x, f, e);
-      const num = "Southwest " + f.inFlight.replace(/^WN/, "");
+      const num = "Southwest " + f.inFlight.replace(/^WN/, ""), who = await nm(f.who), pl = / and /.test(f.who);
+      const note = v.note ? " " + v.note.replace(/\.$/, "") + "." : "";
       let m = null;
-      if (/cancel|divert/.test(s) && prev.s !== s) m = { title: `${await nm(f.who)}: flight ${s.includes("cancel") ? "cancelled" : "diverted"}`, body: `${num} is ${v.status.toLowerCase()}.${v.note ? " " + v.note + "." : ""}` };
-      else if (/landed|arrived/.test(s) && !/landed|arrived/.test(prev.s || "")) m = { title: `${await nm(f.who)} landed`, body: `${num} landed at DEN${est ? " at " + clock(est) : ""}.` };
-      else if (est && Math.abs(mins(est) - mins(sched)) >= 15 && (!prev.e || Math.abs(mins(est) - mins(prev.e)) >= 15) && !/landed|arrived/.test(s))
-        m = { title: `${await nm(f.who)}: ${mins(est) > mins(sched) ? "flight delayed" : "flight early"}`, body: `${num} now lands at ${clock(est)}, was ${clock(sched)}.${v.note ? " " + v.note + "." : ""}` };
-      if (m) { msgs.push({ id: "fl|" + key + "|" + s + "|" + est, pref: "flights", names, ...m, tag: "fl-" + f.inFlight, url: SITE + "#today", ttl: 3600, urgency: "high" }); st.fl[key] = { s, e: est }; dirty = true; }
+      if (/cancel|divert/.test(s) && prev.s !== s) m = { title: `${num} ${s.includes("cancel") ? "cancelled" : "diverted"}`, body: `${who}'s flight was ${s.includes("cancel") ? "cancelled" : "diverted"}.${note} Check in with ${pl ? "them" : who} for the new plan.` };
+      else if (/landed|arrived/.test(s) && !/landed|arrived/.test(prev.s || "")) m = { title: `${who} landed`, body: `${num} landed at DEN${est ? " at " + clock(est) : ""}.` };
+      else if (est && Math.abs(mins(est) - mins(sched)) >= 15 && (!prev.e || Math.abs(mins(est) - mins(prev.e)) >= 15) && !/landed|arrived/.test(s)) {
+        const late = mins(est) - mins(sched);
+        m = { title: `${num} ${late > 0 ? "delayed" : "running early"}`, body: `${who} now land${pl ? "" : "s"} at ${clock(est)}, ${Math.abs(late)} min ${late > 0 ? "late" : "early"}.${note}` };
+      }
+      if (m) { msgs.push({ id: "fl|" + key + "|" + s + "|" + est, pref: "leave", names, ...m, tag: "fl-" + f.inFlight, url: SITE + "#today", ttl: 3600, urgency: "high" }); st.fl[key] = { s, e: est }; dirty = true; }
       else if (!prev.s) { st.fl[key] = { s, e: est }; dirty = true; }
     }
   }
@@ -221,6 +226,24 @@ const hhmm = t => local(t).hm;
 const mins = hm => { const [h, m] = hm.split(":").map(Number); return h * 60 + m; };
 const clock = hm => { const [h, m] = hm.split(":").map(Number); return `${(h % 12) || 12}${m ? ":" + String(m).padStart(2, "0") : ""} ${h < 12 ? "AM" : "PM"}`; };
 const dayName = d => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).replace(",", "");
+const COMMON = /^(Lunch|Dinner|Early|Visit|Worship|Tea|Rest|Take|Settle|Leave|Breakfast|Drinks|Coffee|Everyone)\b/;
+const dur = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} hr${m % 60 ? " " + (m % 60) + " min" : ""}`;
+const lc = l => COMMON.test(l) ? l[0].toLowerCase() + l.slice(1) : l;
+function dayPlan(evs) {          // "Lunch at Casa Bonita at 11 AM, then Winter Park Gondola at 4 PM."
+  const parts = [];
+  for (let i = 0; i < evs.length && parts.length < 3; i++) {
+    const e = evs[i];
+    if (e.who && e.at) {         // arrivals at the same time read as one
+      const who = [e.who]; while (evs[i + 1] && evs[i + 1].who && evs[i + 1].at === e.at) who.push(evs[++i].who);
+      const ppl = who.flatMap(w => w.split(" and "));
+      parts.push(`${listN(ppl)} land${ppl.length > 1 ? "" : "s"} at ${clock(e.at)}`); continue;
+    }
+    parts.push(e.label + (e.at ? " at " + clock(e.at) : ""));
+  }
+  const p = parts.map((t, i) => i ? lc(t) : t);
+  return (p.length > 1 ? p.slice(0, -1).join(", ") + ", then " + p[p.length - 1] : p[0] || "A free day") + ".";
+}
+const skyWord = c => c === 0 ? "Sunny" : c <= 2 ? "Partly cloudy" : c === 3 ? "Cloudy" : c <= 48 ? "Foggy" : c <= 57 ? "Drizzle" : c <= 67 ? "Rain" : c <= 77 ? (c === 71 ? "Light snow" : c === 75 ? "Heavy snow" : "Snow") : c <= 82 ? "Showers" : c <= 86 ? "Snow showers" : "Storms";
 const listN = a => a.length < 2 ? a.join("") : a.length === 2 ? a.join(" and ") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
 
 /* ---------- subscriptions ---------- */
