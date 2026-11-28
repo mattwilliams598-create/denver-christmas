@@ -111,6 +111,13 @@ h1,h2,h3,p{margin:0}
 .seg button[aria-checked=true]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.04)}
 .stay h3{font-size:1.05rem;font-weight:700}
 .av{display:inline-grid;place-items:center;flex:none;border-radius:50%;background:linear-gradient(#aab0ba,#868b95);color:#fff;font-weight:600;box-shadow:0 0 0 2px var(--card);line-height:1}
+img.av{object-fit:cover;padding:0}
+.pfrow{display:flex;align-items:center;gap:16px;margin:16px 0 6px}.pfbtns{display:flex;flex-wrap:wrap;gap:8px}
+.chip.gray{background:rgba(118,118,128,.14);color:var(--ink)}
+label.chip{display:inline-flex;align-items:center}
+.fld{display:block;width:100%;margin-top:6px;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:rgba(118,118,128,.12);font:inherit;font-size:1rem;color:var(--ink)}
+.fld:focus{outline:2px solid var(--tint);outline-offset:0}
+.lnk{border:0;background:none;font:inherit;font-size:.9rem;color:var(--tint);cursor:pointer;min-height:44px}
 .stack{display:inline-flex;flex:none}.stack .av+.av{margin-left:-7px}
 small.rsvp{color:var(--soft)}small.rsvp b{color:var(--ink);font-weight:600}
 p.rsvp{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.88rem;color:var(--soft)}p.rsvp b{color:var(--ink);font-weight:600}.mm{color:var(--go);font-weight:600}
@@ -684,7 +691,7 @@ button.btn{cursor:pointer}
      "label": "Tea at the Dushanbe Teahouse",
      "place": "dushanbe",
      "booking": "dushanbe",
-     "note": "Reserve for tea or dinner"
+     "note": "Hand-built in Tajikistan"
     },
     {
      "when": "Evening",
@@ -807,13 +814,13 @@ button.btn{cursor:pointer}
      "when": "On the way",
      "label": "Colorado Cherry Co.",
      "place": "cherry",
-     "note": "Quaint cherry pie shop"
+     "note": "Homemade cherry pie stop"
     },
     {
      "when": "Then",
      "label": "Downtown Estes Park",
      "place": "estes",
-     "note": "Quaint mountain town"
+     "note": "Elk, shops and saltwater taffy"
     },
     {
      "when": "Maybe",
@@ -1432,13 +1439,30 @@ const goingOf=(x,e)=>{const o=outOf(x,e);return here(x,e).filter(n=>!o.includes(
 const listN=a=>a.length<2?a.join(""):a.length===2?a.join(" and "):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
 const shortList=a=>a.length>3?listN([...a.slice(0,2),`${a.length-2} more`]):listN(a);
 const you=a=>{const i=a.indexOf(me);return i<0?a:["you",...a.filter(n=>n!==me)]};
-const av=(n,s)=>`<span class="av" style="width:${s}px;height:${s}px;font-size:${Math.round(s*.42)}px" aria-hidden="true">${esc(n[0])}</span>`;
+/* PROFILES: each person can set the name the family sees and a photo. Both live in the same Google Sheet. */
+let PROF=store.get("dc-prof",{}),pfPhoto;
+const dn=n=>(PROF[n]&&PROF[n].name)||n;
+const av=(n,s)=>{const ph=PROF[n]&&PROF[n].photo;return ph&&/^data:image\/jpeg;base64,/.test(ph)?`<img class="av" src="${ph}" alt="" style="width:${s}px;height:${s}px">`:`<span class="av" style="width:${s}px;height:${s}px;font-size:${Math.round(s*.42)}px" aria-hidden="true">${esc(dn(n)[0])}</span>`};
+const squarePhoto=file=>new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const z=Math.min(img.naturalWidth,img.naturalHeight),c=document.createElement("canvas");c.width=c.height=160;
+ c.getContext("2d").drawImage(img,(img.naturalWidth-z)/2,(img.naturalHeight-z)/2,z,z,0,0,160,160);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",.8))};img.onerror=rej;img.src=u});
+const openProfile=()=>{if(!me){openWho();return}sheetIx=null;pfPhoto=undefined;const has=!!(PROF[me]&&PROF[me].photo);
+ showSheet(`<div class="pad" style="padding-top:28px"><h2 class="fest dtitle" id="sheetT" style="font-size:1.7rem">Your profile</h2>
+ <div class="pfrow"><span class="pfav" id="pfAv">${av(me,84)}</span><span class="pfbtns"><label class="chip">Choose photo<input type="file" accept="image/*" id="pfFile" hidden></label>${has?`<button type="button" class="chip gray" data-pfrm>Remove</button>`:""}</span></div>
+ <label class="q" for="pfName">Name</label><input id="pfName" class="fld" maxlength="20" autocomplete="nickname" value="${esc(dn(me))}" placeholder="${esc(me)}">
+ <p class="note" style="font-size:.84rem;margin-top:6px">This is how the family sees you in Who's going.</p>
+ <div class="btns" style="margin-top:18px"><button type="button" class="btn" data-pfsave>Save</button><button type="button" class="btn sec" id="sheetX">Cancel</button></div>
+ <p style="text-align:center;margin-top:14px"><button type="button" class="lnk" data-who>Not ${esc(me)}? Switch person</button></p></div>`);
+ $("pfFile").onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{pfPhoto=await squarePhoto(f);$("pfAv").innerHTML=`<img class="av" src="${pfPhoto}" alt="" style="width:84px;height:84px">`}catch(err){}}};
+const sendProfile=async next=>{if(!rsvpOn()||!me)return;try{const r=await fetch(RSVP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({person:me,profile:next,people:people.map(p=>p.name)})});applyRS(await r.json())}catch(err){}};
+const saveProfile=async()=>{const nm=($("pfName").value||"").trim().slice(0,20),cur=PROF[me]||{};
+ const next={name:nm&&nm!==me?nm:"",photo:pfPhoto===undefined?(cur.photo||""):pfPhoto};
+ PROF={...PROF,[me]:next};store.set("dc-prof",PROF);closeSheet();rerender();sendProfile(next)};
 const stack=(ns,s=22)=>`<span class="stack" aria-hidden="true">${ns.slice(0,3).map(n=>av(n,s)).join("")}</span>`;
 const ixOf=(x,e)=>`${days.indexOf(x)}:${x.ev.indexOf(e)}`;
 const byIx=v=>{const [d,i]=String(v).split(":").map(Number);return {x:days[d],e:days[d].ev[i]}};
 const rsvpRest=(x,e)=>{const o=outOf(x,e),g=goingOf(x,e),others=o.filter(n=>n!==me);
  if(!o.length)return "Everyone's going";if(!g.length)return "No one's going";
- return others.length<=g.length?(others.length?`${g.length} going · ${shortList(others)} out`:`${g.length} going`):`${g.length} going: ${shortList(g.includes(me)?[...g.filter(n=>n!==me),"you"]:g)}`};
+ return others.length<=g.length?(others.length?`${g.length} going · ${shortList(others.map(dn))} out`:`${g.length} going`):`${g.length} going: ${shortList(g.includes(me)?[...g.filter(n=>n!==me).map(dn),"you"]:g.map(dn))}`};
 const myStatus=(x,e)=>{if(me&&!here(x,e).includes(me))return "";const n=membersOf(x,e).length,out=!!me&&outOf(x,e).includes(me);
  return out?(n>2?`You're sitting out all ${n}`:n===2?"You're sitting out both":"You're sitting out"):(n>2?`You're going to all ${n}`:n===2?"You're going to both":"You're going")};
 const grpFoot=(x,e)=>{if(!rsvpOn()||!e.grp||!canRsvp(x,e))return "";const m=membersOf(x,e);if(m[m.length-1]!==e)return "";const a=anchorOf(x,e);
@@ -1464,7 +1488,7 @@ const openMenu=btn=>{closeMenu();const ix=btn.dataset.pill,{x,e}=byIx(ix);if(!me
  btn.setAttribute("aria-expanded","true");menuFor=btn;m.querySelector("button").focus({preventScroll:true})};
 addEventListener("scroll",closeMenu,{passive:true});
 const allPlans=()=>days.flatMap(x=>x.ev.filter(e=>canRsvp(x,e)&&anchorOf(x,e)===e).map(e=>({key:evKey(x,e),day:dayLabel(x),label:e.grp?grpName(e.grp):e.label,away:people.map(p=>p.name).filter(n=>!here(x,e).includes(n))})));
-const applyRS=j=>{if(!j||!j.out)return;RS=j.out;store.set("dc-rs",RS);
+const applyRS=j=>{if(!j||!j.out)return;RS=j.out;store.set("dc-rs",RS);if(j.profiles){const mine=me&&PROF[me];PROF={...j.profiles};if(mine&&!PROF[me]){PROF[me]=mine;sendProfile(mine)}store.set("dc-prof",PROF)}
  for(const k in MINE)if((MINE[k]==="out")===((RS[k]||[]).includes(me)))delete MINE[k];store.set("dc-mine",MINE);rerender();if(sheetOpen&&sheetIx)openRsvp(sheetIx)};
 const sendAns=async k=>{if(!rsvpOn()||!me||!MINE[k])return;
  try{const r=await fetch(RSVP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({person:me,key:k,status:MINE[k],plans:allPlans(),people:people.map(p=>p.name)})});applyRS(await r.json())}catch(err){}};
@@ -1483,7 +1507,7 @@ const whoGrid=()=>stays.map(s=>{const ps=people.filter(p=>p.stay===s.place);retu
 const openWho=()=>{sheetIx=null;showSheet(`<div class="pad" style="padding-top:28px"><h2 class="fest dtitle" id="sheetT" style="font-size:1.7rem">Who are you?</h2><p class="note">Your leave-by times start from where you're staying${rsvpOn()?", and you can sit out plans":""}.</p>${whoGrid()}<div class="btns" style="margin-top:16px"><button type="button" class="btn sec" id="sheetX">Cancel</button></div></div>`)};
 const openRsvp=ix=>{const {x,e}=byIx(ix);if(!me){afterMe=()=>openRsvp(ix);openWho();return}sheetIx=ix;
  const o=outOf(x,e),g=goingOf(x,e),imOut=o.includes(me),p=places[e.place],lv=leaveLine(x,e),away=people.map(q=>q.name).filter(n=>!here(x,e).includes(n));
- const ppl=(ns,dim)=>`<div class="ppl${dim?" dim":""}">${ns.map(n=>`<div class="p">${av(n,44)}<span>${esc(n===me?"You":n)}</span></div>`).join("")}</div>`;
+ const ppl=(ns,dim)=>`<div class="ppl${dim?" dim":""}">${ns.map(n=>`<div class="p">${av(n,44)}<span>${esc(n===me?"You":dn(n))}</span></div>`).join("")}</div>`;
  const grp=!!e.grp,mem=membersOf(x,e);
  showSheet(`<div class="pad" style="padding-top:28px"><p class="dk">${esc(dayLabel(x))}${!grp&&e.at?" · "+clock(e.at):!grp&&e.when?" · "+esc(e.when):""}</p><h2 class="fest dtitle" id="sheetT" style="font-size:1.8rem">${esc(grp?grpName(e.grp):e.label)}</h2>${grp?`<ul class="gpl">${mem.map(i=>`<li><span>${i.at?clock(i.at):esc(i.when||"")}</span>${esc(i.label)}</li>`).join("")}</ul><p class="note" style="font-size:.84rem;margin-top:6px">One answer covers ${mem.length===2?"both":"all "+mem.length}.</p>`:p?`<p class="note">${esc(p.name)}${lv?" · "+esc(lv):""}</p>`:""}
  ${here(x,e).includes(me)?`<p class="q">Are you going?</p><div class="seg" role="radiogroup" aria-label="Are you going?"><button type="button" role="radio" aria-checked="${!imOut}" data-ans="in" data-ix="${ix}">Going</button><button type="button" role="radio" aria-checked="${imOut}" data-ans="out" data-ix="${ix}">Sitting out</button></div>`:`<p class="note" style="margin-top:14px">You land after this one.</p>`}
@@ -1502,6 +1526,9 @@ document.addEventListener("click",ev=>{const t=ev.target;
  const a=t.closest("[data-ans]");if(a){answer(a.dataset.ix,a.dataset.ans);return}
  if(t.closest("[data-tipx]")){store.set("dc-tipx",true);rerender();return}
  if(t.closest("[data-who]")){openWho();return}
+ if(t.closest("[data-prof]")){openProfile();return}
+ if(t.closest("[data-pfsave]")){saveProfile();return}
+ if(t.closest("[data-pfrm]")){pfPhoto="";$("pfAv").innerHTML=`<span class="av" style="width:84px;height:84px;font-size:35px">${esc(dn(me)[0])}</span>`;t.closest("[data-pfrm]").remove();return}
  const r=t.closest("li[data-rsvp]");if(r&&!t.closest("a,button"))openRsvp(r.dataset.rsvp)});
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&menuFor){const b=menuFor;closeMenu();b.focus();return}const r=ev.target.closest&&ev.target.closest("li[data-rsvp]");if(r&&ev.target===r&&(ev.key==="Enter"||ev.key===" ")){ev.preventDefault();openRsvp(r.dataset.rsvp)}});
 
@@ -1704,7 +1731,7 @@ const renderPack=()=>{
 
 /* INFO */
 const renderInfo=()=>{
- let o=`<div class="sh"><h2>Profile</h2></div><div class="card"><ul class="list"><li class="row"><span class="tx"><b>${me?esc(me):"Who are you?"}</b><small class="one">${me?`Staying at ${esc(fromName(myStay))}`:"Pick your name to get started"}</small></span><span class="acts"><button type="button" class="chip" data-who>${me?"Change":"Choose"}</button></span></li></ul></div><div class="sh"><h2>Where we're staying</h2></div><div class="card"><ul class="list">${stays.map(s=>{const p=places[s.place];return `<li class="row"><span class="tx"><b>${esc(s.label||p.name)}</b><small>${esc(s.who)}</small><small>${esc(p.addr)}</small></span><span class="acts mini">${dirBtn(s.place)}</span></li>`}).join("")}</ul></div>`;
+ let o=`<div class="sh"><h2>Profile</h2></div><div class="card"><ul class="list"><li class="row">${me?av(me,44):""}<span class="tx"><b>${me?esc(dn(me)):"Who are you?"}</b><small class="one">${me?`Staying at ${esc(fromName(myStay))}`:"Pick your name to get started"}</small></span><span class="acts"><button type="button" class="chip" ${me?"data-prof":"data-who"}>${me?"Edit":"Choose"}</button></span></li></ul></div><div class="sh"><h2>Where we're staying</h2></div><div class="card"><ul class="list">${stays.map(s=>{const p=places[s.place];return `<li class="row"><span class="tx"><b>${esc(s.label||p.name)}</b><small>${esc(s.who)}</small><small>${esc(p.addr)}</small></span><span class="acts mini">${dirBtn(s.place)}</span></li>`}).join("")}</ul></div>`;
  o+=`<div class="sh"><h2>Flights</h2><span>Tap a flight to track it</span></div><div class="card"><ul class="list">${flights.map(f=>`<li class="row"><span class="tx"><b>${esc(f.who)}</b>${f.arrive?`<small>Lands ${esc(f.arrive)}${f.inFlight?" · "+flLink(f.inFlight):""}${f.pickup?" · "+esc(f.pickup==="Rental car"?"Rental car":"Pickup: "+f.pickup):""}</small>`:""}<small>Flies home ${esc(f.leave)}${f.outFlight?" · "+flLink(f.outFlight):""}</small></span></li>`).join("")}</ul><p class="foot">Christmas morning, everyone leaves for the airport at 7:15 AM.</p></div>`;
  o+=`<div class="sh"><h2>Packing</h2></div><ul class="card list">${linkRow("#pack","Packing list",packN===packT?`All ${packT} packed`:`${packN} of ${packT} packed`)}</ul>`;
  o+=`<div class="sh"><h2>Good to know</h2></div><div class="card">${tips.map(a=>`<div class="tip"><h3>${esc(a.h)}</h3><p>${esc(a.p)}</p></div>`).join("")}</div>`;
@@ -1900,7 +1927,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.28-15";
+const APP_VERSION="2026.11.28-16";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
