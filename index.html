@@ -1528,10 +1528,12 @@ const openRsvp=ix=>{const {x,e}=byIx(ix);if(!me){afterMe=()=>openRsvp(ix);openWh
  showSheet(`<div class="pad" style="padding-top:28px"><p class="dk">${esc(dayLabel(x))}${!grp&&e.at?" · "+clock(e.at):!grp&&e.when?" · "+esc(e.when):""}</p><h2 class="fest dtitle" id="sheetT" style="font-size:1.8rem">${esc(grp?grpName(e.grp):e.label)}</h2>${grp?`<ul class="gpl">${mem.map(i=>`<li><span>${i.at?clock(i.at):esc(i.when||"")}</span>${esc(i.label)}</li>`).join("")}</ul><p class="note" style="font-size:.84rem;margin-top:6px">One answer covers ${mem.length===2?"both":"all "+mem.length}.</p>`:p?`<p class="note">${esc(p.name)}${lv?" · "+esc(lv):""}</p>`:""}
  ${here(x,e).includes(me)?`<p class="q">Are you going?</p><div class="seg" role="radiogroup" aria-label="Are you going?"><button type="button" role="radio" aria-checked="${!imOut}" data-ans="in" data-ix="${ix}">Going</button><button type="button" role="radio" aria-checked="${imOut}" data-ans="out" data-ix="${ix}">Sitting out</button></div>`:`<p class="note" style="margin-top:14px">You land after this one.</p>`}
  <div class="hd"><h3>Going</h3><span>${g.length}</span></div>${g.length?ppl(g):`<p class="note" style="margin-top:6px">No one yet</p>`}
+ ${!(PROF[me]&&PROF[me].photo)?`<p class="note" style="margin-top:10px;font-size:.86rem">Help everyone spot you here. <button type="button" class="lnk" data-prof style="min-height:0;padding:0;font-size:inherit">Add your photo</button></p>`:""}
  ${o.length?`<div class="hd"><h3>Sitting out</h3><span>${o.length}</span></div>${ppl(o,true)}`:""}
  ${away.filter(n=>n!==me).length?`<p class="note" style="margin-top:16px;font-size:.84rem">${esc(listN(away.filter(n=>n!==me)))} ${away.filter(n=>n!==me).length===1?"hasn't":"haven't"} arrived yet.</p>`:""}
  <div class="btns" style="margin-top:20px">${p&&!grp?`<a class="btn" href="${mapsUrl(e.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}<button type="button" class="btn sec" id="sheetX">Done</button></div></div>`)};
 const TIPI='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 13.6c2.6.2 4.5 2.2 4.5 5"/></svg>';
+const photoTip=()=>me&&!(PROF[me]&&PROF[me].photo)&&!store.get("dc-pftipx",false)?`<div class="card tipk">${TIPI}<div><b>Add your photo</b><p>Your face shows up next to your name in Who's going, so the family can see who's in.</p><button type="button" class="chip" data-prof style="margin-top:10px">Add Photo</button></div><button type="button" class="x" data-pftipx aria-label="Close tip"><span>×</span></button></div>`:"";
 const tipCard=()=>rsvpOn()&&!store.get("dc-tipx",false)?`<div class="card tipk">${TIPI}<div><b>Everyone's counted in</b><p>Need a rest and want to sit out of an activity? Tap Going on any event and choose Sitting out to keep others in the loop.</p></div><button type="button" class="x" data-tipx aria-label="Close tip"><span>×</span></button></div>`:"";
 /* NOTIFICATIONS: Web Push through a small Cloudflare Worker that checks the plan every 5 minutes */
 const PUSH_URL="https://denver-christmas.matt-williams598.workers.dev";   // the Worker's address, e.g. https://denver-christmas.NAME.workers.dev
@@ -1573,12 +1575,13 @@ document.addEventListener("click",ev=>{const t=ev.target;
  const m=t.closest("[data-me]");if(m){const first=me!==m.dataset.me;me=m.dataset.me;store.set("dc-me",me);const pp=people.find(p=>p.name===me);if(pp)setStay(pp.stay);
   // first time someone picks their name, offer to add a photo and a name (skippable); then carry on with what they were doing
   const f=afterMe;afterMe=null;rerender();refreshRsvp(true);checkPush();
-  if(first&&!(PROF[me]&&(PROF[me].name||PROF[me].photo))){afterProfile=f;openProfile(true)}else if(f)f();else closeSheet();return}
+  if(f)f();else closeSheet();return}
  const pl=t.closest("[data-pill]");if(pl){if(menuFor===pl)closeMenu();else openMenu(pl);return}
  const inMenu=t.closest("#pmenu");closeMenu();
  const op=t.closest("[data-open]");if(op){openRsvp(op.dataset.open);return}
  const a=t.closest("[data-ans]");if(a){answer(a.dataset.ix,a.dataset.ans);return}
  if(t.closest("[data-tipx]")){store.set("dc-tipx",true);rerender();return}
+ if(t.closest("[data-pftipx]")){store.set("dc-pftipx",true);rerender();return}
  if(t.closest("[data-pushon]")){turnOnPush();return}
  if(t.closest("[data-pushx]")){PUSH.seen=true;savePush();rerender();return}
  if(t.closest("[data-pushok]")){pushJustOn=false;rerender();return}
@@ -1734,14 +1737,14 @@ const renderToday=now=>{
  if(phase==="during"){
   const x=days[todayIdx],nd=days[todayIdx+1],u=upNext(now);
   if(u)o+=upCard(u,now);
-  if(me)o+=pushCard()||tipCard();
+  if(me)o+=pushCard()||tipCard()||photoTip();
   o+=`${u?`<div class="sh"><h2>Today</h2><span>${esc(dayLabel(x))}</span></div>`:""}<article class="card"${u?"":` style="margin-top:16px"`}>${dayHead(x,"")}${dayBody(x,true,now)}</article>`;
   if(nd){const first=nd.ev.find(e=>e.place||e.rsvp)||nd.ev[0];o+=`<div class="sh"><h2>Tomorrow</h2><span>${esc(dayLabel(nd))}</span></div><ul class="card list"><li><a class="row" href="#day-${nd.date.slice(-2)}" style="color:inherit;text-decoration:none;gap:12px"><span class="thumb">${art(nd.art,"",nd.t)}</span><span class="tx"><b>${esc(nd.t)}</b><small class="one">${esc(first?(first.at?clock(first.at):first.when)+" · "+first.label:"")}</small></span>${I.chev}</a></li></ul>`}
  }else if(phase==="before"){
   const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
   if(!standalone&&!store.get("dc-install-x",false))o+=`<div class="card tipk inst">${I.share}<div><b>Add it to your Home Screen</b><p>It opens like an app, works offline and can remind you when it's time to leave.</p><ol class="steps"><li>In Safari, tap <b>•••</b>, then ${I.share} <b>Share</b></li><li>Scroll down, tap <b>Add to Home Screen</b>, then <b>Add</b></li><li>Open <b>Denver Xmas</b> from your Home Screen</li></ol></div><button type="button" class="x" id="instx" aria-label="Not now"><span>×</span></button></div>`;
   const x=days[0];
-  if(me)o+=pushCard()||tipCard();
+  if(me)o+=pushCard()||tipCard()||photoTip();
   o+=`<div class="sh"><h2>First up</h2></div><article class="card">${dayHead(x,dayLabel(x))}${dayBody(x,false,now)}</article>`;
  }else{
   o+=`<article class="card" style="margin-top:16px">${art("home","art","Flying home")}<div class="pad"><h2 class="fest dtitle">Merry Christmas!</h2><p class="note">Thanks for coming. Safe travels home, and on to Greenville.</p></div></article>`;
@@ -1992,7 +1995,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.28-32";
+const APP_VERSION="2026.11.28-33";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
