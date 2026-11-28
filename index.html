@@ -1532,7 +1532,7 @@ const openRsvp=ix=>{const {x,e}=byIx(ix);if(!me){afterMe=()=>openRsvp(ix);openWh
 const TIPI='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 13.6c2.6.2 4.5 2.2 4.5 5"/></svg>';
 const tipCard=()=>rsvpOn()&&!store.get("dc-tipx",false)?`<div class="card tipk">${TIPI}<div><b>Everyone's counted in</b><p>Need a rest and want to sit out of an activity? Tap Going on any event and choose Sitting out to keep others in the loop.</p></div><button type="button" class="x" data-tipx aria-label="Close tip"><span>×</span></button></div>`:"";
 /* NOTIFICATIONS: Web Push through a small Cloudflare Worker that checks the plan every 5 minutes */
-const PUSH_URL="";   // the Worker's address, e.g. https://denver-christmas.NAME.workers.dev
+const PUSH_URL="https://denver-christmas.matt-williams598.workers.dev";   // the Worker's address, e.g. https://denver-christmas.NAME.workers.dev
 // [key, title, subtitle, shown]; plan changes are built but switched off for now
 const PUSH_TYPES=[["leave","Time to leave","10 minutes before you need to go",1],["flights","Flight updates","Delays and landings for your pickups",1],["morning","Morning heads-up","Today's plan and weather at 7:30",1],["plans","Plan changes","When a plan or time moves",0]];
 let PUSH=store.get("dc-push",{on:false,prefs:{},seen:false}),PUSHMSG="",pushJustOn=false,pushBusy=false;
@@ -1988,7 +1988,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.28-26";
+const APP_VERSION="2026.11.28-27";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
