@@ -1,0 +1,134 @@
+// Christmas RSVPs: the back end for the trip app's "Who's going".
+// Paste this whole file into Extensions > Apps Script of the "Christmas RSVPs" sheet, then deploy it as a web app
+// (Execute as: Me, Who has access: Anyone). The app reads who's sitting out and writes each person's answer here.
+const SHEET = "RSVPs", LOG = "Log", PROF = "Profiles";
+
+function setup_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(SHEET);
+  if (!sh) { sh = ss.getSheets()[0]; sh.setName(SHEET); }
+  let lg = ss.getSheetByName(LOG);
+  if (!lg) { lg = ss.insertSheet(LOG); lg.appendRow(["Time", "Person", "Plan", "Answer"]); lg.setFrozenRows(1); lg.getRange(1, 1, 1, 4).setFontWeight("bold"); }
+  let pr = ss.getSheetByName(PROF);
+  if (!pr) { pr = ss.insertSheet(PROF); pr.appendRow(["Person", "Name", "Photo", "Updated", "Stay"]); pr.setFrozenRows(1); pr.getRange(1, 1, 1, 5).setFontWeight("bold"); }
+  if (pr.getLastColumn() < 5) pr.getRange(1, 5).setValue("Stay").setFontWeight("bold");
+  return { sh, lg, pr };
+}
+
+// Display names and photos (small JPEGs, stored as text) that people set in the app.
+// People who added themselves in the app also have a Stay (home, airbnb, hotel or other).
+const STAYS = ["home", "airbnb", "hotel", "other"];
+function readProf_(pr) {
+  const v = pr.getDataRange().getValues(), o = {};
+  for (let r = 1; r < v.length; r++) if (v[r][0]) {
+    o[v[r][0]] = { name: String(v[r][1] || ""), photo: String(v[r][2] || "") };
+    if (v[r][4]) o[v[r][0]].stay = String(v[r][4]);
+  }
+  return o;
+}
+function saveProf_(pr, person, p, stay) {
+  const v = pr.getDataRange().getValues();
+  let r = -1;
+  for (let i = 1; i < v.length; i++) if (v[i][0] === person) { r = i; break; }
+  const old = r >= 0 ? v[r] : [];
+  const name = p ? String(p.name || "").slice(0, 20) : String(old[1] || "");
+  let photo = p ? String(p.photo || "") : String(old[2] || "");
+  if (photo && (photo.indexOf("data:image/jpeg;base64,") !== 0 || photo.length > 45000)) photo = "";
+  const row = [person, name, photo, new Date(), stay || String(old[4] || "")];
+  if (r < 0) pr.appendRow(row); else pr.getRange(r + 1, 1, 1, 5).setValues([row]);
+}
+function validPerson_(n) { return typeof n === "string" && /^[A-Za-z][A-Za-z .'-]{0,19}$/.test(n.trim()) && n === n.trim(); }
+
+// One row per plan, one column per person. Everyone starts as ✓ (going), or "Not here yet" before they land.
+function ensure_(sh, people, plans) {
+  if (sh.getLastRow() === 0) {
+    if (!people.length) return [];
+    sh.appendRow(["Key", "Day", "Plan"].concat(people, ["Going"]));
+    sh.setFrozenRows(1); sh.setFrozenColumns(3); sh.hideColumns(1);
+    sh.getRange(1, 1, 1, people.length + 4).setFontWeight("bold");
+    const rng = sh.getRange(2, 4, 500, people.length);
+    rng.setHorizontalAlignment("center");
+    sh.setConditionalFormatRules([
+      SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo("Out").setBackground("#fce8e6").setFontColor("#c5221f").setRanges([rng]).build(),
+      SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo("✓").setFontColor("#188038").setRanges([rng]).build(),
+      SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo("Not here yet").setFontColor("#9aa0a6").setRanges([rng]).build()
+    ]);
+  }
+  let head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+  const missing = (people || []).filter(n => head.slice(3, -1).indexOf(n) < 0 && validPerson_(n)).slice(0, 30 - (head.length - 4));
+  if (missing.length) {                     // someone added themselves: a column before "Going", counted in everywhere
+    missing.forEach(n => {
+      const col = head.length;              // the Going column (1-based)
+      sh.insertColumnBefore(col);
+      sh.getRange(1, col).setValue(n).setFontWeight("bold");
+      if (sh.getLastRow() > 1) sh.getRange(2, col, sh.getLastRow() - 1, 1).setValues(Array(sh.getLastRow() - 1).fill(["✓"])).setHorizontalAlignment("center");
+      head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+    });
+    const n = head.length - 4, last = sh.getLastRow();
+    if (last > 1) {
+      const a = sh.getRange(1, 4).getA1Notation().replace(/\d+/, ""), b = sh.getRange(1, head.length - 1).getA1Notation().replace(/\d+/, "");
+      sh.getRange(2, head.length, last - 1, 1).setFormulas(Array.from({ length: last - 1 }, (_, i) => ['=COUNTIF(' + a + (i + 2) + ':' + b + (i + 2) + ',"✓")']));
+    }
+    const rng = sh.getRange(2, 4, 500, n);
+    sh.setConditionalFormatRules([
+      SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo("Out").setBackground("#fce8e6").setFontColor("#c5221f").setRanges([rng]).build(),
+      SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo("✓").setFontColor("#188038").setRanges([rng]).build(),
+      SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo("Not here yet").setFontColor("#9aa0a6").setRanges([rng]).build()
+    ]);
+  }
+  const keys = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().map(r => r[0]) : [];
+  if (plans && plans.length && sh.getLastRow() > 1) {
+    const want = plans.map(p => p.key), v = sh.getRange(2, 1, sh.getLastRow() - 1, head.length).getValues();
+    for (let i = v.length - 1; i >= 0; i--)
+      if (want.indexOf(v[i][0]) < 0 && v[i].slice(3, -1).every(x => String(x).toLowerCase() !== "out")) { sh.deleteRow(i + 2); keys.splice(i, 1); }
+  }
+  (plans || []).forEach(p => {
+    if (keys.indexOf(p.key) >= 0) return;
+    const r = sh.getLastRow() + 1;
+    const row = [p.key, p.day, p.label].concat(head.slice(3, -1).map(n => (p.away || []).indexOf(n) >= 0 ? "Not here yet" : "✓"));
+    sh.getRange(r, 1, 1, 3).setNumberFormat("@");
+    sh.getRange(r, 1, 1, row.length).setValues([row]);
+    const a = sh.getRange(r, 4).getA1Notation(), b = sh.getRange(r, head.length - 1).getA1Notation();
+    sh.getRange(r, head.length).setFormula('=COUNTIF(' + a + ':' + b + ',"✓")').setHorizontalAlignment("center").setFontWeight("bold");
+    keys.push(p.key);
+  });
+  return head;
+}
+
+function read_(sh) {
+  if (sh.getLastRow() < 2) return {};
+  const v = sh.getDataRange().getValues(), head = v[0], out = {};
+  for (let r = 1; r < v.length; r++)
+    for (let c = 3; c < head.length - 1; c++)
+      if (String(v[r][c]).trim().toLowerCase() === "out") (out[v[r][0]] = out[v[r][0]] || []).push(head[c]);
+  return out;
+}
+
+function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+function doGet() {
+  const { sh, pr } = setup_();
+  return json_({ v: 4, out: read_(sh), profiles: readProf_(pr), updated: new Date().toISOString() });
+}
+
+function doPost(e) {
+  const b = JSON.parse(e.postData.contents);
+  const lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try {
+    const { sh, lg, pr } = setup_();
+    if (b.join && validPerson_(b.person) && STAYS.indexOf(b.join.stay) >= 0) saveProf_(pr, b.person, null, b.join.stay);
+    if (b.profile && (b.people || []).indexOf(b.person) >= 0) saveProf_(pr, b.person, b.profile);
+    const head = ensure_(sh, b.people || [], b.plans || []);
+    const c = head.indexOf(b.person);
+    const keys = sh.getLastRow() ? sh.getRange(1, 1, sh.getLastRow(), 1).getValues().map(r => r[0]) : [];
+    const r = keys.indexOf(b.key);
+    if (c >= 3 && c < head.length - 1 && r >= 1 && (b.status === "out" || b.status === "in")) {
+      const cell = sh.getRange(r + 1, c + 1), val = b.status === "out" ? "Out" : "✓";
+      if (cell.getValue() !== val && cell.getValue() !== "Not here yet") {
+        cell.setValue(val);
+        lg.appendRow([new Date(), b.person, sh.getRange(r + 1, 2).getDisplayValue() + " · " + sh.getRange(r + 1, 3).getDisplayValue(), b.status === "out" ? "Sitting out" : "Going"]);
+      }
+    }
+    return json_({ v: 4, out: read_(sh), profiles: readProf_(pr), updated: new Date().toISOString() });
+  } finally { lock.releaseLock(); }
+}

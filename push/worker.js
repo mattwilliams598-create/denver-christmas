@@ -26,7 +26,6 @@ export default {
     }
     if (req.method !== "POST" || !env.PUSH) return out({ ok: false }, 400);
     let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "bad json" }, 400); }
-    if (path.endsWith("/try")) return tryHeaders(env, b, out);
     const s = b.sub || {}, ep = s.endpoint || b.endpoint || "";
     let host = ""; try { host = new URL(ep).hostname; } catch (e) {}
     if (!/^https:/.test(ep) || !PUSH_HOSTS.test(host)) return out({ ok: false, error: "unknown push service" }, 400);
@@ -51,17 +50,6 @@ export default {
   async scheduled(evt, env, ctx) { ctx.waitUntil(run(env, evt && evt.scheduledTime ? evt.scheduledTime : Date.now())); }
 };
 
-async function tryHeaders(env, b, out) {   // header experiments, sent only to phones already signed up under that name
-  const name = String(b.name || ""), to = (await listSubs(env)).filter(x => x.n === name);
-  const tries = [
-    { title: "", body: "Test 1 of 2: no title. Leave by 4:25 PM for the 5 PM start. About 24 min in traffic from the Airbnb.", tag: "try1" },
-    { title: "Denver Xmas", body: "Test 2 of 2: title is the app's name. Leave by 4:25 PM for the 5 PM start.", tag: "try2" }
-  ];
-  const res = [];
-  for (const s of to) for (const m of tries) res.push(await sendTo(env, s, { ...m, url: SITE + "#today", ttl: 600, urgency: "high" }));
-  return out({ ok: res.length > 0, sent: res });
-}
-
 /* ---------- the every-5-minutes run ---------- */
 export async function run(env, now) {
   const L = local(now), log = [];
@@ -75,19 +63,25 @@ export async function run(env, now) {
   st.sent = st.sent || {}; st.fl = st.fl || {}; st.geo = st.geo || {};
   let dirty = false;
   const msgs = [];
-  const people = T.people || [], byName = Object.fromEntries(people.map(p => [p.name, p]));
+  const people = [...(T.people || [])], byName = Object.fromEntries(people.map(p => [p.name, p]));
   const x = (T.days || []).find(d => d.date === L.date);
   const lazy = {};
   const rsvp = async () => lazy.rs || (lazy.rs = fetch(RSVP_URL + "?t=" + now).then(r => r.json()).catch(() => ({})));
   const live = async () => lazy.live || (lazy.live = fetch(SITE + "live.json?t=" + now).then(r => r.json()).catch(() => ({ flights: {} })));
   const nm = async s => { const j = await rsvp(), pr = j.profiles || {}; return String(s).replace(/\b([A-Z][a-z]+)\b/g, w => (pr[w] && pr[w].name) || w); };
+  const withGuests = async () => {   // people who added themselves in the app (stored with their profile, with a stay)
+    if (lazy.g) return; lazy.g = 1;
+    const pr = (await rsvp()).profiles || {};
+    for (const [n, v] of Object.entries(pr)) if (v && v.stay && !byName[n]) { const q = { name: n, stay: v.stay === "other" ? "home" : v.stay, guest: true }; people.push(q); byName[n] = q; }
+  };
   const hereAt = (date, hm) => people.filter(p => !p.inDate || at(date, hm) >= at(p.inDate, p.inAt)).map(p => p.name);
-  const goingTo = async (x, e) => { const j = await rsvp(), outs = new Set(((j.out || {})[x.date + "|" + e.label]) || []); return hereAt(x.date, e.at || "12:00").filter(n => !outs.has(n)); };
+  const goingTo = async (x, e) => { await withGuests(); const j = await rsvp(), outs = new Set(((j.out || {})[x.date + "|" + e.label]) || []); return hereAt(x.date, e.at || "12:00").filter(n => !outs.has(n)); };
 
   if (x) {
     // 1. morning heads-up
     const isLast = x.date === T.days[T.days.length - 1].date, mt = isLast ? MORNING_LAST_DAY : MORNING;
     if (L.hm >= mt && L.hm < "11:00" && !st.sent["am|" + x.date]) {
+      await withGuests();
       const plan = await nm(dayPlan(x.ev.filter(e => !e.at || e.at > mt)));
       let wx = "";
       if (x.wx && x.wx.lat) try {
@@ -107,6 +101,7 @@ export async function run(env, now) {
       if (/^Leave for/i.test(e.label)) {
         const lt = evT;
         if (now >= lt - 12 * 6e4 && now < lt + 3 * 6e4) {
+          await withGuests();
           const left = Math.max(0, Math.round((lt - now) / 6e4));
           msgs.push({ id: "lv|" + x.date + "|" + e.label, pref: "leave", names: hereAt(x.date, e.at), title: e.label, body: left >= 2 ? `Out the door in ${left} min, at ${clock(e.at)}.` : `Time to head out. Safe travels!`, tag: "lv", url: SITE + "#today", ttl: 900, urgency: "high" });
         }
