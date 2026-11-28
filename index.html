@@ -1449,18 +1449,20 @@ const dn=n=>n;
 const av=(n,s)=>{const ph=PROF[n]&&PROF[n].photo;return ph&&/^data:image\/jpeg;base64,/.test(ph)?`<img class="av" src="${ph}" alt="" style="width:${s}px;height:${s}px">`:`<span class="av" style="width:${s}px;height:${s}px;font-size:${Math.round(s*.42)}px" aria-hidden="true">${esc(((NAMES&&NAMES.map[n])||n)[0])}</span>`};
 const squarePhoto=file=>new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const z=Math.min(img.naturalWidth,img.naturalHeight),c=document.createElement("canvas");c.width=c.height=160;
  c.getContext("2d").drawImage(img,(img.naturalWidth-z)/2,(img.naturalHeight-z)/2,z,z,0,0,160,160);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",.8))};img.onerror=rej;img.src=u});
-const openProfile=()=>{if(!me){openWho();return}sheetIx=null;pfPhoto=undefined;const has=!!(PROF[me]&&PROF[me].photo);
- showSheet(`<div class="pad" style="padding-top:28px"><h2 class="fest dtitle" id="sheetT" style="font-size:1.7rem">Your profile</h2>
+let afterProfile=null;
+const openProfile=welcome=>{if(!me){openWho();return}sheetIx=null;pfPhoto=undefined;const has=!!(PROF[me]&&PROF[me].photo);
+ showSheet(`<div class="pad" style="padding-top:28px"><h2 class="fest dtitle" id="sheetT" style="font-size:1.7rem">${welcome===true?`Welcome, ${esc(me)}!`:"Your profile"}</h2>${welcome===true?`<p class="note">Add a photo and the name the family knows you by. You can change this anytime in Info.</p>`:""}
  <div class="pfrow"><span class="pfav" id="pfAv">${av(me,84)}</span><span class="pfbtns"><label class="chip">Choose photo<input type="file" accept="image/*" id="pfFile" hidden></label>${has?`<button type="button" class="chip gray" data-pfrm>Remove</button>`:""}</span></div>
  <label class="q" for="pfName">Name</label><input id="pfName" class="fld" maxlength="20" autocomplete="nickname" value="${esc(dn(me))}" placeholder="${esc(me)}">
  <p class="note" style="font-size:.84rem;margin-top:6px">This is how the family sees you in Who's going.</p>
- <div class="btns" style="margin-top:18px"><button type="button" class="btn" data-pfsave>Save</button><button type="button" class="btn sec" id="sheetX">Cancel</button></div>
+ <div class="btns" style="margin-top:18px"><button type="button" class="btn" data-pfsave>Save</button><button type="button" class="btn sec" ${welcome===true?"data-pfskip":'id="sheetX"'}>${welcome===true?"Not now":"Cancel"}</button></div>
  <p style="text-align:center;margin-top:14px"><button type="button" class="lnk" data-who>Not ${esc(me)}? Switch person</button></p></div>`);
  $("pfFile").onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{pfPhoto=await squarePhoto(f);$("pfAv").innerHTML=`<img class="av" src="${pfPhoto}" alt="" style="width:84px;height:84px">`}catch(err){}}};
 const sendProfile=async next=>{if(!rsvpOn()||!me)return;try{const r=await fetch(RSVP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({person:me,profile:next,people:people.map(p=>p.name)})});applyRS(await r.json())}catch(err){}};
 const saveProfile=async()=>{const nm=($("pfName").value||"").trim().slice(0,20),cur=PROF[me]||{};
  const next={name:nm&&nm!==me?nm:"",photo:pfPhoto===undefined?(cur.photo||""):pfPhoto};
- PROF={...PROF,[me]:next};store.set("dc-prof",PROF);setNames();closeSheet();rerender();sendProfile(next)};
+ PROF={...PROF,[me]:next};store.set("dc-prof",PROF);setNames();finishProfile();rerender();sendProfile(next)};
+const finishProfile=()=>{const f=afterProfile;afterProfile=null;if(f)f();else closeSheet()};
 const stack=(ns,s=22)=>`<span class="stack" aria-hidden="true">${ns.slice(0,3).map(n=>av(n,s)).join("")}</span>`;
 const ixOf=(x,e)=>`${days.indexOf(x)}:${x.ev.indexOf(e)}`;
 const byIx=v=>{const [d,i]=String(v).split(":").map(Number);return {x:days[d],e:days[d].ev[i]}};
@@ -1499,7 +1501,8 @@ const sendAns=async k=>{if(!rsvpOn()||!me||!MINE[k])return;
 let rsT=0;
 const refreshRsvp=async(force)=>{if(!rsvpOn()||document.hidden||(!force&&Date.now()-rsT<2*6e4))return;rsT=Date.now();
  // once per app version, tell the sheet the current list of plans so its rows match the app (it drops rows for plans that are gone)
- if(store.get("dc-plansync","")!==APP_VERSION){try{const r=await fetch(RSVP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({plans:allPlans(),people:people.map(p=>p.name)})});applyRS(await r.json());store.set("dc-plansync",APP_VERSION)}catch(err){}}
+ const ver=typeof APP_VERSION==="string"?APP_VERSION:"";
+ if(ver&&store.get("dc-plansync","")!==ver){try{const r=await fetch(RSVP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({plans:allPlans(),people:people.map(p=>p.name)})});applyRS(await r.json());store.set("dc-plansync",ver)}catch(err){}}
  for(const k of Object.keys(MINE))await sendAns(k);
  try{const r=await fetch(RSVP_URL+"?t="+Date.now());applyRS(await r.json())}catch(err){}};
 const answer=(ix,st)=>{const {x,e}=byIx(ix);if(!me){afterMe=()=>answer(ix,st);openWho();return}
@@ -1524,8 +1527,10 @@ const openRsvp=ix=>{const {x,e}=byIx(ix);if(!me){afterMe=()=>openRsvp(ix);openWh
 const TIPI='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 13.6c2.6.2 4.5 2.2 4.5 5"/></svg>';
 const tipCard=()=>rsvpOn()&&!store.get("dc-tipx",false)?`<div class="card tipk">${TIPI}<div><b>Everyone's counted in</b><p>Need a rest and want to sit out of an activity? Tap Going on any event and choose Sitting out to keep others in the loop.</p></div><button type="button" class="x" data-tipx aria-label="Close tip"><span>×</span></button></div>`:"";
 document.addEventListener("click",ev=>{const t=ev.target;
- const m=t.closest("[data-me]");if(m){me=m.dataset.me;store.set("dc-me",me);const pp=people.find(p=>p.name===me);if(pp)setStay(pp.stay);
-  const f=afterMe;afterMe=null;if(f)f();else closeSheet();rerender();refreshRsvp(true);return}
+ const m=t.closest("[data-me]");if(m){const first=me!==m.dataset.me;me=m.dataset.me;store.set("dc-me",me);const pp=people.find(p=>p.name===me);if(pp)setStay(pp.stay);
+  // first time someone picks their name, offer to add a photo and a name (skippable); then carry on with what they were doing
+  const f=afterMe;afterMe=null;rerender();refreshRsvp(true);
+  if(first&&!(PROF[me]&&(PROF[me].name||PROF[me].photo))){afterProfile=f;openProfile(true)}else if(f)f();else closeSheet();return}
  const pl=t.closest("[data-pill]");if(pl){if(menuFor===pl)closeMenu();else openMenu(pl);return}
  const inMenu=t.closest("#pmenu");closeMenu();
  const op=t.closest("[data-open]");if(op){openRsvp(op.dataset.open);return}
@@ -1534,6 +1539,7 @@ document.addEventListener("click",ev=>{const t=ev.target;
  if(t.closest("[data-who]")){openWho();return}
  if(t.closest("[data-prof]")){openProfile();return}
  if(t.closest("[data-pfsave]")){saveProfile();return}
+ if(t.closest("[data-pfskip]")){finishProfile();return}
  if(t.closest("[data-pfrm]")){pfPhoto="";$("pfAv").innerHTML=av(me,84).replace(/<img[^>]*>/,`<span class="av" style="width:84px;height:84px;font-size:35px">${esc(((NAMES&&NAMES.map[me])||me)[0])}</span>`);t.closest("[data-pfrm]").remove();return}
  const r=t.closest("li[data-rsvp]");if(r&&!t.closest("a,button"))openRsvp(r.dataset.rsvp)});
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&menuFor){const b=menuFor;closeMenu();b.focus();return}const r=ev.target.closest&&ev.target.closest("li[data-rsvp]");if(r&&ev.target===r&&(ev.key==="Enter"||ev.key===" ")){ev.preventDefault();openRsvp(r.dataset.rsvp)}});
@@ -1933,7 +1939,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.28-19";
+const APP_VERSION="2026.11.28-20";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
