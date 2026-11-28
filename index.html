@@ -1187,9 +1187,10 @@ const FROMNAME={home:"the house",casa:"Casa Bonita",airbnb:"the Airbnb",hotel:"t
 const fromName=pid=>FROMNAME[pid]||(places[pid]?places[pid].name:"");
 const LIVE_DRIVE={};
 const leaveAt=(x,e)=>{const l=LIVE_DRIVE[x.date+"|"+e.at],live=!!(l&&Date.now()-l.t<20*6e4),m=live?l.mins:e.drive;
- const land=evLegs(x,e).filter(g=>g.kind==="in").map(g=>legLive(g,x.date)).filter(v=>v&&v.est).map(v=>v.est).sort().pop();
- const t=new Date(Math.floor((+at(x.date,land&&land>e.at?land:e.at)-(m+(e.buf||0))*6e4)/3e5)*3e5);return {t,m,live}};
-const leaveLine=(x,e)=>{if(!e.drive||!e.at)return "";const L=leaveAt(x,e);return `Leave by ${tf(L.t)}`};
+ const ins=evLegs(x,e).filter(g=>g.kind==="in");
+ if(ins.length){const est=ins.map(g=>legLive(g,x.date)).filter(v=>v&&v.est).map(v=>v.est).sort().pop();return {t:at(x.date,est||e.at),m,live,land:true}}
+ const t=new Date(Math.floor((+at(x.date,e.at)-(m+(e.buf||0))*6e4)/3e5)*3e5);return {t,m,live}};
+const leaveLine=(x,e)=>{if(!e.drive||!e.at)return "";const L=leaveAt(x,e);return L.land?`Leave when the flight lands, ${tf(L.t)}`:`Leave by ${tf(L.t)}`};
 const geoCache=store.get("dc-geo",{});
 const geocode=async pid=>{if(geoCache[pid])return geoCache[pid];
  const r=await fetch(`https://api.tomtom.com/search/2/geocode/${encodeURIComponent(places[pid].q)}.json?key=${TOMTOM_KEY}&limit=1&countrySet=US`);
@@ -1231,8 +1232,8 @@ const upNext=now=>{for(let i=todayIdx;i>=0&&i<days.length&&i<=todayIdx+1;i++){co
 const upCard=(u,now)=>{const {x,e,t}=u,p=places[e.place],b=BK[e.booking],mins=Math.round((t-now)/6e4);
  const when=u.tomorrow?`Tomorrow · ${clock(e.at)}`:`In ${mins<60?mins+" min":Math.floor(mins/60)+" hr"+(mins%60?" "+mins%60+" min":"")} · ${clock(e.at)}`;
  let lv="";if(e.drive){const L=leaveAt(x,e),dl=Math.round((L.t-now)/6e4);
-  const head=u.tomorrow||dl>60?`Leave by ${tf(L.t)}`:dl>0?`Leave in ${dl} min`:"Leave now";
-  lv=`<p class="uplv"><b>${head}</b><span class="${L.live?"livetag":""}">${L.live?`${L.m} min in traffic now`:`About ${L.m} min drive`} from ${esc(fromName(e.from))}</span></p>`}
+  const head=u.tomorrow||dl>60?`${L.land?"Leave at":"Leave by"} ${tf(L.t)}`:dl>0?`Leave in ${dl} min`:"Leave now";
+  lv=`<p class="uplv"><b>${head}</b><span class="${L.live?"livetag":""}">${L.land?"When the flight lands · ":""}${L.live?`${L.m} min in traffic now`:`About ${L.m} min drive`} from ${esc(fromName(e.from))}</span></p>`}
  return `<article class="card up"><div class="pad"><p class="dk">Up next · ${esc(when)}</p><h2 class="fest dtitle">${esc(e.label)}</h2>${p?`<p class="note">${esc(p.name)}${p.addr&&p.addr!==p.name?" · "+esc(p.addr):""}</p>`:""}${e.note?`<p class="note">${esc(e.note)}</p>`:""}${evLegs(x,e).length?`<p class="upfl">${legLines(x,e)}</p>`:""}${lv}<div class="btns">${p?`<a class="btn" href="${mapsUrl(e.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}${b&&b.link?`<a class="btn sec" href="${esc(b.link)}" target="_blank" rel="noopener">${b.linkLabel==="Tickets"?I.tix:I.res}${esc(b.linkLabel)}</a>`:""}${(()=>{const l=evLegs(x,e).find(g=>g.fn);return l?`<a class="btn sec" href="${gfl(l.fn)}" target="_blank" rel="noopener">${I.plane}Track flight</a>`:""})()}</div></div></article>`};
 
 /* one row style for everything in a day: a time (or a short slot label), what, where, and up to two actions */
@@ -1267,8 +1268,7 @@ const renderToday=now=>{
  const body=$("todayBody"),rb=$("routebox");let o="";
  const isEve=phase==="during"&&days[todayIdx].eve;
  // during the trip (except Christmas Eve, when Santa is the show) today's plan comes first and the map follows
- if(phase==="during"&&!isEve){if(body.nextElementSibling!==rb){body.after(rb);rb.classList.add("inset");firstDraw=true;draw()}}
- else if(body.previousElementSibling!==rb){body.before(rb);rb.classList.remove("inset");firstDraw=true;draw()}
+ if(body.previousElementSibling!==rb){body.before(rb);rb.classList.remove("inset");firstDraw=true;draw()}
  if(phase==="during"){
   const x=days[todayIdx],nd=days[todayIdx+1],u=upNext(now);
   if(u)o+=upCard(u,now);
@@ -1519,7 +1519,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.27-38";
+const APP_VERSION="2026.11.27-39";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
