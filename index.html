@@ -58,7 +58,7 @@ h1,h2,h3,p{margin:0}
 .hdr h1{font-size:2.5rem;line-height:1.02}
 .hdr h1 span{color:var(--gold)}
 .hdr .sub{color:#cfe0d8;margin-top:6px;font-size:.94rem}
-.hdr .back{display:inline-flex;align-items:center;gap:6px;color:var(--gold);font-weight:600;font-size:1.02rem;text-decoration:none;margin:-6px 0 10px -2px;min-height:44px}.hdr .back svg{width:11px;height:18px}
+.hdr .back{display:inline-flex;align-items:center;gap:6px;color:#fff;font-weight:600;font-size:1.02rem;text-decoration:none;margin:-6px 0 10px -2px;min-height:44px}.hdr .back svg{width:11px;height:18px}
 .hero{text-align:center;padding-bottom:6px}
 .hero h1{font-size:3.1rem}
 .hero.compact h1{font-size:2.1rem}
@@ -99,13 +99,13 @@ h1,h2,h3,p{margin:0}
 .pad{padding:16px}
 .art{display:block;width:100%;height:auto;aspect-ratio:320/140}
 .dtitle{font-size:2rem;line-height:1.05;margin-top:2px}
-.dk{color:var(--tint);font-weight:700;font-size:.82rem;text-transform:uppercase;letter-spacing:.02em}
+.dk{color:var(--soft);font-weight:700;font-size:.82rem;text-transform:uppercase;letter-spacing:.02em}
 .wx{color:var(--soft);font-weight:600;font-size:.9rem;margin-top:6px}
 .list{list-style:none;margin:0;padding:0}
 .card.list{margin:0 16px 16px}
 .row{display:flex;align-items:center;gap:12px;padding:10px 16px;min-height:52px;border-top:.5px solid var(--sep)}
 .list>.row:first-child{border-top:0}
-.row .tm{flex:0 0 72px;white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums;color:var(--tint);font-size:.88rem;letter-spacing:-.01em}
+.row .tm{flex:0 0 72px;white-space:nowrap;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink);font-size:.88rem;letter-spacing:-.01em}
 .row .tx{flex:1;min-width:0}
 .row .tx b{display:block;font-weight:600}
 .row .tx small{display:block;color:var(--soft);font-size:.82rem;margin-top:1px}
@@ -121,13 +121,15 @@ h1,h2,h3,p{margin:0}
 .acts{display:flex;gap:8px;align-items:center;flex:none}
 .ib{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--tintbg);color:var(--tint);text-decoration:none;flex:none}
 .ib svg{width:22px;height:22px}
-.ib.res{background:var(--okbg);color:var(--ok)}
+.ib.res{background:var(--tintbg);color:var(--tint)}
 .badge{display:inline-block;font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--okbg);color:var(--ok);vertical-align:1px}
 .badge.go{background:var(--gobg);color:var(--go)}
 .badge.gate{background:var(--card2);color:var(--soft)}
 .row .tx small.lv{color:var(--ink);font-weight:600}
+.uplv b.soon,small.lv.soon{color:var(--go)}
+small.bk{color:var(--soft)}
 .card.up{margin-top:16px}.card.up .dtitle{font-size:1.85rem}
-.uplv{margin:12px 0 2px;display:flex;flex-direction:column;gap:1px}.uplv b{font-size:1.3rem;font-weight:700;color:var(--tint);font-variant-numeric:tabular-nums}.uplv span{color:var(--soft);font-size:.9rem}
+.uplv{margin:12px 0 2px;display:flex;flex-direction:column;gap:1px}.uplv b{font-size:1.3rem;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}.uplv span{color:var(--soft);font-size:.9rem}
 .uplv .livetag{display:inline-flex;align-items:center;gap:5px}.uplv .livetag::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok)}
 a.fl{color:var(--tint);font-weight:600;text-decoration:none}
 .upfl{margin-top:8px}.upfl small{display:block;font-size:.9rem;margin-top:3px}
@@ -146,7 +148,7 @@ a.fl{color:var(--tint);font-weight:600;text-decoration:none}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;background:var(--tint);color:#fff;font-weight:600;text-decoration:none;font-size:.94rem;border:0;font-family:inherit}
 .btn svg{width:20px;height:20px}
 .btn.sec{background:var(--tintbg);color:var(--tint)}
-.btn.pay{display:flex;width:100%;margin-top:10px;background:var(--okbg);color:var(--ok)}
+.btn.pay{display:flex;width:100%;margin-top:10px;background:var(--tintbg);color:var(--tint)}
 @media (prefers-color-scheme:dark){.btn{color:#1a0b0c}}
 .note{color:var(--soft);font-size:.9rem;margin-top:6px}
 .meta{font-weight:600;margin-top:4px}
@@ -1233,16 +1235,17 @@ const upCard=(u,now)=>{const {x,e,t}=u,p=places[e.place],b=BK[e.booking],mins=Ma
  const when=u.tomorrow?`Tomorrow · ${clock(e.at)}`:`In ${mins<60?mins+" min":Math.floor(mins/60)+" hr"+(mins%60?" "+mins%60+" min":"")} · ${clock(e.at)}`;
  let lv="";if(e.drive){const L=leaveAt(x,e),dl=Math.round((L.t-now)/6e4);
   const head=u.tomorrow||dl>60?`${L.land?"Leave at":"Leave by"} ${tf(L.t)}`:dl>0?`Leave in ${dl} min`:"Leave now";
-  lv=`<p class="uplv"><b>${head}</b><span class="${L.live?"livetag":""}">${L.land?"When the flight lands · ":""}${L.live?`${L.m} min in traffic now`:`About ${L.m} min drive`} from ${esc(fromName(e.from))}</span></p>`}
+  lv=`<p class="uplv"><b${!u.tomorrow&&dl<=15?' class="soon"':""}>${head}</b><span class="${L.live?"livetag":""}">${L.land?"When the flight lands · ":""}${L.live?`${L.m} min in traffic now`:`About ${L.m} min drive`} from ${esc(fromName(e.from))}</span></p>`}
  return `<article class="card up"><div class="pad"><p class="dk">Up next · ${esc(when)}</p><h2 class="fest dtitle">${esc(e.label)}</h2>${p?`<p class="note">${esc(p.name)}${p.addr&&p.addr!==p.name?" · "+esc(p.addr):""}</p>`:""}${e.note?`<p class="note">${esc(e.note)}</p>`:""}${evLegs(x,e).length?`<p class="upfl">${legLines(x,e)}</p>`:""}${lv}<div class="btns">${p?`<a class="btn" href="${mapsUrl(e.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}${b&&b.link?`<a class="btn sec" href="${esc(b.link)}" target="_blank" rel="noopener">${b.linkLabel==="Tickets"?I.tix:I.res}${esc(b.linkLabel)}</a>`:""}${(()=>{const l=evLegs(x,e).find(g=>g.fn);return l?`<a class="btn sec" href="${gfl(l.fn)}" target="_blank" rel="noopener">${I.plane}Track flight</a>`:""})()}</div></div></article>`};
 
+const lvSoon=(x,e)=>{const n=Date.now(),L=leaveAt(x,e),dl=(L.t-n)/6e4;return dl<=15&&n<+at(x.date,e.at)};
 /* one row style for everything in a day: a time (or a short slot label), what, where, and up to two actions */
 const evRow=(e,opts={})=>{const p=places[e.place],b=BK[e.booking];
  const bits=[];if(e.note)bits.push(esc(e.note));else if(p&&opts.dir!==false&&!e.label.toLowerCase().includes(p.name.toLowerCase())&&!p.name.toLowerCase().includes(e.label.toLowerCase()))bits.push(esc(p.name));
  const tags=b&&b.status==="booked"?`<span class="badge">Booked</span>`:"";
  const lv=opts.x&&opts.cls!=="done"&&opts.cls!=="now"?leaveLine(opts.x,e):"";
  const fl=opts.x&&opts.cls!=="done"?legLines(opts.x,e):"",tb="";
- return `<li class="row ${opts.cls||""}"><span class="tm${e.at?"":" slot"}">${e.at?clock(e.at):esc(e.when||"")}</span><span class="tx"><b>${esc(e.label)}</b>${bits.length?`<small>${bits.join(" · ")}</small>`:""}${fl}${lv?`<small class="lv">${esc(lv)}</small>`:""}${tags?`<small>${tags}</small>`:""}</span><span class="acts">${e.booking?resBtn(e.booking):""}${tb}${opts.dir&&e.place?dirBtn(e.place):""}</span></li>`};
+ return `<li class="row ${opts.cls||""}"><span class="tm${e.at?"":" slot"}">${e.at?clock(e.at):esc(e.when||"")}</span><span class="tx"><b>${esc(e.label)}</b>${bits.length?`<small>${bits.join(" · ")}</small>`:""}${fl}${lv?`<small class="lv${lvSoon(opts.x,e)?" soon":""}">${esc(lv)}</small>`:""}${tags?`<small>${tags}</small>`:""}</span><span class="acts">${e.booking?resBtn(e.booking):""}${tb}${opts.dir&&e.place?dirBtn(e.place):""}</span></li>`};
 const optRow=o=>`<li class="row"><span class="tx"><b>${esc(o.label)}</b>${o.note?`<small>${esc(o.note)}</small>`:(o.place?`<small>${esc(places[o.place].addr)}</small>`:"")}</span><span class="acts">${o.place?dirBtn(o.place):""}</span></li>`;
 /* a day: schedule, then options, then anything else worth knowing. Shared by Today and Week. */
 const dayBody=(x,isToday,now)=>{
@@ -1293,7 +1296,7 @@ const renderWeek=now=>{
  $("weekBody").innerHTML=days.map((x,i)=>{
   const past=phase==="after"||(phase==="during"&&i<todayIdx),isT=i===todayIdx;
   const nb=x.ev.filter(e=>BK[e.booking]&&BK[e.booking].status==="booked").length;
-  return `<details class="day${past?" past":""}" id="day-${x.date.slice(-2)}"${isT?" open":""}><summary><span class="thumb">${art(x.art,"",x.t)}</span><span class="tx"><small>${esc(dayLabel(x))}${isT?`<span class="tag">Today</span>`:""}</small><b>${esc(x.t)}</b>${nb?`<small style="color:var(--ok)">${nb} booked</small>`:""}</span>${I.chev}</summary>${dayBody(x,isT,now)}</details>`}).join("");
+  return `<details class="day${past?" past":""}" id="day-${x.date.slice(-2)}"${isT?" open":""}><summary><span class="thumb">${art(x.art,"",x.t)}</span><span class="tx"><small>${esc(dayLabel(x))}${isT?`<span class="tag">Today</span>`:""}</small><b>${esc(x.t)}</b>${nb?`<small class="bk">${nb} booked</small>`:""}</span>${I.chev}</summary>${dayBody(x,isT,now)}</details>`}).join("");
 };
 
 /* BOOKINGS: every card has the same parts in the same order */
@@ -1519,7 +1522,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.27-40";
+const APP_VERSION="2026.11.27-41";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
