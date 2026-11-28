@@ -100,9 +100,9 @@ h1,h2,h3,p{margin:0}
 .art{display:block;width:100%;height:auto;aspect-ratio:320/140}
 .dtitle{font-size:2rem;line-height:1.05;margin-top:2px}
 .dk{color:var(--soft);font-weight:700;font-size:.82rem;text-transform:uppercase;letter-spacing:.02em}
-.wx{display:flex;gap:10px;align-items:flex-start;color:var(--soft);font-size:.86rem;line-height:1.35;padding:12px 16px 2px}
-.wx svg{flex:0 0 22px;width:22px;height:22px;margin-top:1px;fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.wx b{display:block;color:var(--ink);font-weight:600;font-size:.95rem}
+.wx{display:flex;gap:8px;align-items:center;margin:0;padding:11px 16px;border-top:.5px solid var(--sep);color:var(--soft);font-size:.84rem;line-height:1.3}
+.wx svg{flex:0 0 18px;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.wx b{color:var(--ink);font-weight:600}
 .wxs{display:inline-flex;align-items:center;gap:4px;color:var(--soft);font-weight:600;font-size:.9rem;font-variant-numeric:tabular-nums}
 .wxs svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .seg{display:flex;background:rgba(118,118,128,.12);border-radius:9px;padding:2px;margin-top:10px}
@@ -1471,14 +1471,15 @@ const refreshWx=async()=>{if(wxBusy||document.hidden||Date.now()-WX.t<3*36e5)ret
    d[x.date]=v}
   WX={t:Date.now(),d};store.set("dc-wx",WX);rerender()}catch(err){}finally{wxBusy=false}};
 const wxLine=x=>{const w=x.wx;if(!w)return "";const v=WX.d[x.date],f=forecast[x.date];
- if(v){const k=wxKind(v.code),bits=[w.n];
-  if(v.snow>=0.5)bits.push(`${v.snow<1?"Under 1":Math.round(v.snow)} in of snow`);
-  else if(v.pop>=30)bits.push(`${v.pop}% chance of ${k==="rain"&&v.lo>32?"rain":"snow"}`);
-  if(v.wind>=20)bits.push(`Wind up to ${v.wind} mph`);
-  if(v.top)bits.push(`At the top: ${v.top.lo}° to ${v.top.hi}°${v.top.wind>=15?`, wind up to ${v.top.wind} mph`:""}`);
-  return `<div class="wx">${WXI[k]}<p><b>${esc(WXW[v.code]||"Forecast")} · ${v.hi}° / ${v.lo}°</b>${esc(bits.join(" · "))}</p></div>`}
- if(f)return `<div class="wx">${WXI.therm}<p><b>${esc(wxText(f))}</b>${esc(f.mtn||w.n)}</p></div>`;
- return w.typ?`<div class="wx">${WXI.therm}<p><b>Usually about ${w.typ[0]}° / ${w.typ[1]}°</b>Typical for ${esc(w.n)} · Forecast about 2 weeks out</p></div>`:""};
+ const row=(icon,main,rest)=>`<p class="wx">${icon}<span><b>${esc(main)}</b>${rest?` · ${esc(rest)}`:""}</span></p>`;
+ if(v){const k=wxKind(v.code),bits=[`${(WXW[v.code]||"").toLowerCase()} in ${w.n}`.trim()];
+  if(v.snow>=0.5)bits.push(`${v.snow<1?"under 1":Math.round(v.snow)} in of snow`);
+  else if(v.pop>=40)bits.push(`${v.pop}% chance of ${k==="rain"&&v.lo>32?"rain":"snow"}`);
+  if(v.top)bits.push(`${v.top.lo}° to ${v.top.hi}° at the top`);
+  else if(v.wind>=25)bits.push(`wind to ${v.wind} mph`);
+  const r=bits.join(" · ");return row(WXI[k],`${v.hi}° / ${v.lo}°`,r.charAt(0).toUpperCase()+r.slice(1))}
+ if(f)return row(WXI.therm,wxText(f),f.mtn||w.n);
+ return w.typ?row(WXI.therm,`${w.typ[0]}° / ${w.typ[1]}°`,`Typical for ${w.n}`):""};
 const wxGlance=x=>{const v=WX.d[x.date];return v&&x.date>=ymd(new Date())?`<span class="wxs" aria-label="${esc(WXW[v.code]||"")}, high ${v.hi}°">${WXI[wxKind(v.code)]}${v.hi}°</span>`:""};
 
 /* LEAVE-BY: typical drive (from the data) until a live-traffic number comes in on the day */
@@ -1560,13 +1561,13 @@ const evRow=(e,opts={})=>{const p=places[e.place],b=BK[e.booking];
 const optRow=o=>`<li class="row"><span class="tx"><b>${esc(o.label)}</b>${o.note?`<small>${esc(o.note)}</small>`:(o.place?`<small>${esc(places[o.place].addr)}</small>`:"")}</span><span class="acts">${o.place?dirBtn(o.place):""}</span></li>`;
 /* a day: schedule, then options, then anything else worth knowing. Shared by Today and Week. */
 const dayBody=(x,isToday,now)=>{
- let o=wxLine(x);
+ let o="";
  let lastPlace=null,nextDone=false;
  o+=`<ul class="list sched">${x.ev.map(e=>{
   const dir=!!e.place&&e.place!==lastPlace;if(e.place)lastPlace=e.place;
   let cls="",next=false;
   if(isToday&&e.at){const t=at(x.date,e.at);if(t<=now)cls=now-t<45*6e4?"now":"done";else if(!nextDone){next=true;nextDone=true}}
-  return evRow(e,{dir,cls,next,x})}).join("")}</ul>`;
+  return evRow(e,{dir,cls,next,x})}).join("")}</ul>`+wxLine(x);
  if(x.roads){const r=x.roads;o+=`<p class="lbl">Road conditions</p><ul class="list"><li class="row"><span class="tx"><b>${esc(r.route)}</b><small>${r.status?esc(r.status)+(r.checked?` · checked ${esc(r.checked)}`:""):"Live conditions and cameras from CDOT"}</small></span><span class="acts"><a class="ib" href="${esc(r.link)}" target="_blank" rel="noopener" aria-label="Live road conditions for ${esc(r.route)}">${I.road}</a></span></li></ul>`}
  if(x.options.length)o+=`<p class="lbl">${esc(x.optTitle||"Options")}</p><ul class="list">${x.options.map(optRow).join("")}</ul>`;
  const extra=[...x.notes];if(x.dinner)extra.unshift(`Dinner: ${x.dinner}`);
@@ -1838,7 +1839,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.27-44";
+const APP_VERSION="2026.11.27-45";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
