@@ -188,7 +188,7 @@ li.row[data-rsvp]{cursor:pointer}
 .sched .row .tm{padding-top:2px}
 .sched .row .tx{min-width:0}
 .row .tx small.fln{color:var(--soft);font-weight:500}
-.acts.mini.fl{display:block;float:right;margin:-3px -4px 2px 10px}
+.acts.mini.fl{display:block;float:right;margin:-5px -4px -6px 10px}
 .acts.mini.fl .ib{width:28px;height:28px}.acts.mini.fl .ib svg{width:15px;height:15px}
 small.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sched .row .tx>b+small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -381,8 +381,8 @@ button.btn{cursor:pointer}
   },
   "gondola": {
    "name": "Winter Park Resort gondola",
-   "addr": "Winter Park Resort base village",
-   "q": "Winter Park Resort Gondola, Winter Park, CO",
+   "addr": "200 Nystrom Ln, Winter Park",
+   "q": "200 Nystrom Ln, Winter Park, CO 80482",
    "note": "Free evening rides from 4 PM; last ride up 7 PM. The Lodge at Sunspot is at 10,700 ft."
   },
   "hernandos": {
@@ -465,8 +465,8 @@ button.btn{cursor:pointer}
   },
   "estes": {
    "name": "Downtown Estes Park",
-   "addr": "Elkhorn Ave, Estes Park",
-   "q": "Elkhorn Ave, Estes Park, CO",
+   "addr": "121 W Elkhorn Ave, Estes Park",
+   "q": "121 W Elkhorn Ave, Estes Park, CO 80517",
    "note": ""
   },
   "rmnp": {
@@ -651,7 +651,7 @@ button.btn{cursor:pointer}
      "at": "17:00",
      "label": "Christkindlmarket",
      "place": "market",
-     "note": "Drones at 7, closes at 9",
+     "note": "Drones at 7 PM, closes at 9 PM",
      "drive": 20,
      "from": "home",
      "buf": 10
@@ -1589,9 +1589,9 @@ const leaveAt=(x,e)=>{const l=LIVE_DRIVE[x.date+"|"+e.at+"|"+origin(e)],live=!!(
  const t=new Date(Math.floor((+at(x.date,e.at)-(m+(e.buf||0))*6e4)/3e5)*3e5);return {t,m,live}};
 const leaveLine=(x,e)=>{if(!e.drive||!e.at)return "";const L=leaveAt(x,e);return L.land?`Leave at landing, ${tf(L.t)}`:`Leave by ${tf(L.t)}`};
 const geoCache=store.get("dc-geo",{});
-const geocode=async pid=>{if(geoCache[pid])return geoCache[pid];
+const geocode=async pid=>{const gk=places[pid].q;if(geoCache[gk])return geoCache[gk];
  const r=await fetch(`https://api.tomtom.com/search/2/geocode/${encodeURIComponent(places[pid].q)}.json?key=${TOMTOM_KEY}&limit=1&countrySet=US`);
- const p=((await r.json()).results||[])[0];if(!p)throw new Error("geocode");geoCache[pid]=p.position;store.set("dc-geo",geoCache);return p.position};
+ const p=((await r.json()).results||[])[0];if(!p)throw new Error("geocode");geoCache[gk]=p.position;store.set("dc-geo",geoCache);return p.position};
 const routeMins=async(a,b,departAt)=>{const A=await geocode(a),B=await geocode(b);
  const r=await fetch(`https://api.tomtom.com/routing/1/calculateRoute/${A.lat},${A.lon}:${B.lat},${B.lon}/json?key=${TOMTOM_KEY}&traffic=true&travelMode=car&routeType=fastest${departAt?"&departAt="+encodeURIComponent(departAt):""}`);
  if(!r.ok)throw new Error("route");return (await r.json()).routes[0].summary.travelTimeInSeconds/60};
@@ -1942,7 +1942,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.28-22";
+const APP_VERSION="2026.11.28-23";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
