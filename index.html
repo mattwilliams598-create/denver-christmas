@@ -1266,7 +1266,9 @@ const T=JSON.parse(document.getElementById("trip").textContent);
 const {places,days,bookings,forecast,flights,ideas,packing,altitude,tips,stays}=T,people=T.people||[];
 const BK=Object.fromEntries(bookings.map(b=>[b.id,b]));
 const $=id=>document.getElementById(id);
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// names people chose in their profile replace their real names everywhere text is shown (NAMES is set once profiles load)
+let NAMES=null;
+const esc=s=>{let t=String(s??"");if(NAMES)t=t.replace(NAMES.rx,m=>NAMES.map[m]);return t.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))};
 const at=(date,hm)=>new Date(`${date}T${hm}:00-07:00`);
 const dkey=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Denver",year:"numeric",month:"2-digit",day:"2-digit"});
 const clock=hm=>{const [h,m]=hm.split(":").map(Number);return `${(h%12)||12}:${String(m).padStart(2,"0")} ${h<12?"AM":"PM"}`};
@@ -1441,8 +1443,10 @@ const shortList=a=>a.length>3?listN([...a.slice(0,2),`${a.length-2} more`]):list
 const you=a=>{const i=a.indexOf(me);return i<0?a:["you",...a.filter(n=>n!==me)]};
 /* PROFILES: each person can set the name the family sees and a photo. Both live in the same Google Sheet. */
 let PROF=store.get("dc-prof",{}),pfPhoto;
-const dn=n=>(PROF[n]&&PROF[n].name)||n;
-const av=(n,s)=>{const ph=PROF[n]&&PROF[n].photo;return ph&&/^data:image\/jpeg;base64,/.test(ph)?`<img class="av" src="${ph}" alt="" style="width:${s}px;height:${s}px">`:`<span class="av" style="width:${s}px;height:${s}px;font-size:${Math.round(s*.42)}px" aria-hidden="true">${esc(dn(n)[0])}</span>`};
+const setNames=()=>{const map={};people.forEach(p=>{const d=PROF[p.name]&&PROF[p.name].name;if(d&&d!==p.name)map[p.name]=d});const ks=Object.keys(map);NAMES=ks.length?{map,rx:new RegExp("\\b("+ks.join("|")+")\\b","g")}:null};
+setNames();
+const dn=n=>n;
+const av=(n,s)=>{const ph=PROF[n]&&PROF[n].photo;return ph&&/^data:image\/jpeg;base64,/.test(ph)?`<img class="av" src="${ph}" alt="" style="width:${s}px;height:${s}px">`:`<span class="av" style="width:${s}px;height:${s}px;font-size:${Math.round(s*.42)}px" aria-hidden="true">${esc(((NAMES&&NAMES.map[n])||n)[0])}</span>`};
 const squarePhoto=file=>new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const z=Math.min(img.naturalWidth,img.naturalHeight),c=document.createElement("canvas");c.width=c.height=160;
  c.getContext("2d").drawImage(img,(img.naturalWidth-z)/2,(img.naturalHeight-z)/2,z,z,0,0,160,160);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",.8))};img.onerror=rej;img.src=u});
 const openProfile=()=>{if(!me){openWho();return}sheetIx=null;pfPhoto=undefined;const has=!!(PROF[me]&&PROF[me].photo);
@@ -1456,7 +1460,7 @@ const openProfile=()=>{if(!me){openWho();return}sheetIx=null;pfPhoto=undefined;c
 const sendProfile=async next=>{if(!rsvpOn()||!me)return;try{const r=await fetch(RSVP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({person:me,profile:next,people:people.map(p=>p.name)})});applyRS(await r.json())}catch(err){}};
 const saveProfile=async()=>{const nm=($("pfName").value||"").trim().slice(0,20),cur=PROF[me]||{};
  const next={name:nm&&nm!==me?nm:"",photo:pfPhoto===undefined?(cur.photo||""):pfPhoto};
- PROF={...PROF,[me]:next};store.set("dc-prof",PROF);closeSheet();rerender();sendProfile(next)};
+ PROF={...PROF,[me]:next};store.set("dc-prof",PROF);setNames();closeSheet();rerender();sendProfile(next)};
 const stack=(ns,s=22)=>`<span class="stack" aria-hidden="true">${ns.slice(0,3).map(n=>av(n,s)).join("")}</span>`;
 const ixOf=(x,e)=>`${days.indexOf(x)}:${x.ev.indexOf(e)}`;
 const byIx=v=>{const [d,i]=String(v).split(":").map(Number);return {x:days[d],e:days[d].ev[i]}};
@@ -1488,7 +1492,7 @@ const openMenu=btn=>{closeMenu();const ix=btn.dataset.pill,{x,e}=byIx(ix);if(!me
  btn.setAttribute("aria-expanded","true");menuFor=btn;m.querySelector("button").focus({preventScroll:true})};
 addEventListener("scroll",closeMenu,{passive:true});
 const allPlans=()=>days.flatMap(x=>x.ev.filter(e=>canRsvp(x,e)&&anchorOf(x,e)===e).map(e=>({key:evKey(x,e),day:dayLabel(x),label:e.grp?grpName(e.grp):e.label,away:people.map(p=>p.name).filter(n=>!here(x,e).includes(n))})));
-const applyRS=j=>{if(!j||!j.out)return;RS=j.out;store.set("dc-rs",RS);if(j.profiles){const mine=me&&PROF[me];PROF={...j.profiles};if(mine&&!PROF[me]){PROF[me]=mine;sendProfile(mine)}store.set("dc-prof",PROF)}
+const applyRS=j=>{if(!j||!j.out)return;RS=j.out;store.set("dc-rs",RS);if(j.profiles){const mine=me&&PROF[me];PROF={...j.profiles};if(mine&&!PROF[me]){PROF[me]=mine;sendProfile(mine)}store.set("dc-prof",PROF);setNames()}
  for(const k in MINE)if((MINE[k]==="out")===((RS[k]||[]).includes(me)))delete MINE[k];store.set("dc-mine",MINE);rerender();if(sheetOpen&&sheetIx)openRsvp(sheetIx)};
 const sendAns=async k=>{if(!rsvpOn()||!me||!MINE[k])return;
  try{const r=await fetch(RSVP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({person:me,key:k,status:MINE[k],plans:allPlans(),people:people.map(p=>p.name)})});applyRS(await r.json())}catch(err){}};
@@ -1528,7 +1532,7 @@ document.addEventListener("click",ev=>{const t=ev.target;
  if(t.closest("[data-who]")){openWho();return}
  if(t.closest("[data-prof]")){openProfile();return}
  if(t.closest("[data-pfsave]")){saveProfile();return}
- if(t.closest("[data-pfrm]")){pfPhoto="";$("pfAv").innerHTML=`<span class="av" style="width:84px;height:84px;font-size:35px">${esc(dn(me)[0])}</span>`;t.closest("[data-pfrm]").remove();return}
+ if(t.closest("[data-pfrm]")){pfPhoto="";$("pfAv").innerHTML=av(me,84).replace(/<img[^>]*>/,`<span class="av" style="width:84px;height:84px;font-size:35px">${esc(((NAMES&&NAMES.map[me])||me)[0])}</span>`);t.closest("[data-pfrm]").remove();return}
  const r=t.closest("li[data-rsvp]");if(r&&!t.closest("a,button"))openRsvp(r.dataset.rsvp)});
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&menuFor){const b=menuFor;closeMenu();b.focus();return}const r=ev.target.closest&&ev.target.closest("li[data-rsvp]");if(r&&ev.target===r&&(ev.key==="Enter"||ev.key===" ")){ev.preventDefault();openRsvp(r.dataset.rsvp)}});
 
@@ -1927,7 +1931,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.28-17";
+const APP_VERSION="2026.11.28-18";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
