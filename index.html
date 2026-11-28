@@ -117,9 +117,9 @@ p.rsvp{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.88rem;c
 .upr{margin-top:10px}
 .chv{flex:none;width:18px;height:18px;fill:none;stroke:var(--soft);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:.7}
 .rsvpl{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:7px;font-size:.84rem;color:var(--soft);line-height:1.3}
-.pill{position:relative;display:inline-flex;align-items:center;gap:2px;height:28px;padding:0 8px 0 11px;border:0;border-radius:14px;background:var(--tintbg);color:var(--tint);font:inherit;font-size:.84rem;font-weight:600;cursor:pointer;white-space:nowrap}
-.pill.out{background:rgba(118,118,128,.14);color:var(--ink)}
-.pill::after{content:"";position:absolute;inset:-8px -4px}
+.gopill{position:relative;display:inline-flex;align-items:center;gap:2px;height:28px;padding:0 8px 0 11px;border:0;border-radius:14px;background:var(--tintbg);color:var(--tint);font:inherit;font-size:.84rem;font-weight:600;cursor:pointer;white-space:nowrap}
+.gopill.out{background:rgba(118,118,128,.14);color:var(--ink)}
+.gopill::after{content:"";position:absolute;inset:-8px -4px}
 .chd{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 #pmenu{position:fixed;z-index:60;min-width:220px;padding:6px 0;border-radius:14px;background:var(--card);box-shadow:0 10px 30px rgba(0,0,0,.18),0 0 0 .5px rgba(0,0,0,.08)}
 #pmenu button{display:flex;align-items:center;gap:6px;width:100%;min-height:44px;padding:0 16px 0 10px;border:0;background:none;font:inherit;font-size:1rem;color:var(--ink);text-align:left;cursor:pointer}
@@ -173,6 +173,12 @@ li.row[data-rsvp]{cursor:pointer}
 .ib{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--tintbg);color:var(--tint);text-decoration:none;flex:none}
 .ib svg{width:22px;height:22px}
 .ib.res{background:var(--tintbg);color:var(--tint)}
+.acts.mini{align-self:flex-start;margin-top:1px}
+.sched .row{align-items:flex-start;padding-top:12px;padding-bottom:12px}
+.sched .row .tm{padding-top:2px}
+.acts.mini .ib{position:relative;width:32px;height:32px}
+.acts.mini .ib svg{width:16px;height:16px}
+.acts.mini .ib::after{content:"";position:absolute;inset:-6px}
 .badge{display:inline-block;font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--okbg);color:var(--ok);vertical-align:1px}
 .badge.go{background:var(--gobg);color:var(--go)}
 .badge.gate{background:var(--card2);color:var(--soft)}
@@ -1453,7 +1459,7 @@ const CHEVD='<svg class="chd" viewBox="0 0 24 24" aria-hidden="true"><path d="M7
 const pillLabel=(x,e)=>{const n=membersOf(x,e).length,out=!!me&&outOf(x,e).includes(me);return out?(n>1?`Sitting out ${n===2?"both":"all "+n}`:"Sitting out"):(n>2?`Going to all ${n}`:n===2?"Going to both":"Going")};
 const rsvpLine=(x,e,foot)=>{if(!rsvpOn()||!canRsvp(x,e)||(e.grp&&!foot))return "";const a=anchorOf(x,e),o=outOf(x,e),canAns=!me||here(x,e).includes(me);
  const rest=o.length?rsvpRest(x,e):"";if(!canAns&&!rest)return "";
- return `<span class="rsvpl">${canAns?`<button type="button" class="pill${me&&o.includes(me)?" out":""}" data-pill="${ixOf(x,a)}" aria-haspopup="menu" aria-expanded="false">${pillLabel(x,e)}${CHEVD}</button>`:""}${rest?`<span>${esc(rest)}</span>`:""}</span>`};
+ return `<span class="rsvpl">${canAns?`<button type="button" class="gopill${me&&o.includes(me)?" out":""}" data-pill="${ixOf(x,a)}" aria-haspopup="menu" aria-expanded="false">${pillLabel(x,e)}${CHEVD}</button>`:""}${rest?`<span>${esc(rest)}</span>`:""}</span>`};
 const upStrip=(x,e)=>{if(!rsvpOn()||!canRsvp(x,e))return "";const a=anchorOf(x,e),ix=ixOf(x,a),imOut=!!me&&outOf(x,e).includes(me),canAns=!me||here(x,e).includes(me),grp=!!a.grp;
  return `${canAns?`<div class="upq"><span>Going?</span><div class="seg" role="radiogroup" aria-label="Are you going?"><button type="button" role="radio" aria-checked="${!!me&&!imOut}" data-ans="in" data-ix="${ix}">Going</button><button type="button" role="radio" aria-checked="${imOut}" data-ans="out" data-ix="${ix}">Sitting out</button></div></div>`:""}
  <button type="button" class="upr" data-open="${ix}">${stack(goingOf(x,e))}<span class="t"><b>${esc(rsvpRest(x,e))}</b>${grp?`One answer covers ${esc(grpName(a.grp).replace(/^The /,"the ").replace(/^(Tea|Lunch|Acreage)/,m=>m.toLowerCase()))}`:"See who's going"}</span>${CHEV}</button>`};
@@ -1616,8 +1622,8 @@ const evRow=(e,opts={})=>{const p=places[e.place],b=BK[e.booking];
  const lv=opts.x&&opts.cls!=="done"&&opts.cls!=="now"?leaveLine(opts.x,e):"";
  const fl=opts.x&&opts.cls!=="done"?legLines(opts.x,e):"",tb="";
  const rv=opts.x&&rsvpOn()&&canRsvp(opts.x,e),rix=rv?ixOf(opts.x,anchorOf(opts.x,e)):"";
- return `<li class="row ${opts.cls||""}"${rv?` data-rsvp="${rix}" tabindex="0" aria-label="${esc(e.label)}: who's going"`:""}><span class="tm${e.at?"":" slot"}">${e.at?clock(e.at):esc(e.when||"")}</span><span class="tx"><b>${esc(e.label)}</b>${bits.length?`<small>${bits.join(" · ")}</small>`:""}${fl}${lv?`<small class="lv${lvSoon(opts.x,e)?" soon":""}">${esc(lv)}${tags?" "+tags:""}</small>`:tags?`<small>${tags}</small>`:""}${opts.x?rsvpLine(opts.x,e):""}</span><span class="acts">${e.booking?resBtn(e.booking):""}${tb}${opts.dir&&e.place?dirBtn(e.place):""}</span></li>`};
-const optRow=o=>`<li class="row"><span class="tx"><b>${esc(o.label)}</b>${o.note?`<small>${esc(o.note)}</small>`:(o.place?`<small>${esc(places[o.place].addr)}</small>`:"")}</span><span class="acts">${o.place?dirBtn(o.place):""}</span></li>`;
+ return `<li class="row ${opts.cls||""}"${rv?` data-rsvp="${rix}" tabindex="0" aria-label="${esc(e.label)}: who's going"`:""}><span class="tm${e.at?"":" slot"}">${e.at?clock(e.at):esc(e.when||"")}</span><span class="tx"><b>${esc(e.label)}</b>${bits.length?`<small>${bits.join(" · ")}</small>`:""}${fl}${lv?`<small class="lv${lvSoon(opts.x,e)?" soon":""}">${esc(lv)}${tags?" "+tags:""}</small>`:tags?`<small>${tags}</small>`:""}${opts.x?rsvpLine(opts.x,e):""}</span>${opts.dir&&e.place?`<span class="acts mini">${dirBtn(e.place)}</span>`:""}</li>`};
+const optRow=o=>`<li class="row"><span class="tx"><b>${esc(o.label)}</b>${o.note?`<small>${esc(o.note)}</small>`:(o.place?`<small>${esc(places[o.place].addr)}</small>`:"")}</span>${o.place?`<span class="acts mini">${dirBtn(o.place)}</span>`:""}</li>`;
 /* a day: schedule, then options, then anything else worth knowing. Shared by Today and Week. */
 const dayBody=(x,isToday,now)=>{
  let o="";
@@ -1627,7 +1633,7 @@ const dayBody=(x,isToday,now)=>{
   let cls="",next=false;
   if(isToday&&e.at){const t=at(x.date,e.at);if(t<=now)cls=now-t<45*6e4?"now":"done";else if(!nextDone){next=true;nextDone=true}}
   return evRow(e,{dir,cls,next,x})+grpFoot(x,e)}).join("")}</ul>`+wxLine(x);
- if(x.roads){const r=x.roads;o+=`<p class="lbl">Road conditions</p><ul class="list"><li class="row"><span class="tx"><b>${esc(r.route)}</b><small>${r.status?esc(r.status)+(r.checked?` · checked ${esc(r.checked)}`:""):"Live conditions and cameras from CDOT"}</small></span><span class="acts"><a class="ib" href="${esc(r.link)}" target="_blank" rel="noopener" aria-label="Live road conditions for ${esc(r.route)}">${I.road}</a></span></li></ul>`}
+ if(x.roads){const r=x.roads;o+=`<p class="lbl">Road conditions</p><ul class="list"><li class="row"><span class="tx"><b>${esc(r.route)}</b><small>${r.status?esc(r.status)+(r.checked?` · checked ${esc(r.checked)}`:""):"Live conditions and cameras from CDOT"}</small></span><span class="acts mini"><a class="ib" href="${esc(r.link)}" target="_blank" rel="noopener" aria-label="Live road conditions for ${esc(r.route)}">${I.road}</a></span></li></ul>`}
  if(x.options.length)o+=`<p class="lbl">${esc(x.optTitle||"Options")}</p><ul class="list">${x.options.map(optRow).join("")}</ul>`;
  const extra=[...x.notes];if(x.dinner)extra.unshift(`Dinner: ${x.dinner}`);
  if(extra.length)o+=`<div class="foot">${extra.map(t=>`<p>${esc(t)}</p>`).join("")}</div>`;
@@ -1898,7 +1904,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.28-4";
+const APP_VERSION="2026.11.28-5";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
