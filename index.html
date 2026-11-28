@@ -1212,7 +1212,7 @@ const legsOn=k=>{const out=[];
  return out.sort((a,b)=>a.at.localeCompare(b.at))};
 const refreshFlights=async()=>{if(todayIdx<0||document.hidden||Date.now()-flT<2*6e4)return;
  if(!legsOn(days[todayIdx].date).some(l=>l.fn))return;flT=Date.now();
- try{const r=await fetch("live.json?t="+Date.now(),{cache:"no-store"});if(r.ok){LIVE=await r.json();if(!LIVE.flights)LIVE.flights={};if(view==="today")renderToday(new Date())}}catch(e){}};
+ try{const r=await fetch("live.json?t="+Date.now(),{cache:"no-store"});if(r.ok){LIVE=await r.json();if(!LIVE.flights)LIVE.flights={};renderWeek(new Date());if(view==="today")renderToday(new Date())}}catch(e){}};
 const pillFor=st=>{const s=(st||"").toLowerCase();return s.includes("cancel")?"bad":s.includes("delay")?"late":/landed|arrived|departed|en route|in air/.test(s)?"":s?"ok":""};
 const gfl=fn=>`https://www.google.com/search?q=${encodeURIComponent(`WN ${fn.replace(/^WN/,"")} flight status`)}`;
 const flLink=fn=>`<a class="fl" href="${gfl(fn)}" target="_blank" rel="noopener">Southwest ${esc(fn.replace(/^WN/,""))}</a>`;
@@ -1519,7 +1519,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.27-39";
+const APP_VERSION="2026.11.27-40";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
