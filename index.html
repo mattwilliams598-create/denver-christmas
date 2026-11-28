@@ -1480,7 +1480,7 @@ const openRsvp=ix=>{const {x,e}=byIx(ix);if(!me){afterMe=()=>openRsvp(ix);openWh
  ${away.filter(n=>n!==me).length?`<p class="note" style="margin-top:16px;font-size:.84rem">${esc(listN(away.filter(n=>n!==me)))} ${away.filter(n=>n!==me).length===1?"hasn't":"haven't"} arrived yet.</p>`:""}
  <div class="btns" style="margin-top:20px">${p&&!grp?`<a class="btn" href="${mapsUrl(e.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}<button type="button" class="btn sec" id="sheetX">Done</button></div></div>`)};
 const TIPI='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 13.6c2.6.2 4.5 2.2 4.5 5"/></svg>';
-const tipCard=()=>rsvpOn()&&!store.get("dc-tipx",false)?`<div class="card tipk">${TIPI}<div><b>Everyone's counted in</b><p>Can't make something? Tap Going on any plan and choose Sitting out to keep others in the loop.</p></div><button type="button" class="x" data-tipx aria-label="Close tip"><span>×</span></button></div>`:"";
+const tipCard=()=>rsvpOn()&&!store.get("dc-tipx",false)?`<div class="card tipk">${TIPI}<div><b>Everyone's counted in</b><p>Need a rest and want to sit out of an activity? Tap Going on any event and choose Sitting out to keep others in the loop.</p></div><button type="button" class="x" data-tipx aria-label="Close tip"><span>×</span></button></div>`:"";
 document.addEventListener("click",ev=>{const t=ev.target;
  const m=t.closest("[data-me]");if(m){me=m.dataset.me;store.set("dc-me",me);const pp=people.find(p=>p.name===me);if(pp)setStay(pp.stay);
   const f=afterMe;afterMe=null;if(f)f();else closeSheet();rerender();refreshRsvp(true);return}
@@ -1882,7 +1882,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.28-10";
+const APP_VERSION="2026.11.28-11";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
