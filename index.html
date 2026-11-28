@@ -1548,10 +1548,10 @@ const pushPost=(path,o)=>fetch(PUSH_URL.replace(/\/+$/,"")+path,{method:"POST",h
 const pushKey=async()=>PUSH.vk||(PUSH.vk=(await (await fetch(PUSH_URL.replace(/\/+$/,"")+"/key")).json()).key);
 const getSub=async make=>{const reg=await navigator.serviceWorker.ready;return (await reg.pushManager.getSubscription())||(make?await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(await pushKey())}):null)};
 const syncPush=async sub=>{if(!me||!sub)return;try{const j=await pushPost("/sub",{sub:sub.toJSON(),name:me,prefs:pushPrefs()});if(j.ok){PUSH.ep=sub.endpoint;PUSH.name=me;PUSH.t=Date.now();savePush()}}catch(e){}};
-const turnOnPush=async()=>{if(pushBusy)return;pushBusy=true;PUSH.seen=true;savePush();
- try{const perm=await Notification.requestPermission();if(perm!=="granted")return;
+const turnOnPush=async()=>{if(pushBusy)return;pushBusy=true;
+ try{const perm=await Notification.requestPermission();PUSH.seen=true;savePush();if(perm!=="granted")return;
   const sub=await getSub(true);PUSH.on=true;pushJustOn=true;PUSHMSG="";savePush();await syncPush(sub)}
- catch(e){PUSHMSG="Couldn't turn on notifications. Check your connection and try again."}
+ catch(e){PUSH.seen=true;savePush();PUSHMSG="Couldn't turn on notifications. Check your connection and try again."}
  finally{pushBusy=false;rerender()}};
 const checkPush=async()=>{if(!pushAble()||!PUSH.on)return;if(pushPerm()!=="granted"){PUSH.on=false;savePush();rerender();return}
  try{const sub=await getSub(true);if(sub.endpoint!==PUSH.ep||PUSH.name!==me||Date.now()-(PUSH.t||0)>2*864e5)syncPush(sub)}catch(e){}};
@@ -1992,7 +1992,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.28-31";
+const APP_VERSION="2026.11.28-32";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
