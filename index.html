@@ -53,7 +53,7 @@ h1,h2,h3,p{margin:0}
 .view{display:none}.view.on{display:block}
 
 /* headers */
-.hdr{background:var(--pine);color:#fff;padding:calc(env(safe-area-inset-top) + 28px) 20px 22px}
+.hdr{background:var(--pine);color:#fff;padding:calc(env(safe-area-inset-top) + 24px) 20px 18px}
 .framed .hdr{padding-top:56px}.framed .sb{display:none}
 .hdr h1{font-size:2.5rem;line-height:1.02}
 .hdr h1 span{color:var(--gold)}
@@ -91,13 +91,14 @@ h1,h2,h3,p{margin:0}
 @keyframes fall{to{transform:translate(-30px,360px)}}
 
 /* section headers, cards, lists */
-.sh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:26px 20px 8px}
+.sh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:22px 20px 8px}
 .sh h2{font-size:1.3rem;font-weight:700}
 .sh a,.sh span{font-size:.9rem;color:var(--soft);text-decoration:none}
 .sh a{color:var(--tint);font-weight:600}
 .card{background:var(--card);border-radius:16px;margin:0 16px 16px;overflow:hidden}
 .pad{padding:16px}
 .art{display:block;width:100%;height:auto;aspect-ratio:320/140}
+.art.wide{aspect-ratio:320/92}
 .dtitle{font-size:2rem;line-height:1.05;margin-top:2px}
 .dk{color:var(--soft);font-weight:700;font-size:.82rem;text-transform:uppercase;letter-spacing:.02em}
 .wx{display:flex;gap:8px;align-items:center;margin:0;padding:11px 16px;border-top:.5px solid var(--sep);color:var(--soft);font-size:.84rem;line-height:1.3}
@@ -113,10 +114,12 @@ h1,h2,h3,p{margin:0}
 .stack{display:inline-flex;flex:none}.stack .av+.av{margin-left:-7px}
 small.rsvp{color:var(--soft)}small.rsvp b{color:var(--ink);font-weight:600}
 p.rsvp{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.88rem;color:var(--soft)}p.rsvp b{color:var(--ink);font-weight:600}.mm{color:var(--go);font-weight:600}
-.upr{display:flex;align-items:center;gap:10px;width:100%;margin-top:14px;padding:10px 10px 10px 14px;min-height:52px;border:0;border-radius:14px;background:var(--card2);font:inherit;text-align:left;cursor:pointer}
+.upr{display:flex;align-items:center;gap:10px;margin-top:12px;padding:8px 10px 8px 12px;min-height:48px;border-radius:14px;background:var(--card2)}
+.upw{flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:0;background:none;padding:0;font:inherit;font-size:.88rem;color:var(--ink);text-align:left;cursor:pointer}.upw .t{line-height:1.3}
 .upr{margin-top:10px}
 .chv{flex:none;width:18px;height:18px;fill:none;stroke:var(--soft);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:.7}
-.rsvpl{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:7px;font-size:.84rem;color:var(--soft);line-height:1.3}
+.rsvpl small.lv{margin:0}.rsvpl .badge{margin:0}
+.rsvpl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:5px;font-size:.84rem;color:var(--soft);line-height:1.3}
 .gopill{position:relative;display:inline-flex;align-items:center;gap:2px;height:28px;padding:0 8px 0 11px;border:0;border-radius:14px;background:var(--tintbg);color:var(--tint);font:inherit;font-size:.84rem;font-weight:600;cursor:pointer;white-space:nowrap}
 .gopill.out{background:rgba(118,118,128,.14);color:var(--ink)}
 .gopill::after{content:"";position:absolute;inset:-8px -4px}
@@ -201,7 +204,9 @@ a.fl{color:var(--tint);font-weight:600;text-decoration:none}
 .bul li{margin:4px 0}
 .foot{padding:12px 16px 14px;color:var(--soft);font-size:.9rem;border-top:.5px solid var(--sep)}
 .foot b{color:var(--ink);font-weight:600}
-.btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:10px;margin-top:14px}
+.btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin-top:12px}
+#bookBody .btn{min-height:40px;font-size:.9rem}
+.hc{font-size:.84rem;color:var(--soft);font-weight:500}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;background:var(--tint);color:#fff;font-weight:600;text-decoration:none;font-size:.94rem;border:0;font-family:inherit}
 .btn svg{width:20px;height:20px}
 .btn.sec{background:var(--tintbg);color:var(--tint)}
@@ -212,8 +217,8 @@ a.fl{color:var(--tint);font-weight:600;text-decoration:none}
 .empty{padding:16px;color:var(--soft)}
 
 /* week */
-details.day{background:var(--card);border-radius:16px;margin:0 16px 12px;overflow:hidden}
-details.day>summary{display:flex;align-items:center;gap:12px;padding:10px 16px;min-height:68px;list-style:none;cursor:pointer}
+details.day{background:var(--card);border-radius:16px;margin:0 16px 8px;overflow:hidden}
+details.day>summary{display:flex;align-items:center;gap:12px;padding:8px 16px;min-height:60px;list-style:none;cursor:pointer}
 details.day>summary::-webkit-details-marker{display:none}
 .thumb{width:72px;height:50px;border-radius:10px;overflow:hidden;flex:none;background:var(--pine)}
 .thumb svg{display:block;width:100%;height:100%}
@@ -314,12 +319,12 @@ button.btn{cursor:pointer}
 </section>
 
 <section class="view" id="v-week" aria-label="The week">
-  <header class="hdr"><h1 class="fest">The <span>week</span></h1><p class="sub">Thu, Dec 17, to Fri, Dec 25. Anyone can sit out of any activity. Tap a day to open it.</p></header>
+  <header class="hdr"><h1 class="fest">The <span>week</span></h1><p class="sub">Thu, Dec 17, to Fri, Dec 25</p></header>
   <div id="weekBody" style="padding-top:16px"></div>
 </section>
 
 <section class="view" id="v-bookings" aria-label="Bookings">
-  <header class="hdr"><h1 class="fest">Book<span>ings</span></h1><p class="sub">Reservations and tickets, places we can just walk into, and more to do.</p></header>
+  <header class="hdr"><h1 class="fest">Book<span>ings</span></h1><p class="sub">Reservations, tickets and more to do</p></header>
   <div id="bookBody"></div>
 </section>
 
@@ -329,7 +334,7 @@ button.btn{cursor:pointer}
 </section>
 
 <section class="view" id="v-info" aria-label="Trip info">
-  <header class="hdr"><h1 class="fest">Trip <span>info</span></h1><p class="sub">Where everyone's staying, flights, packing and tips.</p></header>
+  <header class="hdr"><h1 class="fest">Trip <span>info</span></h1><p class="sub">Stays, flights, packing and tips</p></header>
   <div id="infoBody"></div>
 </section>
 
@@ -677,15 +682,13 @@ button.btn{cursor:pointer}
      "label": "Tea at the Dushanbe Teahouse",
      "place": "dushanbe",
      "booking": "dushanbe",
-     "note": "Reservation needed for tea or dinner",
-     "grp": "boulder"
+     "note": "Reservation needed for tea or dinner"
     },
     {
      "when": "Evening",
      "label": "Dinner at Avanti food hall",
      "place": "avanti",
-     "note": "Food hall on Pearl Street",
-     "grp": "boulder"
+     "note": "Food hall on Pearl Street"
     }
    ],
    "options": [],
@@ -719,8 +722,7 @@ button.btn{cursor:pointer}
      "when": "Lunch",
      "label": "Lunch at the Golden Mill",
      "place": "goldenmill",
-     "note": "Food hall with a self-pour tap wall",
-     "grp": "golden"
+     "note": "Food hall with a self-pour tap wall"
     },
     {
      "at": "14:00",
@@ -729,8 +731,7 @@ button.btn{cursor:pointer}
      "booking": "coors",
      "drive": 5,
      "from": "goldenmill",
-     "buf": 10,
-     "grp": "golden"
+     "buf": 10
     }
    ],
    "options": [],
@@ -765,8 +766,7 @@ button.btn{cursor:pointer}
      "note": "Sunset views over the Front Range",
      "drive": 25,
      "from": "home",
-     "buf": 5,
-     "grp": "evening"
+     "buf": 5
     },
     {
      "at": "19:00",
@@ -775,8 +775,7 @@ button.btn{cursor:pointer}
      "booking": "putt",
      "drive": 20,
      "from": "acreage",
-     "buf": 5,
-     "grp": "evening"
+     "buf": 5
     }
    ],
    "options": [],
@@ -804,22 +803,19 @@ button.btn{cursor:pointer}
      "when": "On the way",
      "label": "Cherry pie stop",
      "place": "cherry",
-     "note": "Colorado Cherry Company on US-36",
-     "grp": "estes"
+     "note": "Colorado Cherry Company on US-36"
     },
     {
      "when": "Then",
      "label": "Downtown Estes Park",
      "place": "estes",
-     "note": "About 1 hr 15 min from home",
-     "grp": "estes"
+     "note": "About 1 hr 15 min from home"
     },
     {
      "when": "Maybe",
      "label": "Rocky Mountain National Park",
      "place": "rmnp",
-     "note": "Pay at the gate; no reservation",
-     "grp": "estes"
+     "note": "Pay at the gate; no reservation"
     }
    ],
    "options": [],
@@ -1254,12 +1250,7 @@ button.btn{cursor:pointer}
    "inAt": "15:00"
   }
  ],
- "groups": {
-  "boulder": "Tea and dinner in Boulder",
-  "golden": "Lunch and the Coors tour",
-  "evening": "Acreage and putt-putt",
-  "estes": "The Estes Park day"
- }
+ "groups": {}
 }
 </script>
 
@@ -1457,12 +1448,12 @@ const CHEV='<svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 
 // iOS-style pop-up button: shows your answer, tap for Going / Sitting out
 const CHEVD='<svg class="chd" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>';
 const pillLabel=(x,e)=>{const n=membersOf(x,e).length,out=!!me&&outOf(x,e).includes(me);return out?(n>1?`Sitting out ${n===2?"both":"all "+n}`:"Sitting out"):(n>2?`Going to all ${n}`:n===2?"Going to both":"Going")};
-const rsvpLine=(x,e,foot)=>{if(!rsvpOn()||!canRsvp(x,e)||(e.grp&&!foot))return "";const a=anchorOf(x,e),o=outOf(x,e),canAns=!me||here(x,e).includes(me);
+const rsvpBits=(x,e,foot)=>{if(!rsvpOn()||!canRsvp(x,e)||(e.grp&&!foot))return "";const a=anchorOf(x,e),o=outOf(x,e),canAns=!me||here(x,e).includes(me);
  const rest=o.length?rsvpRest(x,e):"";if(!canAns&&!rest)return "";
- return `<span class="rsvpl">${canAns?`<button type="button" class="gopill${me&&o.includes(me)?" out":""}" data-pill="${ixOf(x,a)}" aria-haspopup="menu" aria-expanded="false">${pillLabel(x,e)}${CHEVD}</button>`:""}${rest?`<span>${esc(rest)}</span>`:""}</span>`};
-const upStrip=(x,e)=>{if(!rsvpOn()||!canRsvp(x,e))return "";const a=anchorOf(x,e),ix=ixOf(x,a),imOut=!!me&&outOf(x,e).includes(me),canAns=!me||here(x,e).includes(me),grp=!!a.grp;
- return `${canAns?`<div class="upq"><span>Going?</span><div class="seg" role="radiogroup" aria-label="Are you going?"><button type="button" role="radio" aria-checked="${!!me&&!imOut}" data-ans="in" data-ix="${ix}">Going</button><button type="button" role="radio" aria-checked="${imOut}" data-ans="out" data-ix="${ix}">Sitting out</button></div></div>`:""}
- <button type="button" class="upr" data-open="${ix}">${stack(goingOf(x,e))}<span class="t"><b>${esc(rsvpRest(x,e))}</b>${grp?`One answer covers ${esc(grpName(a.grp).replace(/^The /,"the ").replace(/^(Tea|Lunch|Acreage)/,m=>m.toLowerCase()))}`:"See who's going"}</span>${CHEV}</button>`};
+ return `${canAns?`<button type="button" class="gopill${me&&o.includes(me)?" out":""}" data-pill="${ixOf(x,a)}" aria-haspopup="menu" aria-expanded="false">${pillLabel(x,e)}${CHEVD}</button>`:""}${rest?`<span class="who">${esc(rest)}</span>`:""}`};
+const rsvpLine=(x,e,foot)=>{const b=rsvpBits(x,e,foot);return b?`<span class="rsvpl">${b}</span>`:""};
+const upStrip=(x,e)=>{if(!rsvpOn()||!canRsvp(x,e))return "";const a=anchorOf(x,e),ix=ixOf(x,a),canAns=!me||here(x,e).includes(me),out=!!me&&outOf(x,e).includes(me);
+ return `<div class="upr"><button type="button" class="upw" data-open="${ix}">${stack(goingOf(x,e))}<span class="t">${esc(rsvpRest(x,e))}</span></button>${canAns?`<button type="button" class="gopill${out?" out":""}" data-pill="${ix}" aria-haspopup="menu" aria-expanded="false">${pillLabel(x,e)}${CHEVD}</button>`:""}</div>`};
 let menuFor=null;
 const closeMenu=()=>{const m=$("pmenu");if(m)m.remove();if(menuFor){menuFor.setAttribute("aria-expanded","false");menuFor=null}};
 const openMenu=btn=>{closeMenu();const ix=btn.dataset.pill,{x,e}=byIx(ix);if(!me){afterMe=()=>openRsvp(ix);openWho();return}
@@ -1622,7 +1613,7 @@ const evRow=(e,opts={})=>{const p=places[e.place],b=BK[e.booking];
  const lv=opts.x&&opts.cls!=="done"&&opts.cls!=="now"?leaveLine(opts.x,e):"";
  const fl=opts.x&&opts.cls!=="done"?legLines(opts.x,e):"",tb="";
  const rv=opts.x&&rsvpOn()&&canRsvp(opts.x,e),rix=rv?ixOf(opts.x,anchorOf(opts.x,e)):"";
- return `<li class="row ${opts.cls||""}"${rv?` data-rsvp="${rix}" tabindex="0" aria-label="${esc(e.label)}: who's going"`:""}><span class="tm${e.at?"":" slot"}">${e.at?clock(e.at):esc(e.when||"")}</span><span class="tx"><b>${esc(e.label)}</b>${bits.length?`<small>${bits.join(" · ")}</small>`:""}${fl}${lv?`<small class="lv${lvSoon(opts.x,e)?" soon":""}">${esc(lv)}${tags?" "+tags:""}</small>`:tags?`<small>${tags}</small>`:""}${opts.x?rsvpLine(opts.x,e):""}</span>${opts.dir&&e.place?`<span class="acts mini">${dirBtn(e.place)}</span>`:""}</li>`};
+ return `<li class="row ${opts.cls||""}"${rv?` data-rsvp="${rix}" tabindex="0" aria-label="${esc(e.label)}: who's going"`:""}><span class="tm${e.at?"":" slot"}">${e.at?clock(e.at):esc(e.when||"")}</span><span class="tx"><b>${esc(e.label)}</b>${bits.length?`<small>${bits.join(" · ")}</small>`:""}${fl}${(()=>{const rb=opts.x?rsvpBits(opts.x,e):"";return lv||tags||rb?`<span class="rsvpl">${lv?`<small class="lv${lvSoon(opts.x,e)?" soon":""}">${esc(lv)}</small>`:""}${tags}${rb}</span>`:""})()}</span>${opts.dir&&e.place?`<span class="acts mini">${dirBtn(e.place)}</span>`:""}</li>`};
 const optRow=o=>`<li class="row"><span class="tx"><b>${esc(o.label)}</b>${o.note?`<small>${esc(o.note)}</small>`:(o.place?`<small>${esc(places[o.place].addr)}</small>`:"")}</span>${o.place?`<span class="acts mini">${dirBtn(o.place)}</span>`:""}</li>`;
 /* a day: schedule, then options, then anything else worth knowing. Shared by Today and Week. */
 const dayBody=(x,isToday,now)=>{
@@ -1639,7 +1630,7 @@ const dayBody=(x,isToday,now)=>{
  if(extra.length)o+=`<div class="foot">${extra.map(t=>`<p>${esc(t)}</p>`).join("")}</div>`;
  return o;
 };
-const dayHead=(x,label)=>`${art(x.art,"art",x.t)}<div class="pad" style="padding-bottom:6px">${label?`<p class="dk">${esc(label)}</p>`:""}<h2 class="fest dtitle">${esc(x.t)}</h2></div>`;
+const dayHead=(x,label)=>`${art(x.art,"art wide",x.t)}<div class="pad" style="padding-bottom:6px">${label?`<p class="dk">${esc(label)}</p>`:""}<h2 class="fest dtitle">${esc(x.t)}</h2></div>`;
 const linkRow=(href,title,sub)=>`<li><a class="row" href="${href}" style="color:inherit;text-decoration:none"><span class="tx"><b>${esc(title)}</b><small>${esc(sub)}</small></span>${I.chev}</a></li>`;
 
 /* TODAY */
@@ -1675,17 +1666,17 @@ const renderWeek=now=>{
  $("weekBody").innerHTML=(me?tipCard().replace("tipk","tipk wk"):"")+days.map((x,i)=>{
   const past=phase==="after"||(phase==="during"&&i<todayIdx),isT=i===todayIdx;
   const nb=x.ev.filter(e=>BK[e.booking]&&BK[e.booking].status==="booked").length;
-  return `<details class="day${past?" past":""}" id="day-${x.date.slice(-2)}"${isT?" open":""}><summary><span class="thumb">${art(x.art,"",x.t)}</span><span class="tx"><small>${esc(dayLabel(x))}${isT?`<span class="tag">Today</span>`:""}</small><b>${esc(x.t)}</b>${nb?`<small class="bk">${nb} booked</small>`:""}</span>${wxGlance(x)}${I.chev}</summary>${dayBody(x,isT,now)}</details>`}).join("");
+  return `<details class="day${past?" past":""}" id="day-${x.date.slice(-2)}"${isT?" open":""}><summary><span class="thumb">${art(x.art,"",x.t)}</span><span class="tx"><small>${esc(dayLabel(x))}${isT?`<span class="tag">Today</span>`:""}</small><b>${esc(x.t)}</b></span>${wxGlance(x)}${I.chev}</summary>${dayBody(x,isT,now)}</details>`}).join("");
 };
 
 /* BOOKINGS: every card has the same parts in the same order */
 const headcount=b=>{if(!rsvpOn())return "";const x=days.find(d=>d.ev.some(e=>e.booking===b.id));if(!x)return "";const e=x.ev.find(e=>e.booking===b.id);if(!canRsvp(x,e))return "";
  const g=goingOf(x,e),n=parseInt(b.party,10);
- return `<p class="rsvp">${stack(g,20)}<span><b>${g.length} going</b>${b.status==="booked"&&n?(n===g.length?" · matches the booking":g.length>n?` · <span class="mm">booked for ${n}</span>`:` · booked for ${n}`):""}</span></p>`};
+ return ` <span class="hc">${g.length} going${b.status==="booked"&&n&&g.length>n?` · <span class="mm">${g.length-n} more than booked</span>`:""}</span>`};
 const renderBookings=()=>{
  const card=b=>{const p=places[b.place],d=days.find(x=>x.date===b.date);
   const when=[d?dayLabel(d):"",b.at?clock(b.at):""].filter(Boolean).join(" · ");
-  return `<article class="card"><div class="pad">${when?`<p class="dk">${esc(when)}</p>`:""}<h3 class="bt">${esc(b.what)}</h3>${b.status==="gate"?"":`<p class="meta">${bkBadge(b)}</p>`}${headcount(b)}
+  return `<article class="card"><div class="pad">${when?`<p class="dk">${esc(when)}</p>`:""}<h3 class="bt">${esc(b.what)}</h3>${b.status==="gate"?"":`<p class="meta">${bkBadge(b)}${headcount(b)}</p>`}
   <p class="note">${p?esc(p.addr):""}${b.ref?` · Confirmation <b class="ref">${esc(b.ref)}</b>`:""}</p>${b.note?`<p class="note">${esc(b.note)}</p>`:""}
   <div class="btns">${b.link?`<a class="btn" href="${esc(b.link)}" target="_blank" rel="noopener">${b.linkLabel==="Tickets"?I.tix:I.res}${esc(b.linkLabel)}</a>`:""}${p?`<a class="btn sec" href="${mapsUrl(b.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}</div></div></article>`};
  const by=s=>bookings.filter(b=>b.status===s).sort((a,b)=>(a.date+a.at).localeCompare(b.date+b.at));
@@ -1708,7 +1699,7 @@ const renderPack=()=>{
 
 /* INFO */
 const renderInfo=()=>{
- let o=`<div class="sh"><h2>Where we're staying</h2></div><div class="card"><ul class="list"><li class="row"><span class="tx"><b>${me?esc(me):"Who are you?"}</b><small>${me?`Staying at ${esc(fromName(myStay))} · leave-by times start there`:"Pick your name so leave-by times start from where you're staying"}</small></span><span class="acts"><button type="button" class="chip" data-who>${me?"Change":"Choose"}</button></span></li></ul></div><div class="card" style="margin-top:12px"><ul class="list">${stays.map(s=>{const p=places[s.place];return `<li class="row"><span class="tx"><b>${esc(s.label||p.name)}</b><small>${esc(s.who)}</small><small>${esc(p.addr)}</small></span><span class="acts">${dirBtn(s.place)}</span></li>`}).join("")}</ul></div>`;
+ let o=`<div class="sh"><h2>Where we're staying</h2></div><div class="card"><ul class="list"><li class="row"><span class="tx"><b>${me?esc(me):"Who are you?"}</b><small>${me?`Staying at ${esc(fromName(myStay))} · leave-by times start there`:"Pick your name so leave-by times start from where you're staying"}</small></span><span class="acts"><button type="button" class="chip" data-who>${me?"Change":"Choose"}</button></span></li></ul></div><div class="card" style="margin-top:12px"><ul class="list">${stays.map(s=>{const p=places[s.place];return `<li class="row"><span class="tx"><b>${esc(s.label||p.name)}</b><small>${esc(s.who)}</small><small>${esc(p.addr)}</small></span><span class="acts mini">${dirBtn(s.place)}</span></li>`}).join("")}</ul></div>`;
  o+=`<div class="sh"><h2>Flights</h2><span>Tap a flight to track it</span></div><div class="card"><ul class="list">${flights.map(f=>`<li class="row"><span class="tx"><b>${esc(f.who)}</b>${f.arrive?`<small>Lands ${esc(f.arrive)}${f.inFlight?" · "+flLink(f.inFlight):""}${f.pickup?" · "+esc(f.pickup==="Rental car"?"Rental car":"Pickup: "+f.pickup):""}</small>`:""}<small>Flies home ${esc(f.leave)}${f.outFlight?" · "+flLink(f.outFlight):""}</small></span></li>`).join("")}</ul><p class="foot">Christmas morning, everyone leaves for the airport at 7:15 AM.</p></div>`;
  o+=`<div class="sh"><h2>Packing</h2></div><ul class="card list">${linkRow("#pack","Packing list",packN===packT?`All ${packT} packed`:`${packN} of ${packT} packed`)}</ul>`;
  o+=`<div class="sh"><h2>Good to know</h2></div><div class="card">${tips.map(a=>`<div class="tip"><h3>${esc(a.h)}</h3><p>${esc(a.p)}</p></div>`).join("")}</div>`;
@@ -1904,7 +1895,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.28-5";
+const APP_VERSION="2026.11.28-6";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
