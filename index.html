@@ -109,6 +109,31 @@ h1,h2,h3,p{margin:0}
 .seg button{flex:1;min-height:34px;border:0;border-radius:7px;background:none;font:inherit;font-size:.92rem;font-weight:600;color:var(--ink);cursor:pointer}
 .seg button[aria-checked=true]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.04)}
 .stay h3{font-size:1.05rem;font-weight:700}
+.av{display:inline-grid;place-items:center;flex:none;border-radius:50%;background:linear-gradient(#aab0ba,#868b95);color:#fff;font-weight:600;box-shadow:0 0 0 2px var(--card);line-height:1}
+.stack{display:inline-flex;flex:none}.stack .av+.av{margin-left:-7px}
+small.rsvp{color:var(--soft)}small.rsvp b{color:var(--ink);font-weight:600}
+p.rsvp{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.88rem;color:var(--soft)}p.rsvp b{color:var(--ink);font-weight:600}.mm{color:var(--go);font-weight:600}
+.upr{display:flex;align-items:center;gap:10px;margin-top:14px;padding:10px 12px 10px 14px;border-radius:14px;background:var(--card2)}
+.upr .t{flex:1;min-width:0;font-size:.86rem;color:var(--soft);line-height:1.3}.upr .t b{display:block;color:var(--ink);font-size:.97rem;font-weight:600}
+.chip{flex:none;border:0;border-radius:999px;min-height:34px;padding:0 14px;font:inherit;font-weight:600;font-size:.88rem;background:var(--tintbg);color:var(--tint);cursor:pointer}
+.whog{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 4px;margin:8px 0 4px}
+.who1{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:none;font:inherit;font-size:.88rem;font-weight:600;color:var(--ink);cursor:pointer;padding:4px 0;min-height:44px}
+.who1.sel .av{box-shadow:0 0 0 3px var(--card),0 0 0 5.5px var(--tint)}
+.lbl2{font-size:.76rem;font-weight:600;color:var(--soft);text-transform:uppercase;letter-spacing:.03em;margin-top:12px}
+.ppl{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 4px;margin-top:10px}
+.ppl .p{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:.82rem;font-weight:600;text-align:center}
+.ppl.dim .p{color:var(--soft)}.ppl.dim .av{opacity:.55}
+.hd{display:flex;justify-content:space-between;align-items:baseline;margin-top:20px}.hd h3{font-size:1.05rem;font-weight:700;margin:0}.hd span{color:var(--soft);font-size:.88rem}
+.q{margin-top:18px;font-weight:600}
+.tipk.wk{margin:0 0 12px}
+.sheet.plain .grab{background:rgba(0,0,0,.18)}
+.tipk{position:relative;display:flex;gap:12px;align-items:flex-start;margin-top:14px;padding:14px 44px 14px 14px}
+.tipk>svg{flex:none;width:26px;height:26px;fill:none;stroke:var(--tint);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tipk b{display:block;font-size:.98rem}.tipk p{margin:2px 0 0;color:var(--soft);font-size:.88rem;line-height:1.35}
+.tipk .x{position:absolute;top:6px;right:6px;width:44px;height:44px;border:0;background:none;display:grid;place-items:center;cursor:pointer}
+.tipk .x span{width:24px;height:24px;border-radius:50%;background:rgba(118,118,128,.14);display:grid;place-items:center;color:var(--soft);font-size:15px;font-weight:700}
+li.row[data-rsvp]{cursor:pointer}
+@media (prefers-color-scheme:dark){.sheet.plain .grab{background:rgba(255,255,255,.3)}}
 @media (prefers-color-scheme:dark){.seg{background:rgba(118,118,128,.24)}.seg button[aria-checked=true]{background:#636366}}
 .list{list-style:none;margin:0;padding:0}
 .card.list{margin:0 16px 16px}
@@ -1144,6 +1169,58 @@ button.btn{cursor:pointer}
    "place": "hotel",
    "who": "Keith and Sandy"
   }
+ ],
+ "people": [
+  {
+   "name": "Matt",
+   "stay": "home"
+  },
+  {
+   "name": "Susan",
+   "stay": "home"
+  },
+  {
+   "name": "Jennifer",
+   "stay": "home",
+   "inDate": "2026-12-18",
+   "inAt": "07:10"
+  },
+  {
+   "name": "Jared",
+   "stay": "airbnb",
+   "inDate": "2026-12-17",
+   "inAt": "19:30"
+  },
+  {
+   "name": "Nikki",
+   "stay": "airbnb",
+   "inDate": "2026-12-17",
+   "inAt": "19:30"
+  },
+  {
+   "name": "Will",
+   "stay": "airbnb",
+   "inDate": "2026-12-17",
+   "inAt": "19:30"
+  },
+  {
+   "name": "Emily",
+   "stay": "airbnb",
+   "inDate": "2026-12-17",
+   "inAt": "19:30"
+  },
+  {
+   "name": "Keith",
+   "stay": "hotel",
+   "inDate": "2026-12-19",
+   "inAt": "15:00"
+  },
+  {
+   "name": "Sandy",
+   "stay": "hotel",
+   "inDate": "2026-12-19",
+   "inAt": "15:00"
+  }
  ]
 }
 </script>
@@ -1151,7 +1228,7 @@ button.btn{cursor:pointer}
 <script>
 {
 const T=JSON.parse(document.getElementById("trip").textContent);
-const {places,days,bookings,forecast,flights,ideas,packing,altitude,tips,stays}=T;
+const {places,days,bookings,forecast,flights,ideas,packing,altitude,tips,stays}=T,people=T.people||[];
 const BK=Object.fromEntries(bookings.map(b=>[b.id,b]));
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1305,9 +1382,73 @@ const seg=()=>`<div class="seg" role="radiogroup" aria-label="Where you're stayi
 let DRV=store.get("dc-drv",{});
 const estDrive=(x,e)=>{const o=origin(e);if(o===e.from)return e.drive;const v=DRV[o+"|"+x.date+"|"+e.at];return v==null?e.drive:Math.max(1,e.drive+v)};
 const rerender=()=>{const now=new Date(),open=[...document.querySelectorAll("#weekBody details[open]")].map(d=>d.id);
- renderToday(now);renderWeek(now);open.forEach(id=>{const d=$(id);if(d)d.open=true});renderInfo()};
-document.addEventListener("click",ev=>{const b=ev.target.closest("[data-stay]");if(!b)return;
- myStay=b.dataset.stay;store.set("dc-stay",myStay);for(const k in LIVE_DRIVE)delete LIVE_DRIVE[k];trafficT=0;rerender();estimateStay();refreshTraffic()});
+ renderToday(now);renderWeek(now);open.forEach(id=>{const d=$(id);if(d)d.open=true});renderBookings();renderInfo()};
+const setStay=st=>{if(st===myStay)return;myStay=st;store.set("dc-stay",myStay);for(const k in LIVE_DRIVE)delete LIVE_DRIVE[k];trafficT=0;estimateStay();refreshTraffic()};
+
+/* WHO'S GOING: everyone counts as going to each plan once they've arrived; people tap a plan to sit it out.
+   Answers go to Matt's Google Sheet through a small Apps Script web app, and everyone sees who's out. */
+const RSVP_URL="";
+let me=store.get("dc-me","");if(me&&!people.some(p=>p.name===me))me="";
+let RS=store.get("dc-rs",{});                 // plan key -> names sitting out, as the sheet last said
+let MINE=store.get("dc-mine",{});             // plan key -> "out" | "in": my answers the sheet hasn't confirmed yet
+const rsvpOn=()=>!!RSVP_URL&&people.length>0;
+const evKey=(x,e)=>x.date+"|"+e.label;
+const canRsvp=(x,e)=>{if(e.rsvp!=null)return !!e.rsvp;if(!e.place||e.place==="den")return false;const i=x.ev.indexOf(e);return !(i>0&&x.ev[i-1].place===e.place)};
+const here=(x,e)=>people.filter(p=>!p.inDate||+at(x.date,e.at||"12:00")>=+at(p.inDate,p.inAt)).map(p=>p.name);
+const outOf=(x,e)=>{const k=evKey(x,e),s=new Set(RS[k]||[]);if(me&&MINE[k]==="out")s.add(me);if(me&&MINE[k]==="in")s.delete(me);return here(x,e).filter(n=>s.has(n))};
+const goingOf=(x,e)=>{const o=outOf(x,e);return here(x,e).filter(n=>!o.includes(n))};
+const listN=a=>a.length<2?a.join(""):a.length===2?a.join(" and "):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
+const shortList=a=>a.length>3?listN([...a.slice(0,2),`${a.length-2} more`]):listN(a);
+const you=a=>{const i=a.indexOf(me);return i<0?a:["you",...a.filter(n=>n!==me)]};
+const av=(n,s)=>`<span class="av" style="width:${s}px;height:${s}px;font-size:${Math.round(s*.42)}px" aria-hidden="true">${esc(n[0])}</span>`;
+const stack=(ns,s=22)=>`<span class="stack" aria-hidden="true">${ns.slice(0,3).map(n=>av(n,s)).join("")}</span>`;
+const ixOf=(x,e)=>`${days.indexOf(x)}:${x.ev.indexOf(e)}`;
+const byIx=v=>{const [d,i]=String(v).split(":").map(Number);return {x:days[d],e:days[d].ev[i]}};
+const rsvpLine=(x,e)=>{if(!rsvpOn()||!canRsvp(x,e))return "";const o=outOf(x,e),g=goingOf(x,e);if(!o.length)return "";
+ const t=!g.length?"<b>No one's going</b>":o.length===1&&o[0]===me?`<b>${g.length} going</b> · you're out`:o.length<=g.length?`<b>${g.length} going</b> · ${esc(shortList(you(o)))} out`:`<b>${g.length} going:</b> ${esc(shortList(you(g)))}`;
+ return `<small class="rsvp">${t}</small>`};
+const upStrip=(x,e)=>{if(!rsvpOn()||!canRsvp(x,e)||(me&&!here(x,e).includes(me)))return "";const o=outOf(x,e),g=goingOf(x,e),imOut=!!me&&o.includes(me),ix=ixOf(x,e);
+ const others=o.filter(n=>n!==me);
+ const t=imOut?"You're sitting out":others.length?`${g.length} going${me?", including you":""}`:"Everyone's going";
+ const sub=imOut?(others.length?`${g.length} going`:"Everyone else is going"):others.length?`${shortList(others)} ${others.length===1?"is":"are"} out`:me?"Including you":"Tap Sit out if you can't make it";
+ return `<div class="upr">${stack(g)}<span class="t"><b>${esc(t)}</b>${esc(sub)}</span><button type="button" class="chip" data-ans="${imOut?"in":"out"}" data-ix="${ix}">${imOut?"I'm going":"Sit out"}</button></div>`};
+const allPlans=()=>days.flatMap(x=>x.ev.filter(e=>canRsvp(x,e)).map(e=>({key:evKey(x,e),day:dayLabel(x),label:e.label,away:people.map(p=>p.name).filter(n=>!here(x,e).includes(n))})));
+const applyRS=j=>{if(!j||!j.out)return;RS=j.out;store.set("dc-rs",RS);
+ for(const k in MINE)if((MINE[k]==="out")===((RS[k]||[]).includes(me)))delete MINE[k];store.set("dc-mine",MINE);rerender();if(sheetOpen&&sheetIx)openRsvp(sheetIx)};
+const sendAns=async k=>{if(!rsvpOn()||!me||!MINE[k])return;
+ try{const r=await fetch(RSVP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({person:me,key:k,status:MINE[k],plans:allPlans(),people:people.map(p=>p.name)})});applyRS(await r.json())}catch(err){}};
+let rsT=0;
+const refreshRsvp=async(force)=>{if(!rsvpOn()||document.hidden||(!force&&Date.now()-rsT<2*6e4))return;rsT=Date.now();
+ for(const k of Object.keys(MINE))await sendAns(k);
+ try{const r=await fetch(RSVP_URL+"?t="+Date.now());applyRS(await r.json())}catch(err){}};
+const answer=(ix,st)=>{const {x,e}=byIx(ix);if(!me){afterMe=()=>answer(ix,st);openWho();return}
+ const k=evKey(x,e);MINE[k]=st;store.set("dc-mine",MINE);rerender();if(sheetOpen&&sheetIx)openRsvp(sheetIx);sendAns(k)};
+
+/* sheets that aren't a day: who are you, and who's going to a plan */
+let sheetIx=null,afterMe=null;
+const showSheet=html=>{if(!sheetOpen)sheetFrom=document.activeElement;$("sheetBody").innerHTML=html;const sh=$("sheet");sh.classList.add("plain","on");sh.setAttribute("aria-hidden","false");
+ $("sheetBg").classList.add("on");sheetOpen=true;document.documentElement.classList.add("lock");setBar(barMax(),true);const x=$("sheetX");if(x)x.onclick=()=>closeSheet()};
+const whoGrid=()=>stays.map(s=>{const ps=people.filter(p=>p.stay===s.place);return ps.length?`<p class="lbl2">${esc(s.label)}</p><div class="whog">${ps.map(p=>`<button type="button" class="who1${p.name===me?" sel":""}" data-me="${esc(p.name)}" aria-pressed="${p.name===me}">${av(p.name,52)}<span>${esc(p.name)}</span></button>`).join("")}</div>`:""}).join("");
+const openWho=()=>{sheetIx=null;showSheet(`<div class="pad" style="padding-top:28px"><h2 class="fest dtitle" id="sheetT" style="font-size:1.7rem">Who are you?</h2><p class="note">Your leave-by times start from where you're staying${rsvpOn()?", and you can sit out plans":""}.</p>${whoGrid()}<div class="btns" style="margin-top:16px"><button type="button" class="btn sec" id="sheetX">Cancel</button></div></div>`)};
+const openRsvp=ix=>{const {x,e}=byIx(ix);if(!me){afterMe=()=>openRsvp(ix);openWho();return}sheetIx=ix;
+ const o=outOf(x,e),g=goingOf(x,e),imOut=o.includes(me),p=places[e.place],lv=leaveLine(x,e),away=people.map(q=>q.name).filter(n=>!here(x,e).includes(n));
+ const ppl=(ns,dim)=>`<div class="ppl${dim?" dim":""}">${ns.map(n=>`<div class="p">${av(n,44)}<span>${esc(n===me?"You":n)}</span></div>`).join("")}</div>`;
+ showSheet(`<div class="pad" style="padding-top:28px"><p class="dk">${esc(dayLabel(x))}${e.at?" · "+clock(e.at):e.when?" · "+esc(e.when):""}</p><h2 class="fest dtitle" id="sheetT" style="font-size:1.8rem">${esc(e.label)}</h2>${p?`<p class="note">${esc(p.name)}${lv?" · "+esc(lv):""}</p>`:""}
+ ${here(x,e).includes(me)?`<p class="q">Are you going?</p><div class="seg" role="radiogroup" aria-label="Are you going?"><button type="button" role="radio" aria-checked="${!imOut}" data-ans="in" data-ix="${ix}">Going</button><button type="button" role="radio" aria-checked="${imOut}" data-ans="out" data-ix="${ix}">Sitting out</button></div>`:`<p class="note" style="margin-top:14px">You land after this one.</p>`}
+ <div class="hd"><h3>Going</h3><span>${g.length}</span></div>${g.length?ppl(g):`<p class="note" style="margin-top:6px">No one yet</p>`}
+ ${o.length?`<div class="hd"><h3>Sitting out</h3><span>${o.length}</span></div>${ppl(o,true)}`:""}
+ ${away.filter(n=>n!==me).length?`<p class="note" style="margin-top:16px;font-size:.84rem">${esc(listN(away.filter(n=>n!==me)))} ${away.filter(n=>n!==me).length===1?"hasn't":"haven't"} arrived yet.</p>`:""}
+ <div class="btns" style="margin-top:20px">${p?`<a class="btn" href="${mapsUrl(e.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}<button type="button" class="btn sec" id="sheetX">Done</button></div></div>`)};
+const TIPI='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 13.6c2.6.2 4.5 2.2 4.5 5"/></svg>';
+const tipCard=()=>rsvpOn()&&!store.get("dc-tipx",false)?`<div class="card tipk">${TIPI}<div><b>Everyone's counted in</b><p>Can't make something? Tap it and choose Sitting out to keep others in the loop.</p></div><button type="button" class="x" data-tipx aria-label="Close tip"><span>×</span></button></div>`:"";
+document.addEventListener("click",ev=>{const t=ev.target;
+ const m=t.closest("[data-me]");if(m){me=m.dataset.me;store.set("dc-me",me);const pp=people.find(p=>p.name===me);if(pp)setStay(pp.stay);
+  const f=afterMe;afterMe=null;if(f)f();else closeSheet();rerender();refreshRsvp(true);return}
+ const a=t.closest("[data-ans]");if(a){answer(a.dataset.ix,a.dataset.ans);return}
+ if(t.closest("[data-tipx]")){store.set("dc-tipx",true);rerender();return}
+ if(t.closest("[data-who]")){openWho();return}
+ const r=t.closest("li[data-rsvp]");if(r&&!t.closest("a,button"))openRsvp(r.dataset.rsvp)});
+document.addEventListener("keydown",ev=>{const r=ev.target.closest&&ev.target.closest("li[data-rsvp]");if(r&&ev.target===r&&(ev.key==="Enter"||ev.key===" ")){ev.preventDefault();openRsvp(r.dataset.rsvp)}});
 
 /* WEATHER: Open-Meteo's forecast (free, no key) once a day is within about two weeks; before that, typical late-December weather */
 let WX=store.get("dc-wx",{t:0,d:{}});
@@ -1405,7 +1546,7 @@ const upCard=(u,now)=>{const {x,e,t}=u,p=places[e.place],b=BK[e.booking],mins=Ma
  let lv="";if(e.drive){const L=leaveAt(x,e),dl=Math.round((L.t-now)/6e4);
   const head=u.tomorrow||dl>60?`${L.land?"Leave at":"Leave by"} ${tf(L.t)}`:dl>0?`Leave in ${dl} min`:"Leave now";
   lv=`<p class="uplv"><b${!u.tomorrow&&dl<=15?' class="soon"':""}>${head}</b><span class="${L.live?"livetag":""}">${L.land?"When the flight lands · ":""}${L.live?`${L.m} min in traffic now`:`About ${L.m} min drive`} from ${esc(fromName(origin(e)))}</span></p>`}
- return `<article class="card up"><div class="pad"><p class="dk">Up next · ${esc(when)}</p><h2 class="fest dtitle">${esc(e.label)}</h2>${p?`<p class="note">${esc(p.name)}${p.addr&&p.addr!==p.name?" · "+esc(p.addr):""}</p>`:""}${e.note?`<p class="note">${esc(e.note)}</p>`:""}${evLegs(x,e).length?`<p class="upfl">${legLines(x,e)}</p>`:""}${lv}<div class="btns">${p?`<a class="btn" href="${mapsUrl(e.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}${b&&b.link?`<a class="btn sec" href="${esc(b.link)}" target="_blank" rel="noopener">${b.linkLabel==="Tickets"?I.tix:I.res}${esc(b.linkLabel)}</a>`:""}${(()=>{const l=evLegs(x,e).find(g=>g.fn);return l?`<a class="btn sec" href="${gfl(l.fn)}" target="_blank" rel="noopener">${I.plane}Track flight</a>`:""})()}</div></div></article>`};
+ return `<article class="card up"><div class="pad"><p class="dk">Up next · ${esc(when)}</p><h2 class="fest dtitle">${esc(e.label)}</h2>${p?`<p class="note">${esc(p.name)}${p.addr&&p.addr!==p.name?" · "+esc(p.addr):""}</p>`:""}${e.note?`<p class="note">${esc(e.note)}</p>`:""}${evLegs(x,e).length?`<p class="upfl">${legLines(x,e)}</p>`:""}${lv}${upStrip(x,e)}<div class="btns">${p?`<a class="btn" href="${mapsUrl(e.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}${b&&b.link?`<a class="btn sec" href="${esc(b.link)}" target="_blank" rel="noopener">${b.linkLabel==="Tickets"?I.tix:I.res}${esc(b.linkLabel)}</a>`:""}${(()=>{const l=evLegs(x,e).find(g=>g.fn);return l?`<a class="btn sec" href="${gfl(l.fn)}" target="_blank" rel="noopener">${I.plane}Track flight</a>`:""})()}</div></div></article>`};
 
 const lvSoon=(x,e)=>{const n=Date.now(),L=leaveAt(x,e),dl=(L.t-n)/6e4;return dl<=15&&n<+at(x.date,e.at)};
 /* one row style for everything in a day: a time (or a short slot label), what, where, and up to two actions */
@@ -1414,7 +1555,8 @@ const evRow=(e,opts={})=>{const p=places[e.place],b=BK[e.booking];
  const tags=b&&b.status==="booked"?`<span class="badge">Booked</span>`:b&&b.status==="todo"?`<span class="badge go">Unbooked</span>`:"";
  const lv=opts.x&&opts.cls!=="done"&&opts.cls!=="now"?leaveLine(opts.x,e):"";
  const fl=opts.x&&opts.cls!=="done"?legLines(opts.x,e):"",tb="";
- return `<li class="row ${opts.cls||""}"><span class="tm${e.at?"":" slot"}">${e.at?clock(e.at):esc(e.when||"")}</span><span class="tx"><b>${esc(e.label)}</b>${bits.length?`<small>${bits.join(" · ")}</small>`:""}${fl}${lv?`<small class="lv${lvSoon(opts.x,e)?" soon":""}">${esc(lv)}${tags?" "+tags:""}</small>`:tags?`<small>${tags}</small>`:""}</span><span class="acts">${e.booking?resBtn(e.booking):""}${tb}${opts.dir&&e.place?dirBtn(e.place):""}</span></li>`};
+ const rv=opts.x&&rsvpOn()&&canRsvp(opts.x,e);
+ return `<li class="row ${opts.cls||""}"${rv?` data-rsvp="${ixOf(opts.x,e)}" tabindex="0" aria-label="${esc(e.label)}: who's going"`:""}><span class="tm${e.at?"":" slot"}">${e.at?clock(e.at):esc(e.when||"")}</span><span class="tx"><b>${esc(e.label)}</b>${bits.length?`<small>${bits.join(" · ")}</small>`:""}${fl}${lv?`<small class="lv${lvSoon(opts.x,e)?" soon":""}">${esc(lv)}${tags?" "+tags:""}</small>`:tags?`<small>${tags}</small>`:""}${opts.x?rsvpLine(opts.x,e):""}</span><span class="acts">${e.booking?resBtn(e.booking):""}${tb}${opts.dir&&e.place?dirBtn(e.place):""}</span></li>`};
 const optRow=o=>`<li class="row"><span class="tx"><b>${esc(o.label)}</b>${o.note?`<small>${esc(o.note)}</small>`:(o.place?`<small>${esc(places[o.place].addr)}</small>`:"")}</span><span class="acts">${o.place?dirBtn(o.place):""}</span></li>`;
 /* a day: schedule, then options, then anything else worth knowing. Shared by Today and Week. */
 const dayBody=(x,isToday,now)=>{
@@ -1440,16 +1582,18 @@ const renderToday=now=>{
  const isEve=phase==="during"&&days[todayIdx].eve;
  // during the trip (except Christmas Eve, when Santa is the show) today's plan comes first and the map follows
  if(body.previousElementSibling!==rb){body.before(rb);rb.classList.remove("inset");firstDraw=true;draw()}
- if(!myStay&&phase!=="after")o+=`<div class="card pad stay" style="margin-top:16px"><h3>Where are you staying?</h3><p class="note">Leave-by times will start from there.</p>${seg()}</div>`;
+ if(!me&&phase!=="after")o+=`<div class="card pad stay" style="margin-top:16px"><h3>Who are you?</h3><p class="note">Your leave-by times start from where you're staying${rsvpOn()?", and you can sit out plans":""}.</p>${whoGrid()}</div>`;
  if(phase==="during"){
   const x=days[todayIdx],nd=days[todayIdx+1],u=upNext(now);
   if(u)o+=upCard(u,now);
+  if(me)o+=tipCard();
   o+=`${u?`<div class="sh"><h2>Today</h2><span>${esc(dayLabel(x))}</span></div>`:""}<article class="card"${u?"":` style="margin-top:16px"`}>${dayHead(x,"")}${dayBody(x,true,now)}</article>`;
   if(nd){const first=nd.ev[0];o+=`<div class="sh"><h2>Tomorrow</h2><span>${esc(dayLabel(nd))}</span></div><ul class="card list"><li><a class="row" href="#day-${nd.date.slice(-2)}" style="color:inherit;text-decoration:none;gap:12px"><span class="thumb">${art(nd.art,"",nd.t)}</span><span class="tx"><b>${esc(nd.t)}</b><small>${esc(first?(first.at?clock(first.at):first.when)+" · "+first.label:"")}</small></span>${I.chev}</a></li></ul>`}
  }else if(phase==="before"){
   const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
   if(!standalone&&!store.get("dc-install-x",false))o+=`<div class="card pad install" style="margin-top:16px"><span>Put this on your Home Screen: tap ${I.share} <b>Share</b>, then <b>Add to Home Screen</b>.</span><button class="linkbtn x" id="instx">Done</button></div>`;
   const x=days[0];
+  if(me)o+=tipCard();
   o+=`<div class="sh"><h2>First up</h2></div><article class="card">${dayHead(x,dayLabel(x))}${dayBody(x,false,now)}</article>`;
  }else{
   o+=`<article class="card" style="margin-top:16px">${art("home","art","Flying home")}<div class="pad"><h2 class="fest dtitle">Merry Christmas!</h2><p class="note">Thanks for coming. Safe travels home, and on to Greenville.</p></div></article>`;
@@ -1462,17 +1606,20 @@ const renderToday=now=>{
 
 /* WEEK */
 const renderWeek=now=>{
- $("weekBody").innerHTML=days.map((x,i)=>{
+ $("weekBody").innerHTML=(me?tipCard().replace("tipk","tipk wk"):"")+days.map((x,i)=>{
   const past=phase==="after"||(phase==="during"&&i<todayIdx),isT=i===todayIdx;
   const nb=x.ev.filter(e=>BK[e.booking]&&BK[e.booking].status==="booked").length;
   return `<details class="day${past?" past":""}" id="day-${x.date.slice(-2)}"${isT?" open":""}><summary><span class="thumb">${art(x.art,"",x.t)}</span><span class="tx"><small>${esc(dayLabel(x))}${isT?`<span class="tag">Today</span>`:""}</small><b>${esc(x.t)}</b>${nb?`<small class="bk">${nb} booked</small>`:""}</span>${wxGlance(x)}${I.chev}</summary>${dayBody(x,isT,now)}</details>`}).join("");
 };
 
 /* BOOKINGS: every card has the same parts in the same order */
+const headcount=b=>{if(!rsvpOn())return "";const x=days.find(d=>d.ev.some(e=>e.booking===b.id));if(!x)return "";const e=x.ev.find(e=>e.booking===b.id);if(!canRsvp(x,e))return "";
+ const g=goingOf(x,e),n=parseInt(b.party,10);
+ return `<p class="rsvp">${stack(g,20)}<span><b>${g.length} going</b>${b.status==="booked"&&n?(n===g.length?" · matches the booking":g.length>n?` · <span class="mm">booked for ${n}</span>`:` · booked for ${n}`):""}</span></p>`};
 const renderBookings=()=>{
  const card=b=>{const p=places[b.place],d=days.find(x=>x.date===b.date);
   const when=[d?dayLabel(d):"",b.at?clock(b.at):""].filter(Boolean).join(" · ");
-  return `<article class="card"><div class="pad">${when?`<p class="dk">${esc(when)}</p>`:""}<h3 class="bt">${esc(b.what)}</h3>${b.status==="gate"?"":`<p class="meta">${bkBadge(b)}</p>`}
+  return `<article class="card"><div class="pad">${when?`<p class="dk">${esc(when)}</p>`:""}<h3 class="bt">${esc(b.what)}</h3>${b.status==="gate"?"":`<p class="meta">${bkBadge(b)}</p>`}${headcount(b)}
   <p class="note">${p?esc(p.addr):""}${b.ref?` · Confirmation <b class="ref">${esc(b.ref)}</b>`:""}</p>${b.note?`<p class="note">${esc(b.note)}</p>`:""}
   <div class="btns">${b.link?`<a class="btn" href="${esc(b.link)}" target="_blank" rel="noopener">${b.linkLabel==="Tickets"?I.tix:I.res}${esc(b.linkLabel)}</a>`:""}${p?`<a class="btn sec" href="${mapsUrl(b.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}</div></div></article>`};
  const by=s=>bookings.filter(b=>b.status===s).sort((a,b)=>(a.date+a.at).localeCompare(b.date+b.at));
@@ -1495,7 +1642,7 @@ const renderPack=()=>{
 
 /* INFO */
 const renderInfo=()=>{
- let o=`<div class="sh"><h2>Where we're staying</h2></div><div class="card"><div class="pad" style="padding-bottom:12px"><p class="note">You're staying at</p>${seg()}<p class="note" style="margin-top:8px;font-size:.82rem">Leave-by times start from here.</p></div><ul class="list">${stays.map(s=>{const p=places[s.place];return `<li class="row"><span class="tx"><b>${esc(s.label||p.name)}</b><small>${esc(s.who)}</small><small>${esc(p.addr)}</small></span><span class="acts">${dirBtn(s.place)}</span></li>`}).join("")}</ul></div>`;
+ let o=`<div class="sh"><h2>Where we're staying</h2></div><div class="card"><ul class="list"><li class="row"><span class="tx"><b>${me?esc(me):"Who are you?"}</b><small>${me?`Staying at ${esc(fromName(myStay))} · leave-by times start there`:"Pick your name so leave-by times start from where you're staying"}</small></span><span class="acts"><button type="button" class="chip" data-who>${me?"Change":"Choose"}</button></span></li></ul></div><div class="card" style="margin-top:12px"><ul class="list">${stays.map(s=>{const p=places[s.place];return `<li class="row"><span class="tx"><b>${esc(s.label||p.name)}</b><small>${esc(s.who)}</small><small>${esc(p.addr)}</small></span><span class="acts">${dirBtn(s.place)}</span></li>`}).join("")}</ul></div>`;
  o+=`<div class="sh"><h2>Flights</h2><span>Tap a flight to track it</span></div><div class="card"><ul class="list">${flights.map(f=>`<li class="row"><span class="tx"><b>${esc(f.who)}</b>${f.arrive?`<small>Lands ${esc(f.arrive)}${f.inFlight?" · "+flLink(f.inFlight):""}${f.pickup?" · "+esc(f.pickup==="Rental car"?"Rental car":"Pickup: "+f.pickup):""}</small>`:""}<small>Flies home ${esc(f.leave)}${f.outFlight?" · "+flLink(f.outFlight):""}</small></span></li>`).join("")}</ul><p class="foot">Christmas morning, everyone leaves for the airport at 7:15 AM.</p></div>`;
  o+=`<div class="sh"><h2>Packing</h2></div><ul class="card list">${linkRow("#pack","Packing list",packN===packT?`All ${packT} packed`:`${packN} of ${packT} packed`)}</ul>`;
  o+=`<div class="sh"><h2>Good to know</h2></div><div class="card">${tips.map(a=>`<div class="tip"><h3>${esc(a.h)}</h3><p>${esc(a.p)}</p></div>`).join("")}</div>`;
@@ -1605,7 +1752,7 @@ const draw=()=>{
 };
 /* tapping a stop on the map opens a sheet with that day's summary, right where you are */
 let sheetOpen=false,sheetFrom=null;
-const openSheet=i=>{const x=days[i];sheetFrom=document.activeElement;
+const openSheet=i=>{const x=days[i];sheetFrom=document.activeElement;sheetIx=null;$("sheet").classList.remove("plain");
  const items=x.ev.slice(0,4).map(e=>`<li class="row"><span class="tm${e.at?"":" slot"}">${e.at?clock(e.at):esc(e.when||"")}</span><span class="tx"><b>${esc(e.label)}</b></span></li>`).join("");
  $("sheetBody").innerHTML=`<div class="sart">${art(x.art,"art",x.t)}</div><div class="pad" style="padding-bottom:4px"><p class="dk">${esc(dayLabel(x))}${i===todayIdx?" · Today":""}</p><h2 class="fest dtitle" id="sheetT">${esc(x.t)}</h2></div><ul class="list sched">${items}</ul>${x.ev.length>4?`<p class="note" style="padding:0 16px">And ${x.ev.length-4} more</p>`:""}<div class="btns pad" style="padding-top:6px"><a class="btn" href="#day-${x.date.slice(-2)}" id="sheetGo">See the full day</a><button class="btn sec" type="button" id="sheetX">Close</button></div>`;
  $("sheetBg").classList.add("on");$("sheet").classList.add("on");$("sheet").setAttribute("aria-hidden","false");sheetOpen=true;document.documentElement.classList.add("lock");setBar(barMax(),true);
@@ -1681,7 +1828,7 @@ const tick=()=>{
  if(k!==lastKey){lastKey=k;renderWeek(now);renderBookings();renderPack();renderInfo();firstDraw=true}
  renderToday(now);tickHeader(now);
  if(view==="today")placeSanta(now);
- refreshTraffic();refreshFlights();refreshWx();estimateStay();
+ refreshTraffic();refreshFlights();refreshWx();estimateStay();refreshRsvp();
 };
 tick();show();draw();
 setInterval(tick,30000);
@@ -1691,7 +1838,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.27-43";
+const APP_VERSION="2026.11.27-44";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
