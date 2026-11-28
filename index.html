@@ -130,6 +130,7 @@ h1,h2,h3,p{margin:0}
 .uplv{margin:12px 0 2px;display:flex;flex-direction:column;gap:1px}.uplv b{font-size:1.3rem;font-weight:700;color:var(--tint);font-variant-numeric:tabular-nums}.uplv span{color:var(--soft);font-size:.9rem}
 .uplv .livetag{display:inline-flex;align-items:center;gap:5px}.uplv .livetag::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok)}
 a.fl{color:var(--tint);font-weight:600;text-decoration:none}
+.upfl{margin-top:8px}.upfl small{display:block;font-size:.9rem;margin-top:3px}
 .pill{display:inline-block;margin-right:4px;font-size:.75rem;font-weight:700;padding:3px 9px;border-radius:10px;white-space:nowrap;background:var(--card2);color:var(--soft)}
 .pill.ok{background:var(--okbg);color:var(--ok)}.pill.late{background:var(--gobg);color:var(--go)}.pill.bad{background:var(--tintbg);color:var(--tint)}
 .next{margin:14px 0 2px;background:var(--pine);color:#eef4f0;border-radius:14px;padding:12px 12px 12px 16px;display:flex;align-items:center;gap:12px}
@@ -750,14 +751,12 @@ button.btn{cursor:pointer}
     {
      "at": "08:55",
      "label": "Jared and Nikki fly",
-     "place": "den",
-     "note": "Southwest WN1697"
+     "place": "den"
     },
     {
      "at": "10:50",
      "label": "Everyone else flies",
-     "place": "den",
-     "note": "Southwest WN1471"
+     "place": "den"
     }
    ],
    "options": [],
@@ -1188,7 +1187,8 @@ const FROMNAME={home:"the house",casa:"Casa Bonita",airbnb:"the Airbnb",hotel:"t
 const fromName=pid=>FROMNAME[pid]||(places[pid]?places[pid].name:"");
 const LIVE_DRIVE={};
 const leaveAt=(x,e)=>{const l=LIVE_DRIVE[x.date+"|"+e.at],live=!!(l&&Date.now()-l.t<20*6e4),m=live?l.mins:e.drive;
- const t=new Date(Math.floor((+at(x.date,e.at)-(m+(e.buf||0))*6e4)/3e5)*3e5);return {t,m,live}};
+ const land=evLegs(x,e).filter(g=>g.kind==="in").map(g=>legLive(g,x.date)).filter(v=>v&&v.est).map(v=>v.est).sort().pop();
+ const t=new Date(Math.floor((+at(x.date,land&&land>e.at?land:e.at)-(m+(e.buf||0))*6e4)/3e5)*3e5);return {t,m,live}};
 const leaveLine=(x,e)=>{if(!e.drive||!e.at)return "";const L=leaveAt(x,e);return `Leave by ${tf(L.t)}`};
 const geoCache=store.get("dc-geo",{});
 const geocode=async pid=>{if(geoCache[pid])return geoCache[pid];
@@ -1215,16 +1215,16 @@ const refreshFlights=async()=>{if(todayIdx<0||document.hidden||Date.now()-flT<2*
 const pillFor=st=>{const s=(st||"").toLowerCase();return s.includes("cancel")?"bad":s.includes("delay")?"late":/landed|arrived|departed|en route|in air/.test(s)?"":s?"ok":""};
 const gfl=fn=>`https://www.google.com/search?q=${encodeURIComponent(`WN ${fn.replace(/^WN/,"")} flight status`)}`;
 const flLink=fn=>`<a class="fl" href="${gfl(fn)}" target="_blank" rel="noopener">Southwest ${esc(fn.replace(/^WN/,""))}</a>`;
-const flightsCard=(k,now)=>{const legs=legsOn(k).filter(l=>{const v=l.fn?LIVE.flights[`${l.fn}@${k}`]:null;return now<+at(k,(v&&v.est)||l.at)+90*6e4});if(!legs.length)return "";
- const rows=legs.map(l=>{const v=l.fn?LIVE.flights[`${l.fn}@${k}`]:null,num=l.fn?`Southwest ${l.fn.replace(/^WN/,"")}`:"No flight number yet";
-  const est=v&&v.est&&v.est!==l.at?v.est:null,verb=l.kind==="in"?"Lands":"Leaves";
-  const who=l.who.length>2?l.who.slice(0,-1).join(", ")+" and "+l.who.slice(-1):l.who.join(" and ");
-  const line1=est?`${verb} ${clock(est)}, was ${clock(l.at)}`:"";
-  const line2=[num,l.pickup&&l.pickup!=="Rental car"?`${l.pickup} picking up`:l.pickup].filter(Boolean).join(" · ");
-  const pill=l.fn?`<span class="pill ${pillFor(v&&v.status)}">${esc(v&&v.status||"Scheduled")}</span> `:"";
-  return `<li class="row"><span class="tm">${clock(est||l.at)}</span><span class="tx"><b>${esc(who)}</b>${pill||line1?`<small class="lv">${pill}${esc(line1)}</small>`:""}<small>${esc(line2)}</small></span>${l.fn?`<span class="acts"><a class="ib" href="${gfl(l.fn)}" target="_blank" rel="noopener" aria-label="Track Southwest ${esc(l.fn.replace(/^WN/,""))} on Google">${I.plane}</a></span>`:""}</li>`}).join("");
- const up=LIVE.updated?`Updated ${tf(new Date(LIVE.updated))}`:"Live status starts a few hours before each flight";
- return `<div class="sh"><h2>Flights today</h2><span>${esc(up)}</span></div><ul class="card list">${rows}</ul>`};
+/* each flight lives on the schedule row with the same date and time */
+const evLegs=(x,e)=>e.at?legsOn(x.date).filter(l=>l.at===e.at):[];
+const legLive=(l,k)=>l.fn?LIVE.flights[`${l.fn}@${k}`]||null:null;
+const whoTxt=w=>w.length>2?w.slice(0,-1).join(", ")+" and "+w.slice(-1):w.join(" and ");
+const legLines=(x,e)=>{const legs=evLegs(x,e);return legs.map(l=>{const v=legLive(l,x.date),verb=l.kind==="in"?"lands":"leaves";
+  const num=l.fn?flLink(l.fn):"No flight number yet";
+  const when=v&&v.est&&v.est!==l.at?`${verb} ${clock(v.est)}, was ${clock(l.at)}`:"";
+  const txt=[legs.length>1?esc(whoTxt(l.who)):"",num,esc(when)].filter(Boolean).join(" · ");
+  return `<small class="lv">${v&&v.status?`<span class="pill ${pillFor(v.status)}">${esc(v.status)}</span> `:""}${txt}</small>`}).join("")};
+const trackBtn=(x,e)=>{const l=evLegs(x,e).find(g=>g.fn);return l?`<a class="ib" href="${gfl(l.fn)}" target="_blank" rel="noopener" aria-label="Track Southwest ${esc(l.fn.replace(/^WN/,""))} on Google">${I.plane}</a>`:""};
 
 /* UP NEXT: the next timed thing, today or first thing tomorrow */
 const upNext=now=>{for(let i=todayIdx;i>=0&&i<days.length&&i<=todayIdx+1;i++){const x=days[i];for(const e of x.ev){if(!e.at)continue;const t=at(x.date,e.at);if(t>now)return {x,e,t,tomorrow:i>todayIdx}}}return null};
@@ -1233,14 +1233,15 @@ const upCard=(u,now)=>{const {x,e,t}=u,p=places[e.place],b=BK[e.booking],mins=Ma
  let lv="";if(e.drive){const L=leaveAt(x,e),dl=Math.round((L.t-now)/6e4);
   const head=u.tomorrow||dl>60?`Leave by ${tf(L.t)}`:dl>0?`Leave in ${dl} min`:"Leave now";
   lv=`<p class="uplv"><b>${head}</b><span class="${L.live?"livetag":""}">${L.live?`${L.m} min in traffic now`:`About ${L.m} min drive`} from ${esc(fromName(e.from))}</span></p>`}
- return `<article class="card up"><div class="pad"><p class="dk">Up next · ${esc(when)}</p><h2 class="fest dtitle">${esc(e.label)}</h2>${p?`<p class="note">${esc(p.name)}${p.addr&&p.addr!==p.name?" · "+esc(p.addr):""}</p>`:""}${e.note?`<p class="note">${esc(e.note)}</p>`:""}${lv}<div class="btns">${p?`<a class="btn" href="${mapsUrl(e.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}${b&&b.link?`<a class="btn sec" href="${esc(b.link)}" target="_blank" rel="noopener">${b.linkLabel==="Tickets"?I.tix:I.res}${esc(b.linkLabel)}</a>`:""}</div></div></article>`};
+ return `<article class="card up"><div class="pad"><p class="dk">Up next · ${esc(when)}</p><h2 class="fest dtitle">${esc(e.label)}</h2>${p?`<p class="note">${esc(p.name)}${p.addr&&p.addr!==p.name?" · "+esc(p.addr):""}</p>`:""}${e.note?`<p class="note">${esc(e.note)}</p>`:""}${evLegs(x,e).length?`<p class="upfl">${legLines(x,e)}</p>`:""}${lv}<div class="btns">${p?`<a class="btn" href="${mapsUrl(e.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}${b&&b.link?`<a class="btn sec" href="${esc(b.link)}" target="_blank" rel="noopener">${b.linkLabel==="Tickets"?I.tix:I.res}${esc(b.linkLabel)}</a>`:""}${(()=>{const l=evLegs(x,e).find(g=>g.fn);return l?`<a class="btn sec" href="${gfl(l.fn)}" target="_blank" rel="noopener">${I.plane}Track flight</a>`:""})()}</div></div></article>`};
 
 /* one row style for everything in a day: a time (or a short slot label), what, where, and up to two actions */
 const evRow=(e,opts={})=>{const p=places[e.place],b=BK[e.booking];
  const bits=[];if(e.note)bits.push(esc(e.note));else if(p&&opts.dir!==false&&!e.label.toLowerCase().includes(p.name.toLowerCase())&&!p.name.toLowerCase().includes(e.label.toLowerCase()))bits.push(esc(p.name));
  const tags=b&&b.status==="booked"?`<span class="badge">Booked</span>`:"";
  const lv=opts.x&&opts.cls!=="done"&&opts.cls!=="now"?leaveLine(opts.x,e):"";
- return `<li class="row ${opts.cls||""}"><span class="tm${e.at?"":" slot"}">${e.at?clock(e.at):esc(e.when||"")}</span><span class="tx"><b>${esc(e.label)}</b>${bits.length?`<small>${bits.join(" · ")}</small>`:""}${lv?`<small class="lv">${esc(lv)}</small>`:""}${tags?`<small>${tags}</small>`:""}</span><span class="acts">${e.booking?resBtn(e.booking):""}${opts.dir&&e.place?dirBtn(e.place):""}</span></li>`};
+ const fl=opts.x&&opts.cls!=="done"?legLines(opts.x,e):"",tb="";
+ return `<li class="row ${opts.cls||""}"><span class="tm${e.at?"":" slot"}">${e.at?clock(e.at):esc(e.when||"")}</span><span class="tx"><b>${esc(e.label)}</b>${bits.length?`<small>${bits.join(" · ")}</small>`:""}${fl}${lv?`<small class="lv">${esc(lv)}</small>`:""}${tags?`<small>${tags}</small>`:""}</span><span class="acts">${e.booking?resBtn(e.booking):""}${tb}${opts.dir&&e.place?dirBtn(e.place):""}</span></li>`};
 const optRow=o=>`<li class="row"><span class="tx"><b>${esc(o.label)}</b>${o.note?`<small>${esc(o.note)}</small>`:(o.place?`<small>${esc(places[o.place].addr)}</small>`:"")}</span><span class="acts">${o.place?dirBtn(o.place):""}</span></li>`;
 /* a day: schedule, then options, then anything else worth knowing. Shared by Today and Week. */
 const dayBody=(x,isToday,now)=>{
@@ -1270,10 +1271,8 @@ const renderToday=now=>{
  else if(body.previousElementSibling!==rb){body.before(rb);rb.classList.remove("inset");firstDraw=true;draw()}
  if(phase==="during"){
   const x=days[todayIdx],nd=days[todayIdx+1],u=upNext(now);
-  const fc=flightsCard(x.date,now);
   if(u)o+=upCard(u,now);
-  o+=fc;
-  o+=`${u||fc?`<div class="sh"><h2>Today</h2><span>${esc(dayLabel(x))}</span></div>`:""}<article class="card"${u||fc?"":` style="margin-top:16px"`}>${dayHead(x,"")}${dayBody(x,true,now)}</article>`;
+  o+=`${u?`<div class="sh"><h2>Today</h2><span>${esc(dayLabel(x))}</span></div>`:""}<article class="card"${u?"":` style="margin-top:16px"`}>${dayHead(x,"")}${dayBody(x,true,now)}</article>`;
   if(nd){const first=nd.ev[0];o+=`<div class="sh"><h2>Tomorrow</h2><span>${esc(dayLabel(nd))}</span></div><ul class="card list"><li><a class="row" href="#day-${nd.date.slice(-2)}" style="color:inherit;text-decoration:none;gap:12px"><span class="thumb">${art(nd.art,"",nd.t)}</span><span class="tx"><b>${esc(nd.t)}</b><small>${esc(first?(first.at?clock(first.at):first.when)+" · "+first.label:"")}</small></span>${I.chev}</a></li></ul>`}
  }else if(phase==="before"){
   const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
@@ -1520,7 +1519,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.27-36";
+const APP_VERSION="2026.11.27-38";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
