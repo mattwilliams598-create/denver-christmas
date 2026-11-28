@@ -322,7 +322,7 @@ button.btn{cursor:pointer}
   <header class="hdr hero">
     <p class="kick" id="kick">Thu Dec 17 to Fri Dec 25</p>
     <h1 class="fest">Denver <span>Christmas</span></h1>
-    <div class="tile" id="tile" aria-live="polite"><b class="num" id="c1">--</b><span class="lab" id="l1">until Denver Christmas begins</span><small id="s1">Thu Dec 17, about 7:30 PM</small></div>
+    <div class="tile" id="tile" aria-live="polite"><b class="num" id="c1">--</b><span class="lab" id="l1">until Denver Christmas begins</span><small id="s1">Thu Dec 17, 7:30 PM · first plane lands</small></div>
   </header>
   <div class="routebox" id="routebox">
     <p class="santabar" id="santabar" aria-live="polite">Santa</p>
@@ -607,13 +607,13 @@ button.btn{cursor:pointer}
    "optTitle": "Dinner options",
    "options": [
     {
-     "label": "Food and drinks at the top of the mountain",
-     "note": "At the Lodge at Sunspot"
+     "label": "The Lodge at Sunspot",
+     "note": "Top of Winter Park mountain"
     },
     {
      "label": "Hernando's Pizza Pub",
      "place": "hernandos",
-     "note": "Call ahead for priority seating"
+     "note": "Pizza under walls of signed dollar bills"
     }
    ],
    "notes": [],
@@ -1879,10 +1879,13 @@ addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet()});
 new ResizeObserver(()=>{firstDraw=true;draw()}).observe(rw);
 
 /* header countdown */
-const tArrive=at("2026-12-17","19:30");
+/* the trip starts when the first plane is due to land (live estimate when the flight check has one) */
+const firstLand=()=>{let b=null;flights.filter(f=>f.inDate&&f.inAt).forEach(f=>{const v=f.inFlight?LIVE.flights[`${f.inFlight}@${f.inDate}`]:null,hm=v&&v.est||f.inAt,t=at(f.inDate,hm);if(!b||t<b.t)b={t,f,hm}});return b};
 const putC=(num,lab,small,txt)=>{$("tile").hidden=false;const c=$("c1");c.textContent=num;c.classList.toggle("txt",!!txt);$("l1").textContent=lab;$("s1").textContent=small};
 const tickHeader=now=>{
- if(phase==="before")putC(fmt(tArrive-now),"until Denver Christmas begins","Thu Dec 17, about 7:30 PM",0,"");
+ const FL=firstLand();
+ if(FL&&now<FL.t){const d=days.find(x=>x.date===FL.f.inDate);putC(fmt(FL.t-now),"until Denver Christmas begins",`${d?d.d+" "+d.n+", ":""}${clock(FL.hm)} · first plane lands`,0,"")}
+ else if(phase==="before")$("tile").hidden=true;
  else if(phase==="during"){
   const nx=allEv().find(e=>e.t>now);
   if(now>=at("2026-12-24","18:30")&&now<tHouse)putC(fmt(tHouse-now),"until Santa reaches our house","About midnight · follow him on the map",0,"");
@@ -1939,7 +1942,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.28-21";
+const APP_VERSION="2026.11.28-22";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
