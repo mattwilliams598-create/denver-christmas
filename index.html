@@ -1498,6 +1498,8 @@ const sendAns=async k=>{if(!rsvpOn()||!me||!MINE[k])return;
  try{const r=await fetch(RSVP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({person:me,key:k,status:MINE[k],plans:allPlans(),people:people.map(p=>p.name)})});applyRS(await r.json())}catch(err){}};
 let rsT=0;
 const refreshRsvp=async(force)=>{if(!rsvpOn()||document.hidden||(!force&&Date.now()-rsT<2*6e4))return;rsT=Date.now();
+ // once per app version, tell the sheet the current list of plans so its rows match the app (it drops rows for plans that are gone)
+ if(store.get("dc-plansync","")!==APP_VERSION){try{const r=await fetch(RSVP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({plans:allPlans(),people:people.map(p=>p.name)})});applyRS(await r.json());store.set("dc-plansync",APP_VERSION)}catch(err){}}
  for(const k of Object.keys(MINE))await sendAns(k);
  try{const r=await fetch(RSVP_URL+"?t="+Date.now());applyRS(await r.json())}catch(err){}};
 const answer=(ix,st)=>{const {x,e}=byIx(ix);if(!me){afterMe=()=>answer(ix,st);openWho();return}
@@ -1931,7 +1933,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.28-18";
+const APP_VERSION="2026.11.28-19";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
