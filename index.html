@@ -578,6 +578,7 @@ button.btn{cursor:pointer}
      "when": "Afternoon",
      "label": "Tea at the Dushanbe Teahouse",
      "place": "dushanbe",
+     "booking": "dushanbe",
      "note": "Reservation needed for afternoon tea or dinner · Afternoon Tea is 3 to 5 PM"
     },
     {
@@ -820,6 +821,19 @@ button.btn{cursor:pointer}
    "link": "https://prod-adg-hhs-aws.vivaticket.com/get/confirmation/pdf/download?sale=2eef2bc77dbf5825da1d8242acceef2984abdf33bc69ccd72c6a8f645ef61187",
    "linkLabel": "Tickets",
    "note": "Show the ticket at the gate. Entry 7:00 to 8:29 PM."
+  },
+  {
+   "id": "dushanbe",
+   "what": "Dushanbe Teahouse",
+   "date": "2026-12-20",
+   "at": "",
+   "party": "",
+   "place": "dushanbe",
+   "status": "todo",
+   "ref": "",
+   "link": "https://www.exploretock.com/the-boulder-dushanbe-teahouse/",
+   "linkLabel": "Reserve",
+   "note": "Reservation needed for afternoon tea or dinner, at least 24 hours ahead. Afternoon Tea is 3 to 5 PM, $29 per adult. Groups over 6: call 303-442-4993 or email info@boulderteahouse.com."
   },
   {
    "id": "rmnp",
@@ -1068,7 +1082,7 @@ const I={
 const mapsUrl=pid=>"https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(places[pid].q);
 const dirBtn=pid=>places[pid]?`<a class="ib" href="${mapsUrl(pid)}" target="_blank" rel="noopener" aria-label="Directions to ${esc(places[pid].name)}">${I.dir}</a>`:"";
 const resBtn=bid=>{const b=BK[bid];if(!b||!b.link)return "";return `<a class="ib res" href="${esc(b.link)}" target="_blank" rel="noopener" aria-label="${esc(b.linkLabel||"Reservation")}: ${esc(b.what)}">${b.linkLabel==="Tickets"?I.tix:I.res}</a>`};
-const bkBadge=b=>b.status==="booked"?`<span class="badge">Booked${b.party?" · "+esc(b.party):""}</span>`:(b.status==="todo"?`<span class="badge go">Needs tickets</span>`:`<span class="badge gate">Just show up</span>`);
+const bkBadge=b=>b.status==="booked"?`<span class="badge">Booked${b.party?" · "+esc(b.party):""}</span>`:(b.status==="todo"?`<span class="badge go">Unbooked</span>`:`<span class="badge gate">Just show up</span>`);
 
 /* illustrations: one small scene per day */
 let gid=0;
@@ -1242,7 +1256,7 @@ const lvSoon=(x,e)=>{const n=Date.now(),L=leaveAt(x,e),dl=(L.t-n)/6e4;return dl<
 /* one row style for everything in a day: a time (or a short slot label), what, where, and up to two actions */
 const evRow=(e,opts={})=>{const p=places[e.place],b=BK[e.booking];
  const bits=[];if(e.note)bits.push(esc(e.note));else if(p&&opts.dir!==false&&!e.label.toLowerCase().includes(p.name.toLowerCase())&&!p.name.toLowerCase().includes(e.label.toLowerCase()))bits.push(esc(p.name));
- const tags=b&&b.status==="booked"?`<span class="badge">Booked</span>`:"";
+ const tags=b&&b.status==="booked"?`<span class="badge">Booked</span>`:b&&b.status==="todo"?`<span class="badge go">Unbooked</span>`:"";
  const lv=opts.x&&opts.cls!=="done"&&opts.cls!=="now"?leaveLine(opts.x,e):"";
  const fl=opts.x&&opts.cls!=="done"?legLines(opts.x,e):"",tb="";
  return `<li class="row ${opts.cls||""}"><span class="tm${e.at?"":" slot"}">${e.at?clock(e.at):esc(e.when||"")}</span><span class="tx"><b>${esc(e.label)}</b>${bits.length?`<small>${bits.join(" · ")}</small>`:""}${fl}${lv?`<small class="lv${lvSoon(opts.x,e)?" soon":""}">${esc(lv)}</small>`:""}${tags?`<small>${tags}</small>`:""}</span><span class="acts">${e.booking?resBtn(e.booking):""}${tb}${opts.dir&&e.place?dirBtn(e.place):""}</span></li>`};
@@ -1308,7 +1322,7 @@ const renderBookings=()=>{
   <div class="btns">${b.link?`<a class="btn" href="${esc(b.link)}" target="_blank" rel="noopener">${b.linkLabel==="Tickets"?I.tix:I.res}${esc(b.linkLabel)}</a>`:""}${p?`<a class="btn sec" href="${mapsUrl(b.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}</div></div></article>`};
  const by=s=>bookings.filter(b=>b.status===s).sort((a,b)=>(a.date+a.at).localeCompare(b.date+b.at));
  const sec=(title,list)=>list.length?`<div class="sh"><h2>${title}</h2></div>${list.map(card).join("")}`:"";
- $("bookBody").innerHTML=sec("Booked",by("booked"))+sec("Still needs tickets",by("todo"))+`<div class="sh"><h2>More to do</h2></div><ul class="card list">${ideas.map(d=>optRow({label:d.name,place:d.place,note:`About ${d.drive} away · ${d.text}`})).join("")}</ul>`;
+ $("bookBody").innerHTML=sec("Booked",by("booked"))+sec("Not booked yet",by("todo"))+`<div class="sh"><h2>More to do</h2></div><ul class="card list">${ideas.map(d=>optRow({label:d.name,place:d.place,note:`About ${d.drive} away · ${d.text}`})).join("")}</ul>`;
 };
 
 /* PACK */
@@ -1522,7 +1536,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.27-41";
+const APP_VERSION="2026.11.27-42";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
