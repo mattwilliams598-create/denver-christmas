@@ -485,9 +485,9 @@ button.btn{cursor:pointer}
     },
     {
      "at": "16:00",
-     "label": "Free gondola rides start",
+     "label": "Winter Park Gondola",
      "place": "gondola",
-     "note": "Live music at the Lodge at Sunspot, 10,700 ft",
+     "note": "Free rides · live music at the Lodge at Sunspot, 10,700 ft",
      "drive": 90,
      "from": "casa",
      "buf": 30
@@ -1237,7 +1237,7 @@ const upCard=(u,now)=>{const {x,e,t}=u,p=places[e.place],b=BK[e.booking],mins=Ma
 
 /* one row style for everything in a day: a time (or a short slot label), what, where, and up to two actions */
 const evRow=(e,opts={})=>{const p=places[e.place],b=BK[e.booking];
- const bits=[];if(e.note)bits.push(esc(e.note));else if(p&&!e.label.toLowerCase().includes(p.name.toLowerCase())&&!p.name.toLowerCase().includes(e.label.toLowerCase()))bits.push(esc(p.name));
+ const bits=[];if(e.note)bits.push(esc(e.note));else if(p&&opts.dir!==false&&!e.label.toLowerCase().includes(p.name.toLowerCase())&&!p.name.toLowerCase().includes(e.label.toLowerCase()))bits.push(esc(p.name));
  const tags=b&&b.status==="booked"?`<span class="badge">Booked</span>`:"";
  const lv=opts.x&&opts.cls!=="done"&&opts.cls!=="now"?leaveLine(opts.x,e):"";
  return `<li class="row ${opts.cls||""}"><span class="tm${e.at?"":" slot"}">${e.at?clock(e.at):esc(e.when||"")}</span><span class="tx"><b>${esc(e.label)}</b>${bits.length?`<small>${bits.join(" · ")}</small>`:""}${lv?`<small class="lv">${esc(lv)}</small>`:""}${tags?`<small>${tags}</small>`:""}</span><span class="acts">${e.booking?resBtn(e.booking):""}${opts.dir&&e.place?dirBtn(e.place):""}</span></li>`};
@@ -1520,7 +1520,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.27-35";
+const APP_VERSION="2026.11.27-36";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
