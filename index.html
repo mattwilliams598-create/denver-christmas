@@ -117,6 +117,9 @@ p.rsvp{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.88rem;c
 .upr .t b{color:var(--tint)!important}
 .chv{flex:none;width:18px;height:18px;fill:none;stroke:var(--soft);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:.7}
 small.rsvp .mine{color:var(--tint);font-weight:600}
+.row.rsvpf{min-height:0;padding-top:0;padding-bottom:12px;margin-top:-4px;border-top:0}
+.row.rsvpf .tx small{margin-top:0}
+.gpl{list-style:none;margin:8px 0 0;padding:0}.gpl li{display:flex;gap:10px;padding:3px 0;font-weight:600}.gpl li span{flex:0 0 74px;color:var(--soft);font-weight:500}
 .upr .t{flex:1;min-width:0;font-size:.86rem;color:var(--soft);line-height:1.3}.upr .t b{display:block;color:var(--ink);font-size:.97rem;font-weight:600}
 .chip{flex:none;border:0;border-radius:999px;min-height:34px;padding:0 14px;font:inherit;font-weight:600;font-size:.88rem;background:var(--tintbg);color:var(--tint);cursor:pointer}
 .whog{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 4px;margin:8px 0 4px}
@@ -657,13 +660,15 @@ button.btn{cursor:pointer}
      "label": "Tea at the Dushanbe Teahouse",
      "place": "dushanbe",
      "booking": "dushanbe",
-     "note": "Reservation needed for tea or dinner"
+     "note": "Reservation needed for tea or dinner",
+     "grp": "boulder"
     },
     {
      "when": "Evening",
      "label": "Dinner at Avanti food hall",
      "place": "avanti",
-     "note": "Food hall on Pearl Street"
+     "note": "Food hall on Pearl Street",
+     "grp": "boulder"
     }
    ],
    "options": [],
@@ -697,7 +702,8 @@ button.btn{cursor:pointer}
      "when": "Lunch",
      "label": "Lunch at the Golden Mill",
      "place": "goldenmill",
-     "note": "Food hall with a self-pour tap wall"
+     "note": "Food hall with a self-pour tap wall",
+     "grp": "golden"
     },
     {
      "at": "14:00",
@@ -706,7 +712,8 @@ button.btn{cursor:pointer}
      "booking": "coors",
      "drive": 5,
      "from": "goldenmill",
-     "buf": 10
+     "buf": 10,
+     "grp": "golden"
     }
    ],
    "options": [],
@@ -741,7 +748,8 @@ button.btn{cursor:pointer}
      "note": "Sunset views over the Front Range",
      "drive": 25,
      "from": "home",
-     "buf": 5
+     "buf": 5,
+     "grp": "evening"
     },
     {
      "at": "19:00",
@@ -750,7 +758,8 @@ button.btn{cursor:pointer}
      "booking": "putt",
      "drive": 20,
      "from": "acreage",
-     "buf": 5
+     "buf": 5,
+     "grp": "evening"
     }
    ],
    "options": [],
@@ -778,19 +787,22 @@ button.btn{cursor:pointer}
      "when": "On the way",
      "label": "Cherry pie stop",
      "place": "cherry",
-     "note": "Colorado Cherry Company on US-36"
+     "note": "Colorado Cherry Company on US-36",
+     "grp": "estes"
     },
     {
      "when": "Then",
      "label": "Downtown Estes Park",
      "place": "estes",
-     "note": "About 1 hr 15 min from home"
+     "note": "About 1 hr 15 min from home",
+     "grp": "estes"
     },
     {
      "when": "Maybe",
      "label": "Rocky Mountain National Park",
      "place": "rmnp",
-     "note": "Pay at the gate; no reservation"
+     "note": "Pay at the gate; no reservation",
+     "grp": "estes"
     }
    ],
    "options": [],
@@ -1224,7 +1236,13 @@ button.btn{cursor:pointer}
    "inDate": "2026-12-19",
    "inAt": "15:00"
   }
- ]
+ ],
+ "groups": {
+  "boulder": "Tea and dinner in Boulder",
+  "golden": "Lunch and the Coors tour",
+  "evening": "Acreage and putt-putt",
+  "estes": "The Estes Park day"
+ }
 }
 </script>
 
@@ -1395,9 +1413,13 @@ let me=store.get("dc-me","");if(me&&!people.some(p=>p.name===me))me="";
 let RS=store.get("dc-rs",{});                 // plan key -> names sitting out, as the sheet last said
 let MINE=store.get("dc-mine",{});             // plan key -> "out" | "in": my answers the sheet hasn't confirmed yet
 const rsvpOn=()=>!!RSVP_URL&&people.length>0;
-const evKey=(x,e)=>x.date+"|"+e.label;
-const canRsvp=(x,e)=>{if(e.rsvp!=null)return !!e.rsvp;if(!e.place||e.place==="den")return false;const i=x.ev.indexOf(e);return !(i>0&&x.ev[i-1].place===e.place)};
-const here=(x,e)=>people.filter(p=>!p.inDate||+at(x.date,e.at||"12:00")>=+at(p.inDate,p.inAt)).map(p=>p.name);
+// plans that go together (same grp) share one answer, kept on the group's first plan
+const grpName=g=>(T.groups||{})[g]||g;
+const anchorOf=(x,e)=>e.grp?x.ev.find(i=>i.grp===e.grp):e;
+const membersOf=(x,e)=>e.grp?x.ev.filter(i=>i.grp===e.grp):[e];
+const evKey=(x,e)=>{const a=anchorOf(x,e);return x.date+"|"+(a.grp?grpName(a.grp):a.label)};
+const canRsvp=(x,e)=>{const a=anchorOf(x,e);if(a.rsvp!=null)return !!a.rsvp;if(!a.place||a.place==="den")return false;const i=x.ev.indexOf(a);return !(i>0&&x.ev[i-1].place===a.place)};
+const here=(x,e)=>{const a=anchorOf(x,e);return people.filter(p=>!p.inDate||+at(x.date,a.at||"12:00")>=+at(p.inDate,p.inAt)).map(p=>p.name)};
 const outOf=(x,e)=>{const k=evKey(x,e),s=new Set(RS[k]||[]);if(me&&MINE[k]==="out")s.add(me);if(me&&MINE[k]==="in")s.delete(me);return here(x,e).filter(n=>s.has(n))};
 const goingOf=(x,e)=>{const o=outOf(x,e);return here(x,e).filter(n=>!o.includes(n))};
 const listN=a=>a.length<2?a.join(""):a.length===2?a.join(" and "):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
@@ -1410,13 +1432,16 @@ const byIx=v=>{const [d,i]=String(v).split(":").map(Number);return {x:days[d],e:
 const rsvpRest=(x,e)=>{const o=outOf(x,e),g=goingOf(x,e),others=o.filter(n=>n!==me);
  if(!o.length)return "Everyone's going";if(!g.length)return "No one's going";
  return others.length<=g.length?(others.length?`${g.length} going · ${shortList(others)} out`:`${g.length} going`):`${g.length} going: ${shortList(g.includes(me)?[...g.filter(n=>n!==me),"you"]:g)}`};
-const myStatus=(x,e)=>me&&!here(x,e).includes(me)?"":me&&outOf(x,e).includes(me)?"You're sitting out":"You're going";
+const myStatus=(x,e)=>{if(me&&!here(x,e).includes(me))return "";const n=membersOf(x,e).length,out=!!me&&outOf(x,e).includes(me);
+ return out?(n>2?`You're sitting out all ${n}`:n===2?"You're sitting out both":"You're sitting out"):(n>2?`You're going to all ${n}`:n===2?"You're going to both":"You're going")};
+const grpFoot=(x,e)=>{if(!rsvpOn()||!e.grp||!canRsvp(x,e))return "";const m=membersOf(x,e);if(m[m.length-1]!==e)return "";const a=anchorOf(x,e);
+ return `<li class="row rsvpf" data-rsvp="${ixOf(x,a)}" tabindex="0" aria-label="${esc(grpName(e.grp))}: who's going"><span class="tm"></span><span class="tx">${rsvpLine(x,a,true)}</span>${CHEV}</li>`};
 const CHEV='<svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
-const rsvpLine=(x,e)=>{if(!rsvpOn()||!canRsvp(x,e))return "";const st=myStatus(x,e),rest=rsvpRest(x,e);
+const rsvpLine=(x,e,foot)=>{if(!rsvpOn()||!canRsvp(x,e)||(e.grp&&!foot))return "";const st=myStatus(x,e),rest=rsvpRest(x,e);
  return `<small class="rsvp">${st?`<span class="mine">${st}</span>`:""}${st&&rest==="Everyone's going"?"":`${st?" · ":""}${esc(rest)}`}</small>`};
 const upStrip=(x,e)=>{if(!rsvpOn()||!canRsvp(x,e))return "";const st=myStatus(x,e)||"Who's going";
- return `<button type="button" class="upr" data-open="${ixOf(x,e)}">${stack(goingOf(x,e))}<span class="t"><b>${st}</b>${esc(rsvpRest(x,e))}</span>${CHEV}</button>`};
-const allPlans=()=>days.flatMap(x=>x.ev.filter(e=>canRsvp(x,e)).map(e=>({key:evKey(x,e),day:dayLabel(x),label:e.label,away:people.map(p=>p.name).filter(n=>!here(x,e).includes(n))})));
+ return `<button type="button" class="upr" data-open="${ixOf(x,anchorOf(x,e))}">${stack(goingOf(x,e))}<span class="t"><b>${st}</b>${esc(rsvpRest(x,e))}</span>${CHEV}</button>`};
+const allPlans=()=>days.flatMap(x=>x.ev.filter(e=>canRsvp(x,e)&&anchorOf(x,e)===e).map(e=>({key:evKey(x,e),day:dayLabel(x),label:e.grp?grpName(e.grp):e.label,away:people.map(p=>p.name).filter(n=>!here(x,e).includes(n))})));
 const applyRS=j=>{if(!j||!j.out)return;RS=j.out;store.set("dc-rs",RS);
  for(const k in MINE)if((MINE[k]==="out")===((RS[k]||[]).includes(me)))delete MINE[k];store.set("dc-mine",MINE);rerender();if(sheetOpen&&sheetIx)openRsvp(sheetIx)};
 const sendAns=async k=>{if(!rsvpOn()||!me||!MINE[k])return;
@@ -1437,12 +1462,13 @@ const openWho=()=>{sheetIx=null;showSheet(`<div class="pad" style="padding-top:2
 const openRsvp=ix=>{const {x,e}=byIx(ix);if(!me){afterMe=()=>openRsvp(ix);openWho();return}sheetIx=ix;
  const o=outOf(x,e),g=goingOf(x,e),imOut=o.includes(me),p=places[e.place],lv=leaveLine(x,e),away=people.map(q=>q.name).filter(n=>!here(x,e).includes(n));
  const ppl=(ns,dim)=>`<div class="ppl${dim?" dim":""}">${ns.map(n=>`<div class="p">${av(n,44)}<span>${esc(n===me?"You":n)}</span></div>`).join("")}</div>`;
- showSheet(`<div class="pad" style="padding-top:28px"><p class="dk">${esc(dayLabel(x))}${e.at?" · "+clock(e.at):e.when?" · "+esc(e.when):""}</p><h2 class="fest dtitle" id="sheetT" style="font-size:1.8rem">${esc(e.label)}</h2>${p?`<p class="note">${esc(p.name)}${lv?" · "+esc(lv):""}</p>`:""}
+ const grp=!!e.grp,mem=membersOf(x,e);
+ showSheet(`<div class="pad" style="padding-top:28px"><p class="dk">${esc(dayLabel(x))}${!grp&&e.at?" · "+clock(e.at):!grp&&e.when?" · "+esc(e.when):""}</p><h2 class="fest dtitle" id="sheetT" style="font-size:1.8rem">${esc(grp?grpName(e.grp):e.label)}</h2>${grp?`<ul class="gpl">${mem.map(i=>`<li><span>${i.at?clock(i.at):esc(i.when||"")}</span>${esc(i.label)}</li>`).join("")}</ul><p class="note" style="font-size:.84rem;margin-top:6px">One answer covers ${mem.length===2?"both":"all "+mem.length}.</p>`:p?`<p class="note">${esc(p.name)}${lv?" · "+esc(lv):""}</p>`:""}
  ${here(x,e).includes(me)?`<p class="q">Are you going?</p><div class="seg" role="radiogroup" aria-label="Are you going?"><button type="button" role="radio" aria-checked="${!imOut}" data-ans="in" data-ix="${ix}">Going</button><button type="button" role="radio" aria-checked="${imOut}" data-ans="out" data-ix="${ix}">Sitting out</button></div>`:`<p class="note" style="margin-top:14px">You land after this one.</p>`}
  <div class="hd"><h3>Going</h3><span>${g.length}</span></div>${g.length?ppl(g):`<p class="note" style="margin-top:6px">No one yet</p>`}
  ${o.length?`<div class="hd"><h3>Sitting out</h3><span>${o.length}</span></div>${ppl(o,true)}`:""}
  ${away.filter(n=>n!==me).length?`<p class="note" style="margin-top:16px;font-size:.84rem">${esc(listN(away.filter(n=>n!==me)))} ${away.filter(n=>n!==me).length===1?"hasn't":"haven't"} arrived yet.</p>`:""}
- <div class="btns" style="margin-top:20px">${p?`<a class="btn" href="${mapsUrl(e.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}<button type="button" class="btn sec" id="sheetX">Done</button></div></div>`)};
+ <div class="btns" style="margin-top:20px">${p&&!grp?`<a class="btn" href="${mapsUrl(e.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}<button type="button" class="btn sec" id="sheetX">Done</button></div></div>`)};
 const TIPI='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 13.6c2.6.2 4.5 2.2 4.5 5"/></svg>';
 const tipCard=()=>rsvpOn()&&!store.get("dc-tipx",false)?`<div class="card tipk">${TIPI}<div><b>Everyone's counted in</b><p>Can't make something? Tap “You're going” on any plan and choose Sitting out to keep others in the loop.</p></div><button type="button" class="x" data-tipx aria-label="Close tip"><span>×</span></button></div>`:"";
 document.addEventListener("click",ev=>{const t=ev.target;
@@ -1561,8 +1587,8 @@ const evRow=(e,opts={})=>{const p=places[e.place],b=BK[e.booking];
  const tags=b&&b.status==="booked"?`<span class="badge">Booked</span>`:b&&b.status==="todo"?`<span class="badge go">Unbooked</span>`:"";
  const lv=opts.x&&opts.cls!=="done"&&opts.cls!=="now"?leaveLine(opts.x,e):"";
  const fl=opts.x&&opts.cls!=="done"?legLines(opts.x,e):"",tb="";
- const rv=opts.x&&rsvpOn()&&canRsvp(opts.x,e);
- return `<li class="row ${opts.cls||""}"${rv?` data-rsvp="${ixOf(opts.x,e)}" tabindex="0" aria-label="${esc(e.label)}: who's going"`:""}><span class="tm${e.at?"":" slot"}">${e.at?clock(e.at):esc(e.when||"")}</span><span class="tx"><b>${esc(e.label)}</b>${bits.length?`<small>${bits.join(" · ")}</small>`:""}${fl}${lv?`<small class="lv${lvSoon(opts.x,e)?" soon":""}">${esc(lv)}${tags?" "+tags:""}</small>`:tags?`<small>${tags}</small>`:""}${opts.x?rsvpLine(opts.x,e):""}</span><span class="acts">${e.booking?resBtn(e.booking):""}${tb}${opts.dir&&e.place?dirBtn(e.place):""}</span></li>`};
+ const rv=opts.x&&rsvpOn()&&canRsvp(opts.x,e),rix=rv?ixOf(opts.x,anchorOf(opts.x,e)):"";
+ return `<li class="row ${opts.cls||""}"${rv?` data-rsvp="${rix}" tabindex="0" aria-label="${esc(e.label)}: who's going"`:""}><span class="tm${e.at?"":" slot"}">${e.at?clock(e.at):esc(e.when||"")}</span><span class="tx"><b>${esc(e.label)}</b>${bits.length?`<small>${bits.join(" · ")}</small>`:""}${fl}${lv?`<small class="lv${lvSoon(opts.x,e)?" soon":""}">${esc(lv)}${tags?" "+tags:""}</small>`:tags?`<small>${tags}</small>`:""}${opts.x?rsvpLine(opts.x,e):""}</span><span class="acts">${e.booking?resBtn(e.booking):""}${tb}${opts.dir&&e.place?dirBtn(e.place):""}</span></li>`};
 const optRow=o=>`<li class="row"><span class="tx"><b>${esc(o.label)}</b>${o.note?`<small>${esc(o.note)}</small>`:(o.place?`<small>${esc(places[o.place].addr)}</small>`:"")}</span><span class="acts">${o.place?dirBtn(o.place):""}</span></li>`;
 /* a day: schedule, then options, then anything else worth knowing. Shared by Today and Week. */
 const dayBody=(x,isToday,now)=>{
@@ -1572,7 +1598,7 @@ const dayBody=(x,isToday,now)=>{
   const dir=!!e.place&&e.place!==lastPlace;if(e.place)lastPlace=e.place;
   let cls="",next=false;
   if(isToday&&e.at){const t=at(x.date,e.at);if(t<=now)cls=now-t<45*6e4?"now":"done";else if(!nextDone){next=true;nextDone=true}}
-  return evRow(e,{dir,cls,next,x})}).join("")}</ul>`+wxLine(x);
+  return evRow(e,{dir,cls,next,x})+grpFoot(x,e)}).join("")}</ul>`+wxLine(x);
  if(x.roads){const r=x.roads;o+=`<p class="lbl">Road conditions</p><ul class="list"><li class="row"><span class="tx"><b>${esc(r.route)}</b><small>${r.status?esc(r.status)+(r.checked?` · checked ${esc(r.checked)}`:""):"Live conditions and cameras from CDOT"}</small></span><span class="acts"><a class="ib" href="${esc(r.link)}" target="_blank" rel="noopener" aria-label="Live road conditions for ${esc(r.route)}">${I.road}</a></span></li></ul>`}
  if(x.options.length)o+=`<p class="lbl">${esc(x.optTitle||"Options")}</p><ul class="list">${x.options.map(optRow).join("")}</ul>`;
  const extra=[...x.notes];if(x.dinner)extra.unshift(`Dinner: ${x.dinner}`);
@@ -1844,7 +1870,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.28-1";
+const APP_VERSION="2026.11.28-2";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
