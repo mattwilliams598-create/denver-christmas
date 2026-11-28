@@ -1,6 +1,6 @@
 // Denver Christmas service worker: network first for the page so updates show
 // as soon as there's a connection; cached copy when offline.
-const CACHE = "denver-christmas-v6";
+const CACHE = "denver-christmas-v7";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png?v=5", "icons/apple-touch-icon.png?v=5"];
 
 self.addEventListener("install", e => {
@@ -53,4 +53,23 @@ self.addEventListener("fetch", e => {
       return hit || net;
     })
   );
+});
+
+// notifications sent by the Cloudflare Worker: {title, body, tag, url}
+self.addEventListener("push", e => {
+  let m = {};
+  try { m = e.data ? e.data.json() : {}; } catch (err) { m = { body: e.data ? e.data.text() : "" }; }
+  e.waitUntil(self.registration.showNotification(m.title || "Denver Christmas", {
+    body: m.body || "", tag: m.tag || undefined, icon: "icons/icon-192.png?v=5",
+    data: { url: m.url || "./#today" }
+  }));
+});
+
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || "./#today", self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(cs => {
+    for (const c of cs) if ("focus" in c) { if ("navigate" in c) c.navigate(url).catch(() => {}); return c.focus(); }
+    return self.clients.openWindow(url);
+  }));
 });

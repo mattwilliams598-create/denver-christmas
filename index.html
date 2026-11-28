@@ -252,6 +252,11 @@ label.row{cursor:pointer}
 .row input[type=checkbox]:checked{background:var(--ok);border-color:var(--ok)}
 .row input[type=checkbox]:checked::after{content:"";width:12px;height:7px;border:solid #fff;border-width:0 0 2.5px 2.5px;transform:translateY(-2px) rotate(-45deg)}
 @media (prefers-color-scheme:dark){.row input[type=checkbox]:checked::after{border-color:#0a1512}}
+.row input.sw[type=checkbox]{width:51px;height:31px;border:0;border-radius:999px;background:rgba(120,120,128,.16);display:block;position:relative;cursor:pointer;transition:background .2s;animation:none}
+.row input.sw[type=checkbox]::after,.row input.sw[type=checkbox]:checked::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border:0;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.15),0 1px 1px rgba(0,0,0,.16);transform:none;transition:transform .2s}
+.row input.sw[type=checkbox]:checked{background:#34c759;animation:none}
+.row input.sw[type=checkbox]:checked::after{transform:translateX(20px)}
+@media (prefers-color-scheme:dark){.row input.sw[type=checkbox]{background:rgba(120,120,128,.32)}.row input.sw[type=checkbox]:checked{background:#30d158}}
 .row input:checked+.tx b{color:var(--soft);text-decoration:line-through}
 .tip{padding:14px 16px;border-top:.5px solid var(--sep)}
 .tip:first-child{border-top:0}
@@ -1526,16 +1531,56 @@ const openRsvp=ix=>{const {x,e}=byIx(ix);if(!me){afterMe=()=>openRsvp(ix);openWh
  <div class="btns" style="margin-top:20px">${p&&!grp?`<a class="btn" href="${mapsUrl(e.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}<button type="button" class="btn sec" id="sheetX">Done</button></div></div>`)};
 const TIPI='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 13.6c2.6.2 4.5 2.2 4.5 5"/></svg>';
 const tipCard=()=>rsvpOn()&&!store.get("dc-tipx",false)?`<div class="card tipk">${TIPI}<div><b>Everyone's counted in</b><p>Need a rest and want to sit out of an activity? Tap Going on any event and choose Sitting out to keep others in the loop.</p></div><button type="button" class="x" data-tipx aria-label="Close tip"><span>×</span></button></div>`:"";
+/* NOTIFICATIONS: Web Push through a small Cloudflare Worker that checks the plan every 5 minutes */
+const PUSH_URL="";   // the Worker's address, e.g. https://denver-christmas.NAME.workers.dev
+const VAPID_PUBLIC="BIYveQq1TjnOTAwcM7ktm7kGpL0lkaikY_YdZpEOBYRXgGLrG4gjDbR4SDcyJb8XiCetFnWQOiwZn4jdfhPERW4";
+// [key, title, subtitle, shown]; plan changes are built but switched off for now
+const PUSH_TYPES=[["leave","Time to leave","10 minutes before you need to go",1],["flights","Flight updates","Delays and landings for your pickups",1],["morning","Morning heads-up","Today's plan and weather at 7:30",1],["plans","Plan changes","When a plan or time moves",0]];
+let PUSH=store.get("dc-push",{on:false,prefs:{},seen:false}),PUSHMSG="",pushJustOn=false,pushBusy=false;
+const savePush=()=>store.set("dc-push",PUSH);
+const pushPrefs=()=>{const p={};PUSH_TYPES.forEach(([k])=>p[k]=!PUSH.prefs||PUSH.prefs[k]!==false);return p};
+const isStandalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+const pushAble=()=>!!PUSH_URL&&"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+const pushPerm=()=>"Notification" in window?Notification.permission:"default";
+const u8=s=>{s=s.replace(/-/g,"+").replace(/_/g,"/");const b=atob(s+"===".slice((s.length+3)%4));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+const pushPost=(path,o)=>fetch(PUSH_URL.replace(/\/+$/,"")+path,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(o)}).then(r=>r.json());
+const getSub=async make=>{const reg=await navigator.serviceWorker.ready;return (await reg.pushManager.getSubscription())||(make?await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(VAPID_PUBLIC)}):null)};
+const syncPush=async sub=>{if(!me||!sub)return;try{const j=await pushPost("/sub",{sub:sub.toJSON(),name:me,prefs:pushPrefs()});if(j.ok){PUSH.ep=sub.endpoint;PUSH.name=me;PUSH.t=Date.now();savePush()}}catch(e){}};
+const turnOnPush=async()=>{if(pushBusy)return;pushBusy=true;PUSH.seen=true;savePush();
+ try{const perm=await Notification.requestPermission();if(perm!=="granted")return;
+  const sub=await getSub(true);PUSH.on=true;pushJustOn=true;PUSHMSG="";savePush();await syncPush(sub)}
+ catch(e){PUSHMSG="Couldn't turn on notifications. Check your connection and try again."}
+ finally{pushBusy=false;rerender()}};
+const checkPush=async()=>{if(!pushAble()||!PUSH.on)return;if(pushPerm()!=="granted"){PUSH.on=false;savePush();rerender();return}
+ try{const sub=await getSub(true);if(sub.endpoint!==PUSH.ep||PUSH.name!==me||Date.now()-(PUSH.t||0)>2*864e5)syncPush(sub)}catch(e){}};
+const testPush=async()=>{PUSHMSG="Sending…";rerender();
+ try{const sub=await getSub(false);if(!sub)throw 0;const j=await pushPost("/test",{endpoint:sub.endpoint});PUSHMSG=j.ok?"Sent. It should arrive in a few seconds.":"That didn't go through. Try again in a minute."}
+ catch(e){PUSHMSG="That didn't go through. Check your connection."}rerender()};
+const BELLI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>';
+const pushCard=()=>{if(!pushAble()||!isStandalone()||!me)return "";
+ if(pushJustOn)return `<div class="card tipk">${BELLI}<div><b>Notifications are on</b><p>Change which ones you get anytime under Info.</p></div><button type="button" class="x" data-pushok aria-label="Close"><span>×</span></button></div>`;
+ if(PUSH.on||PUSH.seen||pushPerm()!=="default")return "";
+ return `<div class="card tipk">${BELLI}<div><b>Know when it's time to leave</b><p>Get a heads-up before each plan, flight news for your pickups and a morning note.</p><button type="button" class="chip" data-pushon style="margin-top:10px">Turn On Notifications</button></div><button type="button" class="x" data-pushx aria-label="Not now"><span>×</span></button></div>`};
+const pushSection=()=>{if(!PUSH_URL)return "";let b;const types=PUSH_TYPES.filter(t=>t[3]);
+ if(!("PushManager" in window)||!("Notification" in window))b=`<p class="pad note">${isStandalone()?"Notifications need iOS 16.4 or later.":"To get notifications, add this app to your Home Screen and open it from there."}</p>`;
+ else if(pushPerm()==="denied")b=`<p class="pad note">Notifications are turned off for this app. To turn them on, open Settings, tap Notifications, then this app.</p>`;
+ else if(!PUSH.on)b=`<ul class="list"><li class="row"><span class="tx"><b>Get a heads-up</b><small class="one">${types.map(t=>t[1]).join(", ")}</small></span><span class="acts"><button type="button" class="chip" data-pushon>Turn On</button></span></li></ul>`;
+ else{const p=pushPrefs();b=`<ul class="list">${types.map(([k,t,s])=>`<li><label class="row"><span class="tx"><b>${t}</b><small class="one">${s}</small></span><input type="checkbox" class="sw" role="switch" data-pushk="${k}"${p[k]?" checked":""} aria-label="${t}"></label></li>`).join("")}<li class="row" style="min-height:44px;padding-top:0;padding-bottom:0"><button type="button" class="lnk" data-pushtest>Send a test notification</button></li></ul>`}
+ return `<div class="sh"><h2>Notifications</h2></div><div class="card">${b}${PUSHMSG?`<p class="foot" role="status">${esc(PUSHMSG)}</p>`:""}</div>`};
 document.addEventListener("click",ev=>{const t=ev.target;
  const m=t.closest("[data-me]");if(m){const first=me!==m.dataset.me;me=m.dataset.me;store.set("dc-me",me);const pp=people.find(p=>p.name===me);if(pp)setStay(pp.stay);
   // first time someone picks their name, offer to add a photo and a name (skippable); then carry on with what they were doing
-  const f=afterMe;afterMe=null;rerender();refreshRsvp(true);
+  const f=afterMe;afterMe=null;rerender();refreshRsvp(true);checkPush();
   if(first&&!(PROF[me]&&(PROF[me].name||PROF[me].photo))){afterProfile=f;openProfile(true)}else if(f)f();else closeSheet();return}
  const pl=t.closest("[data-pill]");if(pl){if(menuFor===pl)closeMenu();else openMenu(pl);return}
  const inMenu=t.closest("#pmenu");closeMenu();
  const op=t.closest("[data-open]");if(op){openRsvp(op.dataset.open);return}
  const a=t.closest("[data-ans]");if(a){answer(a.dataset.ix,a.dataset.ans);return}
  if(t.closest("[data-tipx]")){store.set("dc-tipx",true);rerender();return}
+ if(t.closest("[data-pushon]")){turnOnPush();return}
+ if(t.closest("[data-pushx]")){PUSH.seen=true;savePush();rerender();return}
+ if(t.closest("[data-pushok]")){pushJustOn=false;rerender();return}
+ if(t.closest("[data-pushtest]")){testPush();return}
  if(t.closest("[data-who]")){openWho();return}
  if(t.closest("[data-prof]")){openProfile();return}
  if(t.closest("[data-pfsave]")){saveProfile();return}
@@ -1687,14 +1732,14 @@ const renderToday=now=>{
  if(phase==="during"){
   const x=days[todayIdx],nd=days[todayIdx+1],u=upNext(now);
   if(u)o+=upCard(u,now);
-  if(me)o+=tipCard();
+  if(me)o+=pushCard()||tipCard();
   o+=`${u?`<div class="sh"><h2>Today</h2><span>${esc(dayLabel(x))}</span></div>`:""}<article class="card"${u?"":` style="margin-top:16px"`}>${dayHead(x,"")}${dayBody(x,true,now)}</article>`;
   if(nd){const first=nd.ev.find(e=>e.place||e.rsvp)||nd.ev[0];o+=`<div class="sh"><h2>Tomorrow</h2><span>${esc(dayLabel(nd))}</span></div><ul class="card list"><li><a class="row" href="#day-${nd.date.slice(-2)}" style="color:inherit;text-decoration:none;gap:12px"><span class="thumb">${art(nd.art,"",nd.t)}</span><span class="tx"><b>${esc(nd.t)}</b><small class="one">${esc(first?(first.at?clock(first.at):first.when)+" · "+first.label:"")}</small></span>${I.chev}</a></li></ul>`}
  }else if(phase==="before"){
   const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
   if(!standalone&&!store.get("dc-install-x",false))o+=`<div class="card pad install" style="margin-top:16px"><span>Put this on your Home Screen: tap ${I.share} <b>Share</b>, then <b>Add to Home Screen</b>.</span><button class="linkbtn x" id="instx">Done</button></div>`;
   const x=days[0];
-  if(me)o+=tipCard();
+  if(me)o+=pushCard()||tipCard();
   o+=`<div class="sh"><h2>First up</h2></div><article class="card">${dayHead(x,dayLabel(x))}${dayBody(x,false,now)}</article>`;
  }else{
   o+=`<article class="card" style="margin-top:16px">${art("home","art","Flying home")}<div class="pad"><h2 class="fest dtitle">Merry Christmas!</h2><p class="note">Thanks for coming. Safe travels home, and on to Greenville.</p></div></article>`;
@@ -1743,13 +1788,14 @@ const renderPack=()=>{
 
 /* INFO */
 const renderInfo=()=>{
- let o=`<div class="sh"><h2>Profile</h2></div><div class="card"><ul class="list"><li class="row">${me?av(me,44):""}<span class="tx"><b>${me?esc(dn(me)):"Who are you?"}</b><small class="one">${me?`Staying at ${esc(fromName(myStay))}`:"Pick your name to get started"}</small></span><span class="acts"><button type="button" class="chip" ${me?"data-prof":"data-who"}>${me?"Edit":"Choose"}</button></span></li></ul></div><div class="sh"><h2>Where we're staying</h2></div><div class="card"><ul class="list">${stays.map(s=>{const p=places[s.place];return `<li class="row"><span class="tx"><b>${esc(s.label||p.name)}</b><small>${esc(s.who)}</small><small>${esc(p.addr)}</small></span><span class="acts mini">${dirBtn(s.place)}</span></li>`}).join("")}</ul></div>`;
- o+=`<div class="sh"><h2>Flights</h2><span>Tap a flight to track it</span></div><div class="card"><ul class="list">${flights.map(f=>`<li class="row"><span class="tx"><b>${esc(f.who)}</b>${f.arrive?`<small>Lands ${esc(f.arrive)}${f.inFlight?" · "+flLink(f.inFlight):""}${f.pickup?" · "+esc(f.pickup==="Rental car"?"Rental car":"Pickup: "+f.pickup):""}</small>`:""}<small>Flies home ${esc(f.leave)}${f.outFlight?" · "+flLink(f.outFlight):""}</small></span></li>`).join("")}</ul><p class="foot">Christmas morning, everyone leaves for the airport at 7:15 AM.</p></div>`;
+ let o=`<div class="sh"><h2>Profile</h2></div><div class="card"><ul class="list"><li class="row">${me?av(me,44):""}<span class="tx"><b>${me?esc(dn(me)):"Who are you?"}</b><small class="one">${me?`Staying at ${esc(fromName(myStay))}`:"Pick your name to get started"}</small></span><span class="acts"><button type="button" class="chip" ${me?"data-prof":"data-who"}>${me?"Edit":"Choose"}</button></span></li></ul></div>${pushSection()}<div class="sh"><h2>Where we're staying</h2></div><div class="card"><ul class="list">${stays.map(s=>{const p=places[s.place];return `<li class="row"><span class="tx"><b>${esc(s.label||p.name)}</b><small>${esc(s.who)}</small><small>${esc(p.addr)}</small></span><span class="acts mini">${dirBtn(s.place)}</span></li>`}).join("")}</ul></div>`;
+ o+=`<div class="sh"><h2>Flights</h2><span>Tap a flight to track it</span></div><div class="card"><ul class="list">${flights.map(f=>`<li class="row"><span class="tx"><b>${esc(f.who)}</b>${f.arrive?`<small>Lands ${esc(f.arrive)}${f.inFlight?" · "+flLink(f.inFlight):""}${f.pickup?" · "+esc(f.pickup==="Rental car"?"Rental car":"Pickup: "+f.pickup):""}</small>`:""}<small>Flies home ${esc(f.leave)}${f.outFlight?" · "+flLink(f.outFlight):""}</small></span></li>`).join("")}</ul><p class="foot">Christmas morning, everyone leaves for the airport at 7:15 AM.</p><p class="foot">Flying Southwest? Add your boarding pass to Apple Wallet, turn on its Live Activity, then share it with whoever's picking you up.</p></div>`;
  o+=`<div class="sh"><h2>Packing</h2></div><ul class="card list">${linkRow("#pack","Packing list",packN===packT?`All ${packT} packed`:`${packN} of ${packT} packed`)}</ul>`;
  o+=`<div class="sh"><h2>Good to know</h2></div><div class="card">${tips.map(a=>`<div class="tip"><h3>${esc(a.h)}</h3><p>${esc(a.p)}</p></div>`).join("")}</div>`;
  o+=`<div class="sh"><h2>Altitude 101</h2><span>We're a mile up</span></div><div class="card">${altitude.map(a=>`<div class="tip"><h3>${esc(a.h)}</h3><p>${esc(a.p)}</p></div>`).join("")}</div>`;
  o+=`<p class="note" style="text-align:center;margin:24px 20px 0">Questions, food allergies or a dinner to claim? Text Matt or Susan.</p>`;
  $("infoBody").innerHTML=o;
+ $("infoBody").querySelectorAll("input[data-pushk]").forEach(cb=>cb.addEventListener("change",async()=>{PUSH.prefs={...pushPrefs(),[cb.dataset.pushk]:cb.checked};savePush();try{syncPush(await getSub(false))}catch(e){}}));
 };
 
 /* route picture with Santa's sleigh */
@@ -1932,7 +1978,7 @@ const tick=()=>{
  if(k!==lastKey){lastKey=k;renderWeek(now);renderBookings();renderPack();renderInfo();firstDraw=true}
  renderToday(now);tickHeader(now);
  if(view==="today")placeSanta(now);
- refreshTraffic();refreshFlights();refreshWx();estimateStay();refreshRsvp();
+ refreshTraffic();refreshFlights();refreshWx();estimateStay();refreshRsvp();checkPush();
 };
 tick();show();draw();
 setInterval(tick,30000);
@@ -1942,7 +1988,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.28-24";
+const APP_VERSION="2026.11.28-25";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
