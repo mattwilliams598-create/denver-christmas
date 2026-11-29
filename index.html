@@ -1708,15 +1708,16 @@ const liveRoad=(r,date)=>{const v=ROADS.r[roadId(r.route)];if(!v||!v.status||Dat
  const t=new Date(v.reported||ROADS.t),same=ymd(t)===ymd(new Date());
  return {status:v.status,when:(same?"":new Intl.DateTimeFormat("en-US",{timeZone:"America/Denver",month:"short",day:"numeric"}).format(t)+", ")+tf(t)}};
 
-/* FLIGHTS: live status comes from live.json, which a scheduled check refreshes on travel days */
+/* FLIGHTS: live status from the Worker (AeroDataBox, up to every minute near landing), live.json if it can't be reached */
 let LIVE={flights:{}},flT=0;
 const legsOn=k=>{const out=[];
  flights.forEach(f=>{if(f.inDate===k)out.push({kind:"in",fn:f.inFlight,at:f.inAt,who:[f.who],pickup:f.pickup})});
  flights.forEach(f=>{if(f.outDate===k){const g=out.find(o=>o.kind==="out"&&o.fn===f.outFlight&&f.outFlight);g?g.who.push(f.who):out.push({kind:"out",fn:f.outFlight,at:f.outAt,who:[f.who]})}});
  return out.sort((a,b)=>a.at.localeCompare(b.at))};
-const refreshFlights=async()=>{if(todayIdx<0||document.hidden||Date.now()-flT<2*6e4)return;
+const refreshFlights=async()=>{if(todayIdx<0||document.hidden||Date.now()-flT<6e4)return;
  if(!legsOn(days[todayIdx].date).some(l=>l.fn))return;flT=Date.now();
- try{const r=await fetch("live.json?t="+Date.now(),{cache:"no-store"});if(r.ok){LIVE=await r.json();if(!LIVE.flights)LIVE.flights={};renderWeek(new Date());if(view==="today")renderToday(new Date())}}catch(e){}};
+ try{let r=null;try{if(PUSH_URL)r=await fetch(PUSH_URL.replace(/\/+$/,"")+"/flights",{cache:"no-store"})}catch(e){}
+  if(!r||!r.ok)r=await fetch("live.json?t="+Date.now(),{cache:"no-store"});if(r.ok){LIVE=await r.json();if(!LIVE.flights)LIVE.flights={};renderWeek(new Date());if(view==="today")renderToday(new Date())}}catch(e){}};
 const pillFor=st=>{const s=(st||"").toLowerCase();return s.includes("cancel")?"bad":s.includes("delay")?"late":/landed|arrived|departed|en route|in air/.test(s)?"":s?"ok":""};
 const gfl=fn=>`https://www.google.com/search?q=${encodeURIComponent(`WN ${fn.replace(/^WN/,"")} flight status`)}`;
 const flLink=fn=>`<a class="fl" href="${gfl(fn)}" target="_blank" rel="noopener">Southwest ${esc(fn.replace(/^WN/,""))}</a>`;
@@ -2044,7 +2045,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.29-37";
+const APP_VERSION="2026.11.29-38";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
