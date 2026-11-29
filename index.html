@@ -201,6 +201,7 @@ small.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .badge.go{background:var(--gobg);color:var(--go)}
 .badge.gate{background:var(--card2);color:var(--soft)}
 .row .tx small.lv{color:var(--ink);font-weight:600}
+.rd{display:block;font-size:.94rem;font-weight:600;color:var(--ink);margin:1px 0 1px}.rd.bad{color:var(--tint)}.rd.go{color:var(--go)}.rd.ok{color:var(--ok)}
 .uplv b.soon,small.lv.soon{color:var(--go)}
 small.bk{color:var(--soft)}
 .card.up{margin-top:16px}.card.up .dtitle{font-size:1.85rem}
@@ -1691,6 +1692,22 @@ const refreshTraffic=async()=>{if(!TOMTOM_KEY||todayIdx<0||document.hidden||Date
   try{const o=origin(e);LIVE_DRIVE[x.date+"|"+e.at+"|"+o]={mins:Math.max(1,Math.round(await routeMins(o,e.place))),t:Date.now()};got=true}catch(err){}}
  if(got&&view==="today")renderToday(new Date())};
 
+/* ROADS: live mountain-road conditions from COtrip, through the Worker (it holds the COtrip key) */
+const roadId=r=>/US-?\s?40/i.test(r||"")?"us40-berthoud":/US-?\s?36/i.test(r||"")?"us36-estes":"";
+let ROADS=store.get("dc-roads",{t:0,r:{}}),roadsT=0;
+const refreshRoads=async()=>{if(!PUSH_URL||document.hidden||Date.now()-roadsT<10*6e4)return;
+ const today=ymd(new Date()),soon=ymd(new Date(Date.now()+3*864e5));
+ if(!days.some(x=>x.roads&&x.date>=today&&x.date<=soon))return;roadsT=Date.now();
+ try{const r=await fetch(PUSH_URL.replace(/\/+$/,"")+"/roads",{cache:"no-store"});if(!r.ok)return;const j=await r.json();if(!j.ok||!j.roads)return;
+  ROADS={t:Date.now(),r:j.roads};store.set("dc-roads",ROADS);rerender()}catch(e){}};
+// red for a closure, amber for chain or traction law, snow or ice, green when dry
+const roadSev=t=>/clos/i.test(t)?"bad":/chain|traction|avalanche|snow|ice|icy|packed|slick/i.test(t)?"go":/dry|no problems/i.test(t)?"ok":"";
+// the live line for a day's road: only today or tomorrow, and only when the last check is under 45 minutes old
+const liveRoad=(r,date)=>{const v=ROADS.r[roadId(r.route)];if(!v||!v.status||Date.now()-ROADS.t>45*6e4)return null;
+ if(date<ymd(new Date())||date>ymd(new Date(Date.now()+864e5)))return null;
+ const t=new Date(v.reported||ROADS.t),same=ymd(t)===ymd(new Date());
+ return {status:v.status,when:(same?"":new Intl.DateTimeFormat("en-US",{timeZone:"America/Denver",month:"short",day:"numeric"}).format(t)+", ")+tf(t)}};
+
 /* FLIGHTS: live status comes from live.json, which a scheduled check refreshes on travel days */
 let LIVE={flights:{}},flT=0;
 const legsOn=k=>{const out=[];
@@ -1748,7 +1765,7 @@ const dayBody=(x,isToday,now)=>{
   let cls="",next=false;
   if(isToday&&e.at){const t=at(x.date,e.at);if(t<=now)cls=now-t<45*6e4?"now":"done";else if(!nextDone){next=true;nextDone=true}}
   return evRow(e,{dir,cls,next,x})+grpFoot(x,e)}).join("")}</ul>`+wxLine(x);
- if(x.roads){const r=x.roads;o+=`<p class="lbl">Road conditions</p><ul class="list"><li class="row"><span class="tx"><b>${esc(r.route)}</b><small>${r.status?esc(r.status)+(r.checked?` · checked ${esc(r.checked)}`:""):"Live conditions and cameras from CDOT"}</small></span><span class="acts mini"><a class="ib" href="${esc(r.link)}" target="_blank" rel="noopener" aria-label="Live road conditions for ${esc(r.route)}">${I.road}</a></span></li></ul>`}
+ if(x.roads){const r=x.roads;o+=`<p class="lbl">Road conditions</p><ul class="list"><li class="row"><span class="tx"><b>${esc(r.route)}</b><small>${(lv=>lv?`<span class="rd ${roadSev(lv.status)}">${esc(lv.status)}</span>COtrip · ${esc(lv.when)}`:r.status?esc(r.status)+(r.checked?` · checked ${esc(r.checked)}`:""):"Live conditions and cameras from CDOT")(liveRoad(r,x.date))}</small></span><span class="acts mini"><a class="ib" href="${esc(r.link)}" target="_blank" rel="noopener" aria-label="Live road conditions for ${esc(r.route)}">${I.road}</a></span></li></ul>`}
  if(x.options.length)o+=`<p class="lbl">${esc(x.optTitle||"Options")}</p><ul class="list">${x.options.map(optRow).join("")}</ul>`;
  const extra=[...x.notes];if(x.dinner)extra.unshift(`Dinner: ${x.dinner}`);
  if(extra.length)o+=`<div class="foot">${extra.map(t=>`<p>${esc(t)}</p>`).join("")}</div>`;
@@ -2015,7 +2032,7 @@ const tick=()=>{
  if(k!==lastKey){lastKey=k;renderWeek(now);renderBookings();renderPack();renderInfo();firstDraw=true}
  renderToday(now);tickHeader(now);
  if(view==="today")placeSanta(now);
- refreshTraffic();refreshFlights();refreshWx();estimateStay();refreshRsvp();checkPush();
+ refreshTraffic();refreshFlights();refreshWx();refreshRoads();estimateStay();refreshRsvp();checkPush();
 };
 tick();show();draw();
 // first open from the Home Screen: ask who this is right away (Safari and the Home Screen app keep separate storage, so not in Safari)
@@ -2027,7 +2044,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.28-36";
+const APP_VERSION="2026.11.29-37";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
