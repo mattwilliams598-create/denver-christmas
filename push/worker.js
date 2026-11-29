@@ -3,6 +3,8 @@
 // time-to-leave reminders, flight updates for pickups, a morning heads-up and (when
 // switched on) plan changes. Needs a KV namespace bound as PUSH and a cron trigger "*/5 * * * *".
 // Its signing key is made on first use and kept in that KV namespace, so this file holds no secrets.
+// It also serves GET /roads: live mountain-road conditions from COtrip for the app. That needs the
+// COtrip API key as a Worker secret named COTRIP_KEY (Settings > Variables and Secrets > Add > Secret).
 
 const SITE = "https://mattwilliams598-create.github.io/denver-christmas/";
 const RSVP_URL = "https://script.google.com/macros/s/AKfycbyZlVNM19gVD-GwDpZdVrJI3o_YILbyl6Rf6TKQgK9l31xtd45FIGBU3LQeb0S7TmCp/exec";
@@ -12,12 +14,39 @@ const PLAN_CHANGES = false;          // switch to true to send plan-change notif
 const MORNING = "07:30", MORNING_LAST_DAY = "06:30";
 const PUSH_HOSTS = /(^|\.)(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/;
 
+// COtrip feeds (key in ?apiKey=). A feed that fails is skipped.
+// roadConditions gives one record per stretch of highway: routeName ("US 40"), name ("US 40, between
+// Empire and Winter Park"), its two ends (primaryLatitude/Longitude, secondaryLatitude/Longitude) and
+// currentConditions [{conditionDescription: "4s - wet in areas", updateTime: ms}, ...].
+const COTRIP = "https://data.cotrip.org/api/v1/";
+const COTRIP_FEEDS = { conditions: "roadConditions", alerts: "incidents", planned: "plannedEvents" };
+// incidents is GeoJSON: properties.routeName ("US-40E"), type ("Maintenance Operations"), travelerInformationMessage,
+// additionalImpacts ["Alternating Traffic", ...], laneImpacts, severity, lastUpdated (ISO).
+// plannedEvents is the same shape as incidents, plus startTime / clearTime; only ones under way count.
+// Every feed comes in pages of 100 with no "next" link, so fetchAll finds out how to ask for more (below).
+// The two mountain drives. A road-conditions stretch counts when it's on the highway (COtrip calls US 36
+// "US 36B"; "US-40E" style is fine too, but not CO 7 or US 34) and its name has one of `stretch`.
+// An incident or planned event counts when it's on the highway and either inside `box` (south, west,
+// north, east) or its message names one of `places`.
+const ROADS = {
+  // US 40 from I-70 at Empire over Berthoud Pass to Winter Park (COtrip stretch 491); not on past Winter Park
+  "us40-berthoud": { name: "US-40 over Berthoud Pass", hwy: /^\s*U\.?S\.?[ -]?(Hwy |Highway )?40[NSEW]?$/i, stretch: /empire|berthoud/i, places: /empire|berthoud pass|winter park/i, box: [39.74, -105.80, 39.91, -105.63] },
+  // US 36 from Boulder through Lyons to Estes Park (COtrip stretches 382 and 503)
+  "us36-estes": { name: "US-36 to Estes Park", hwy: /^\s*U\.?S\.?[ -]?(Hwy |Highway )?36[BNSEW]?$/i, stretch: /estes|lyons/i, places: /estes|lyons|pinewood|st\.? vrain/i, box: [40.10, -105.53, 40.39, -105.25] }
+};
+const ROADS_VERSION = "v6";   // shown in /roads; change it whenever this road code changes
+const roadId = route => /US-?\s?40/i.test(route || "") ? "us40-berthoud" : /US-?\s?36/i.test(route || "") ? "us36-estes" : "";
+
 export default {
   async fetch(req, env) {
     const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET,POST,OPTIONS", "Access-Control-Allow-Headers": "Content-Type" };
     const out = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     const path = new URL(req.url).pathname.replace(/\/+$/, "");
+    if (req.method === "GET" && path.endsWith("/roads")) {
+      const debug = new URL(req.url).searchParams.has("debug");
+      return out(await roadsReport(env, { debug }));
+    }
     if (req.method === "GET") {
       if (!env.PUSH) return out({ ok: false, error: "KV namespace PUSH is not bound yet" });
       const subs = await listSubs(env);
@@ -91,7 +120,12 @@ export async function run(env, now) {
         const sky = skyWord(w.daily.weather_code[0]);
         wx = ` ${away}${away ? sky.toLowerCase() : sky}, high ${hi}°, low ${lo}°.${lo <= 10 ? " Dress warm." : ""}`;
       } catch (e) {}
-      msgs.push({ id: "am|" + x.date, pref: "morning", names: hereAt(x.date, mt), title: isLast ? "Merry Christmas" : "Today: " + x.t, body: plan + wx, tag: "am", url: SITE + "#today", ttl: 3 * 3600, urgency: "normal" });
+      let rd = "";
+      if (x.roads) try {
+        const R = await roadsReport(env, {}), v = R.ok && R.roads[roadId(x.roads.route)];
+        if (v && v.status) rd = ` ${v.name}: ${v.status}.`;
+      } catch (e) {}
+      msgs.push({ id: "am|" + x.date, pref: "morning", names: hereAt(x.date, mt), title: isLast ? "Merry Christmas" : "Today: " + x.t, body: plan + wx + rd, tag: "am", url: SITE + "#today", ttl: 3 * 3600, urgency: "normal" });
     }
 
     // 2. time to leave (regular plans and the airport run)
@@ -194,6 +228,162 @@ export async function run(env, now) {
   if (dirty) await env.PUSH.put("state", JSON.stringify(st));
   return log;
 }
+
+/* ---------- mountain roads, from COtrip ---------- */
+// Reads COtrip's road-conditions and incidents feeds, keeps what lies on our two stretches, and
+// boils each down to a short line for the app ("Snow packed, chain law in effect").
+// The answer is cached for 5 minutes, so phones can ask as often as they like.
+// Every COtrip feed returns at most 100 records and says nothing about more. Ask for one big page first;
+// failing that, step through pages with whichever paging style gives new records. The style that works
+// is remembered (all feeds share one API, so one style) for as long as this Worker instance lives.
+const PAGE = 100, MAX_PAGES = 15;
+const BIG = ["limit", "pageSize", "per_page", "$top", "count", "size"];
+const STEP = [["offset", n => n], ["skip", n => n], ["start", n => n], ["startIndex", n => n], ["$skip", n => n], ["page", (n, p) => p], ["pageNumber", (n, p) => p], ["page0", (n, p) => p - 1]];
+const PAGING = {};
+async function fetchAll(env, name, fetchFn) {
+  const base = COTRIP + name + "?apiKey=" + encodeURIComponent(env.COTRIP_KEY);
+  const get = async extra => {
+    const r = await fetchFn(base + (extra ? "&" + extra : ""), { headers: { Accept: "application/json" } });
+    if (!r.ok) return { status: r.status };
+    const j = await r.json();
+    return { status: r.status, items: Array.isArray(j) ? j : j.features || j.data || [] };
+  };
+  const idOf = f => { const p = props(f); return String(p.id != null ? p.id : f.id != null ? f.id : JSON.stringify(p).slice(0, 80)); };
+  let first;
+  try { first = await get(""); } catch (e) { return { status: "error" }; }
+  if (!first.items || first.items.length < PAGE) return { ...first, pages: 1, how: "" };
+  const seen = new Set(first.items.map(idOf));
+  // 1. one big page
+  for (const k of PAGING.cotrip ? (PAGING.cotrip.big ? [PAGING.cotrip.big] : []) : BIG) {
+    try { const r = await get(`${k.replace("page0", "page")}=2000`); if (r.items && r.items.length > first.items.length) { PAGING.cotrip = { big: k }; return { status: 200, items: r.items, pages: 1, how: k + "=2000" }; } } catch (e) {}
+  }
+  // 2. step through pages
+  for (const [k, val] of STEP) {
+    if (PAGING.cotrip && PAGING.cotrip.step && PAGING.cotrip.step !== k) continue;
+    const param = k === "page0" ? "page" : k, all = [...first.items];
+    let p = 2, fresh = true;
+    while (fresh && p <= MAX_PAGES) {
+      let r; try { r = await get(`${param}=${val(all.length, p)}`); } catch (e) { break; }
+      const add = (r.items || []).filter(f => !seen.has(idOf(f)));
+      if (!add.length) { fresh = false; break; }
+      add.forEach(f => seen.add(idOf(f))); all.push(...add); p++;
+      if ((r.items || []).length < PAGE) break;
+    }
+    if (all.length > first.items.length) { PAGING.cotrip = { step: k }; return { status: 200, items: all, pages: p - 1, how: param }; }
+  }
+  return { ...first, pages: 1, how: "none found" };
+}
+
+export async function roadsReport(env, { debug = false, fetchFn = fetch, noCache = false } = {}) {
+  if (!env.COTRIP_KEY) return { ok: false, error: "COTRIP_KEY secret is not set" };
+  const cacheKey = new Request("https://roads.cache/" + ROADS_VERSION + (debug ? "?debug" : ""));   // a new version never serves an old answer
+  const cache = !noCache && typeof caches !== "undefined" ? caches.default : null;
+  if (cache) { const hit = await cache.match(cacheKey); if (hit) return hit.json(); }
+  // COtrip's full download is several MB, so the last answer is also kept in KV for 10 minutes and shared everywhere
+  const kv = !noCache && !debug && env.PUSH ? env.PUSH : null;
+  if (kv) { try { const old = JSON.parse((await kv.get("roads:" + ROADS_VERSION)) || "null"); if (old && Date.now() - old.updated < 10 * 6e4) return old; } catch (e) {} }
+
+  const feeds = {}, status = {};
+  for (const [k, name] of Object.entries(COTRIP_FEEDS)) {
+    const got = await fetchAll(env, name, fetchFn);
+    status[name] = got.status + (got.items ? ` (${got.items.length} records${got.pages > 1 ? `, ${got.pages} pages by "${got.how}"` : /=/.test(got.how || "") ? `, in one page by "${got.how}"` : got.how === "none found" ? ", only the first 100: no way to get more pages found" : ""})` : "");
+    if (got.items) feeds[k] = got.items;
+  }
+  if (!feeds.conditions && !feeds.alerts) return { ok: false, error: "COtrip feeds unavailable", feeds: status };
+  // planned events count only while under way
+  const now = Date.now(), t = v => typeof v === "number" ? v : Date.parse(v);
+  const active = (feeds.planned || []).filter(f => { const p = props(f), a = t(p.startTime), b = t(p.clearTime || p.endTime); return (!a || a <= now) && (!b || isNaN(b) || b > now); });
+  feeds.alerts = [...(feeds.alerts || []), ...active];
+
+  const roads = {};
+  for (const [id, R] of Object.entries(ROADS)) {
+    const segs = (feeds.conditions || []).filter(f => onStretch(f, R)), alerts = (feeds.alerts || []).filter(f => onRoad(f, R));
+    const conds = [...new Set(segs.map(f => condText(props(f))).filter(Boolean))].sort((a, b) => rank(b) - rank(a));
+    const heads = [...new Set(alerts.map(f => alertText(props(f))).filter(Boolean))].sort((a, b) => rank(b) - rank(a));
+    const times = [...segs, ...alerts].map(f => when(props(f))).filter(Boolean);
+    // the worst thing first: a closure or chain law beats the surface condition
+    const top = [heads[0], conds[0]].filter(Boolean).sort((a, b) => rank(b) - rank(a));
+    const line = top.length ? shorten(top[0] + (top[1] && rank(top[1]) > 0 && !sameIdea(top[0], top[1]) ? ", " + top[1].toLowerCase() : "")) : (segs.length ? "No problems reported" : "");
+    roads[id] = { name: R.name, status: line, conditions: conds.slice(0, 4), alerts: heads.slice(0, 3), segments: segs.length, reported: times.length ? Math.max(...times) : null };
+    if (debug) roads[id].matched = { conditions: segs.map(brief), alerts: alerts.slice(0, 3).map(props) };
+  }
+  const res = { ok: true, version: ROADS_VERSION, updated: Date.now(), roads };
+  if (debug) {   // what's on offer, to check the matching: every US 40 / US 36 / CO 7 stretch, and a look at the incidents feed
+    const near = f => { const r = String(props(f).routeName || props(f).name || ""); return /\b(US|CO)[ -]?(40|36|7)(?!\d)/i.test(r); };
+    res.feeds = status;
+    res.candidates = (feeds.conditions || []).filter(near).filter(f => /estes|lyons|empire|winter park|berthoud/i.test(String(props(f).name))).map(brief);
+    const ours = /berthoud|empire|winter park|fraser|estes|lyons|pinewood|st\.? vrain/i;
+    res.alertsNearUs = (feeds.alerts || []).filter(f => ours.test(JSON.stringify(props(f))) || /\bUS[ -]?(40|36)[NSEW]?\b/i.test(String(props(f).routeName))).slice(0, 6).map(f => ({ routeName: props(f).routeName, type: props(f).type, msg: String(props(f).travelerInformationMessage || "").slice(0, 160), short: alertText(props(f)) }));
+  }
+  if (cache) await cache.put(cacheKey, new Response(JSON.stringify(res), { headers: { "Content-Type": "application/json", "Cache-Control": "max-age=300" } }));
+  if (kv) { try { await kv.put("roads:" + ROADS_VERSION, JSON.stringify(res), { expirationTtl: 3600 }); } catch (e) {} }
+  return res;
+}
+const props = f => (f && (f.properties || f.attributes)) || f || {};
+function coordsOf(f) {
+  const g = f && f.geometry, out = [];
+  const walk = c => { if (!Array.isArray(c)) return; if (typeof c[0] === "number") out.push(c); else c.forEach(walk); };
+  if (g) walk(g.coordinates);
+  const p = props(f);
+  for (const [a, b] of [["primaryLatitude", "primaryLongitude"], ["secondaryLatitude", "secondaryLongitude"], ["latitude", "longitude"]])
+    if (p[a] != null && p[b] != null) out.push([+p[b], +p[a]]);
+  return out;
+}
+const onHwy = (p, R) => { const route = [p.routeName, p.route, p.roadName, p.highway].find(v => typeof v === "string"); return route ? R.hwy.test(route.trim()) : false; };
+// a road-conditions stretch: by its name ("US 40, between Moffat Road (Winter Park) and I-70 (near Empire)")
+function onStretch(f, R) { const p = props(f); return onHwy(p, R) && R.stretch.test([p.name, p.nameId].filter(v => typeof v === "string").join(" ")); }
+// an incident or planned event: on the highway, and in our box or naming one of our places
+function onRoad(f, R) {
+  const p = props(f), [s, w, n, e] = R.box;
+  if (!onHwy(p, R)) return false;
+  const label = [p.name, p.description, p.headline, p.travelerInformationMessage, p.landmark].filter(v => typeof v === "string").join(" ");
+  return R.places.test(label) || coordsOf(f).some(([lon, lat]) => lat >= s && lat <= n && lon >= w && lon <= e);
+}
+const raw = p => (p.currentConditions || []).filter(c => !isForecast(c)).map(c => JSON.stringify(String(c.conditionDescription || "")).replace(/[^\x20-\x7e]/g, ch => "\\u" + ch.charCodeAt(0).toString(16).padStart(4, "0")));
+const brief = f => { const p = props(f); return { id: p.id, routeName: p.routeName, name: p.name, raw: raw(p), ends: [p.primaryLatitude, p.primaryLongitude, p.secondaryLatitude, p.secondaryLongitude].map(v => v == null ? v : Math.round(v * 1000) / 1000), now: condText(p) }; };
+// "4s - wet in areas" reads as "Wet in areas"; the forecast entries are left out (the app has its own weather)
+// COtrip puts a code in front ("3 - dry", "4s - wet in areas", "11 icy spots"); drop any leading word with a digit in it
+const cleanCond = t => String(t || "").replace(/^[\s\u200b-\u200f\ufeff]*\S*\d\S*\s+(\S*[-\u2010-\u2015\u2212:]\s+)?/, "").trim();
+const isForecast = c => c && (c.conditionId === 47 || /forecast text/i.test(c.conditionDescription || ""));
+function condText(p) {
+  const cc = p.currentConditions || p.conditions;
+  if (Array.isArray(cc) && cc.length) return [...new Set(cc.filter(c => !isForecast(c)).map(c => cleanCond(typeof c === "string" ? c : c.conditionDescription || c.description || c.name || "")).filter(Boolean))].join(", ");
+  for (const k of ["conditionDescription", "roadCondition", "condition", "surfaceCondition", "status", "description"]) if (typeof p[k] === "string" && p[k].trim()) return p[k].trim();
+  return "";
+}
+// COtrip's incident messages run long ("Between X and Y at Mile Point 4. Road maintenance operations. ..."),
+// so boil each down: chain or traction law, a closure, or its type and first impact ("Maintenance operations, alternating traffic")
+function alertText(p) {
+  const imp = Array.isArray(p.additionalImpacts) ? p.additionalImpacts : [];
+  const all = [p.travelerInformationMessage, p.headline, p.description, p.type, ...imp].filter(v => typeof v === "string").join(" ");
+  if (/chain law/i.test(all)) return /commercial|truck/i.test(all) && !/passenger/i.test(all) ? "Chain law for trucks" : "Chain law in effect";
+  if (/traction law/i.test(all)) return "Traction law in effect";
+  // a closure only when COtrip says so; "left lane closed", "shoulders closed" and alternating traffic aren't
+  if (/\b(road|highway|pass) (is |has been )?closed|full closure|closed in both directions|all lanes (are )?closed/i.test(all) && !/alternating traffic/i.test(all)) return "Closed" + (p.type && !/clos/i.test(p.type) ? " (" + String(p.type).toLowerCase() + ")" : "");
+  const bits = [p.type, imp.find(x => !/both directions/i.test(x))].filter(v => typeof v === "string" && v.trim());
+  if (bits.length) return bits.map((b, i) => i ? b.toLowerCase() : b).join(", ");
+  return typeof p.headline === "string" ? p.headline.trim() : "";
+}
+function when(p) {
+  const cc = (p.currentConditions || []).filter(c => !isForecast(c)).map(c => c.updateTime || c.confirmationTime).filter(v => typeof v === "number");
+  if (cc.length) return Math.max(...cc);
+  for (const k of ["lastUpdated", "updateTime", "updated", "reportTime", "lastUpdatedTime", "timestamp", "startTime"]) {
+    const v = p[k]; if (v == null || v === "") continue;
+    const t = typeof v === "number" ? (v < 1e12 ? v * 1000 : v) : Date.parse(v);
+    if (t && !isNaN(t)) return t;
+  }
+  return null;
+}
+// how much a line matters: closed > chain law > traction law > snow or ice > wet > the rest
+const rank = t => /clos/i.test(t) ? 6 : /chain law for trucks/i.test(t) ? 2 : /chain/i.test(t) ? 5 : /traction/i.test(t) ? 4 : /avalanche|ice|icy|snow|packed|slick/i.test(t) ? 3 : /wet|slush|fog|wind/i.test(t) ? 2 : /dry|normal|good/i.test(t) ? 0 : 1;
+const sameIdea = (a, b) => rank(a) === rank(b);
+// up to about 60 characters, cut between phrases rather than mid-word
+const shorten = t => {
+  t = String(t).replace(/\s+/g, " ").trim(); t = t.charAt(0).toUpperCase() + t.slice(1);
+  if (t.length <= 60) return t;
+  let o = ""; for (const part of t.split(/, /)) { const n = o ? o + ", " + part.toLowerCase() : part; if (n.length > 60) break; o = n; }
+  return o || t.slice(0, 57).replace(/\s+\S*$/, "") + "…";
+};
 
 /* ---------- trip data, read from the live app ---------- */
 async function tripData() {
