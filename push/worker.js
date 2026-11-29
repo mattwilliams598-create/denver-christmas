@@ -24,17 +24,19 @@ const COTRIP_FEEDS = { conditions: "roadConditions", alerts: "incidents", planne
 // additionalImpacts ["Alternating Traffic", ...], laneImpacts, severity, lastUpdated (ISO).
 // plannedEvents is the same shape as incidents, plus startTime / clearTime; only ones under way count.
 // Every feed comes in pages of 100 with no "next" link, so fetchAll finds out how to ask for more (below).
-// The two mountain drives. A road-conditions stretch counts when it's on the highway (COtrip calls US 36
+// The two mountain drives. `over` lists the trip's places reached by crossing that road: a time-to-leave
+// alert for a drive to one of them ends with the road report ("Berthoud Pass: icy spots, snow packed spots.").
+// A road-conditions stretch counts when it's on the highway (COtrip calls US 36
 // "US 36B"; "US-40E" style is fine too, but not CO 7 or US 34) and its name has one of `stretch`.
 // An incident or planned event counts when it's on the highway and either inside `box` (south, west,
 // north, east) or its message names one of `places`.
 const ROADS = {
   // US 40 from I-70 at Empire over Berthoud Pass to Winter Park (COtrip stretch 491); not on past Winter Park
-  "us40-berthoud": { name: "US-40 over Berthoud Pass", hwy: /^\s*U\.?S\.?[ -]?(Hwy |Highway )?40[NSEW]?$/i, stretch: /empire|berthoud/i, places: /empire|berthoud pass|winter park/i, box: [39.74, -105.80, 39.91, -105.63] },
+  "us40-berthoud": { name: "US-40 over Berthoud Pass", short: "Berthoud Pass", over: ["gondola", "hernandos"], hwy: /^\s*U\.?S\.?[ -]?(Hwy |Highway )?40[NSEW]?$/i, stretch: /empire|berthoud/i, places: /empire|berthoud pass|winter park/i, box: [39.74, -105.80, 39.91, -105.63] },
   // US 36 from Boulder through Lyons to Estes Park (COtrip stretches 382 and 503)
-  "us36-estes": { name: "US-36 to Estes Park", hwy: /^\s*U\.?S\.?[ -]?(Hwy |Highway )?36[BNSEW]?$/i, stretch: /estes|lyons/i, places: /estes|lyons|pinewood|st\.? vrain/i, box: [40.10, -105.53, 40.39, -105.25] }
+  "us36-estes": { name: "US-36 to Estes Park", short: "US-36", over: ["cherry", "estes", "rmnp"], hwy: /^\s*U\.?S\.?[ -]?(Hwy |Highway )?36[BNSEW]?$/i, stretch: /estes|lyons/i, places: /estes|lyons|pinewood|st\.? vrain/i, box: [40.10, -105.53, 40.39, -105.25] }
 };
-const ROADS_VERSION = "v6";   // shown in /roads; change it whenever this road code changes
+const ROADS_VERSION = "v7";   // shown in /roads; change it whenever this road code changes
 const roadId = route => /US-?\s?40/i.test(route || "") ? "us40-berthoud" : /US-?\s?36/i.test(route || "") ? "us36-estes" : "";
 
 export default {
@@ -157,7 +159,8 @@ export async function run(env, now) {
         const lt = Math.floor((evT - (mins + buf) * 6e4) / 3e5) * 3e5;
         if (now < lt - 12 * 6e4 || now >= lt + 4 * 6e4) continue;
         const left = Math.round((lt - now) / 6e4);
-        msgs.push({ id, pref: "leave", names, title: e.label, body: `${left >= 2 ? `Leave by ${clock(hhmm(lt))}` : `Time to leave`} for the ${clock(e.at)} start. About ${dur(mins)}${inTraffic ? " in traffic" : ""} from ${fromName(T, o)}.`, tag: "lv", url: SITE + "#today", ttl: 900, urgency: "high" });
+        const rd = await roadNote(env, e.place);
+        msgs.push({ id, pref: "leave", names, title: e.label, body: `${left >= 2 ? `Leave by ${clock(hhmm(lt))}` : `Time to leave`} for the ${clock(e.at)} start. About ${dur(mins)}${inTraffic ? " in traffic" : ""} from ${fromName(T, o)}.${rd}`, tag: "lv", url: SITE + "#today", ttl: 900, urgency: "high" });
       }
     }
 
@@ -230,6 +233,15 @@ export async function run(env, now) {
 }
 
 /* ---------- mountain roads, from COtrip ---------- */
+// " Berthoud Pass: icy spots, snow packed spots." for a drive over one of our mountain roads, else ""
+async function roadNote(env, place) {
+  const id = Object.keys(ROADS).find(k => (ROADS[k].over || []).includes(place));
+  if (!id) return "";
+  try {
+    const R = await roadsReport(env, {}), v = R.ok && R.roads[id];
+    return v && v.status ? ` ${ROADS[id].short}: ${v.status.charAt(0).toLowerCase() + v.status.slice(1)}.` : "";
+  } catch (e) { return ""; }
+}
 // Reads COtrip's road-conditions and incidents feeds, keeps what lies on our two stretches, and
 // boils each down to a short line for the app ("Snow packed, chain law in effect").
 // The answer is cached for 5 minutes, so phones can ask as often as they like.
