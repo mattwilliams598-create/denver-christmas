@@ -10,7 +10,7 @@
 // (through RapidAPI, secret AERODATABOX_KEY).
 
 const SITE = "https://mattwilliams598-create.github.io/denver-christmas/";
-const RSVP_URL = "https://script.google.com/macros/s/AKfycby2_2TwdDQAF_FBxlDbGGND2eR9uDG1sRGuR8lKMMStSnavToyUg2-Ev6Yw_zNUM0sY/exec";
+const RSVP_URL = "https://script.google.com/macros/s/AKfycbzV0WrfogwNqhOOJpujySVe0hAGa0-0p90tgYggFmhVA54Tt1NB4hh3m1epA4M7oyRl/exec";
 const TOMTOM_KEY = "5DKWApabDEYXNEbeJil2Ysak2Eiw3Z5Q";
 
 const PLAN_CHANGES = false;          // switch to true to send plan-change notifications
