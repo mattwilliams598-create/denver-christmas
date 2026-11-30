@@ -309,7 +309,7 @@ nav.tabs a[aria-current=page] .f{fill:currentColor;fill-opacity:.18}
 .sheet-bg.on{opacity:1;pointer-events:auto}
 .sheet{position:fixed;z-index:70;left:8px;right:8px;bottom:max(calc(env(safe-area-inset-bottom) - 12px),8px);max-width:480px;margin:0 auto;max-height:82vh;overflow:auto;background:var(--card);border-radius:30px;box-shadow:0 18px 50px rgba(0,0,0,.3);transform:translateY(calc(100% + 60px));transition:transform .45s cubic-bezier(.2,.9,.25,1);visibility:hidden}
 .sheet.on{transform:none;visibility:visible}
-.sheet{overscroll-behavior:contain}
+.sheet{overscroll-behavior:none;-webkit-overflow-scrolling:touch}
 .sheet-bg{touch-action:none}
 html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
 .sheet:not(.on){transition:transform .35s cubic-bezier(.4,0,.8,.4),visibility 0s .35s}
@@ -758,8 +758,7 @@ button.btn{cursor:pointer}
      "when": "Evening",
      "label": "Dinner at Avanti food hall",
      "place": "avanti",
-     "note": "Food hall on Pearl Street",
-     "hostable": 1
+     "note": "Food hall on Pearl Street"
     }
    ],
    "options": [],
@@ -1251,7 +1250,7 @@ button.btn{cursor:pointer}
   },
   {
    "h": "Dinner rotation",
-   "p": "Each household can host a night: cook at the house or treat everyone to dinner out, Avanti and Acreage included. Claim a dinner in the Week tab or under Info."
+   "p": "Each household can host a night: cook at the house or treat everyone to dinner out, Acreage included. Claim a dinner in the Week tab or under Info."
   },
   {
    "h": "Getting around",
@@ -1687,7 +1686,7 @@ const openRsvp=ix=>{const {x,e}=byIx(ix);if(!me){afterMe=()=>openRsvp(ix);openWh
  ${o.length?`<div class="hd"><h3>Sitting out</h3><span>${o.length}</span></div>${ppl(o,true)}`:""}
  ${away.filter(n=>n!==me).length?`<p class="note" style="margin-top:16px;font-size:.84rem">${esc(listN(away.filter(n=>n!==me)))} ${away.filter(n=>n!==me).length===1?"hasn't":"haven't"} arrived yet.</p>`:""}
  <div class="btns" style="margin-top:20px">${p&&!grp?`<a class="btn" href="${mapsUrl(e.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}<button type="button" class="btn sec" id="sheetX">Done</button></div>
- ${(e.dinner||e.hostable)&&!dayPast(x)&&(iHost(x.date)||!dinOf(x.date))?`<p style="text-align:center;margin-top:6px"><button type="button" class="lnk" data-dclaim="${x.date}">${dinOf(x.date)?"Change Dinner Plans":"Claim This Dinner"}</button></p>`:""}</div>`)};
+ ${(e.dinner||e.hostable)&&!dayPast(x)&&(iHost(x.date)||!dinOf(x.date))?`<p style="text-align:center;margin-top:6px"><button type="button" class="lnk" data-dclaim="${x.date}">${dinOf(x.date)?"Change dinner plans":"Claim this dinner"}</button></p>`:""}</div>`)};
 const TIPI='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 13.6c2.6.2 4.5 2.2 4.5 5"/></svg>';
 const photoTip=()=>me&&!(PROF[me]&&PROF[me].photo)&&!store.get("dc-pftipx",false)?`<div class="card tipk">${TIPI}<div><b>Add your photo</b><p>Your face shows up next to your name in Who's going, so the family can see who's in.</p><button type="button" class="chip" data-prof style="margin-top:10px">Add Photo</button></div><button type="button" class="x" data-pftipx aria-label="Close tip"><span>×</span></button></div>`:"";
 const tipCard=()=>rsvpOn()&&!store.get("dc-tipx",false)?`<div class="card tipk">${TIPI}<div><b>Everyone's counted in</b><p>Need a rest and want to sit out of an activity? Tap Going on any event and choose Sitting out to keep others in the loop.</p></div><button type="button" class="x" data-tipx aria-label="Close tip"><span>×</span></button></div>`:"";
@@ -1899,7 +1898,7 @@ const evRow=(e,opts={})=>{const p=places[e.place],b=BK[e.booking],L=e.show||e.la
  const rv=opts.x&&rsvpOn()&&canRsvp(opts.x,e),rix=rv?ixOf(opts.x,anchorOf(opts.x,e)):"";
  return `<li class="row ${opts.cls||""}"${rv?` data-rsvp="${rix}" tabindex="0" aria-label="${esc(L)}: who's going"`:""}><span class="tm${e.at?"":" slot"}">${e.at?clock(e.at):esc(e.when||"")}</span><span class="tx">${opts.dir&&e.place?`<span class="acts mini fl">${dirBtn(e.place)}</span>`:""}<b>${esc(L)}</b>${bits.length?`<small>${bits.join(" · ")}</small>`:""}${e.host?`<small class="hostl">${esc(e.host)}</small>`:""}${fl}${lv?`<small class="lv${lvSoon(opts.x,e)?" soon":""}">${esc(lv)}</small>`:""}${opts.x?rsvpLine(opts.x,e):""}${opts.x?claimBtn(opts.x,e):""}</span></li>`};
 // an open dinner (an open night, or a planned dinner out with no host yet) gets a Claim button
-const claimBtn=(x,e)=>(e.dinner||e.hostable)&&!dinOf(x.date)&&!dayPast(x)&&rsvpOn()?`<span class="rsvpl"><button type="button" class="gopill" data-dclaim="${x.date}">Claim This Dinner</button></span>`:"";
+const claimBtn=(x,e)=>(e.dinner||e.hostable)&&!dinOf(x.date)&&!dayPast(x)&&rsvpOn()?`<span class="rsvpl"><button type="button" class="gopill" data-dclaim="${x.date}">Claim this dinner</button></span>`:"";
 const optRow=o=>`<li class="row"><span class="tx">${o.place?`<span class="acts mini fl">${dirBtn(o.place)}</span>`:""}<b>${esc(o.label)}</b>${o.note?`<small>${esc(o.note)}</small>`:(o.place?`<small>${esc(places[o.place].addr)}</small>`:"")}</span></li>`;
 /* a day: schedule, then options, then anything else worth knowing. Shared by Today and Week. */
 const dayBody=(x,isToday,now)=>{
@@ -2113,18 +2112,20 @@ svg.addEventListener("keydown",e=>{const g=e.target.closest(".stop");if(g&&(e.ke
 $("sheetBg").addEventListener("click",()=>closeSheet());
 addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet()});
 /* drag the sheet down to close; the page underneath never moves */
-{let y0=null,d=0,drag=false;const sh=$("sheet"),bg=$("sheetBg");
+// Each touch is either a scroll or a drag, decided once the finger has moved 8px and never switched mid-gesture:
+// a drag only when the sheet was already at its top and the first move is downward. Inputs and pickers just scroll.
+{let y0=null,d=0,mode="",top0=0;const sh=$("sheet"),bg=$("sheetBg");
  const stop=e=>{if(e.cancelable)e.preventDefault()};
  bg.addEventListener("touchmove",stop,{passive:false});
- sh.addEventListener("touchstart",e=>{y0=e.touches[0].clientY;d=0;drag=false},{passive:true});
+ sh.addEventListener("touchstart",e=>{y0=e.touches[0].clientY;d=0;mode="";top0=sh.scrollTop},{passive:true});
  sh.addEventListener("touchmove",e=>{if(y0==null)return;const dy=e.touches[0].clientY-y0;
-  const canScroll=sh.scrollHeight>sh.clientHeight+1;
-  if(drag||(sh.scrollTop<=0&&dy>0)){stop(e);if(!drag){drag=true;y0=e.touches[0].clientY}
-   d=Math.max(0,e.touches[0].clientY-y0);sh.style.transition="none";sh.style.transform=`translateY(${d}px)`;bg.style.opacity=String(Math.max(0,1-d/400));return}
-  if(!canScroll)stop(e)},{passive:false});
- sh.addEventListener("touchend",()=>{if(y0==null)return;y0=null;sh.style.transition="";bg.style.opacity="";
-  if(drag&&d>90)closeSheet();else sh.style.transform="";drag=false;d=0},{passive:true});
- sh.addEventListener("touchcancel",()=>{y0=null;drag=false;sh.style.transition="";sh.style.transform="";bg.style.opacity=""})}
+  if(!mode){if(Math.abs(dy)<8){if(top0<=0&&dy>0)stop(e);return}
+   mode=top0<=0&&sh.scrollTop<=0&&dy>0&&!e.target.closest("input,textarea,select")?"drag":"scroll";if(mode==="drag")y0=e.touches[0].clientY}
+  if(mode==="drag"){stop(e);d=Math.max(0,e.touches[0].clientY-y0);sh.style.transition="none";sh.style.transform=`translateY(${d}px)`;bg.style.opacity=String(Math.max(0,1-d/400));return}
+  if(sh.scrollHeight<=sh.clientHeight+1)stop(e)},{passive:false});
+ const end=()=>{if(y0==null)return;y0=null;sh.style.transition="";bg.style.opacity="";
+  if(mode==="drag"&&d>90)closeSheet();else sh.style.transform="";mode="";d=0};
+ sh.addEventListener("touchend",end,{passive:true});sh.addEventListener("touchcancel",()=>{d=0;end()},{passive:true})}
 new ResizeObserver(()=>{firstDraw=true;draw()}).observe(rw);
 
 /* header countdown */
@@ -2193,7 +2194,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.29-45";
+const APP_VERSION="2026.11.29-46";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
