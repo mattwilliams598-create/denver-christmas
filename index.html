@@ -285,11 +285,13 @@ label.row{cursor:pointer}
 .row input[type=checkbox]:checked{background:var(--ok);border-color:var(--ok)}
 .row input[type=checkbox]:checked::after{content:"";width:12px;height:7px;border:solid #fff;border-width:0 0 2.5px 2.5px;transform:translateY(-2px) rotate(-45deg)}
 @media (prefers-color-scheme:dark){.row input[type=checkbox]:checked::after{border-color:#0a1512}}
-.row input.sw[type=checkbox]{width:51px;height:31px;border:0;border-radius:999px;background:rgba(120,120,128,.16);display:block;position:relative;cursor:pointer;transition:background .2s;animation:none}
-.row input.sw[type=checkbox]::after,.row input.sw[type=checkbox]:checked::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border:0;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.15),0 1px 1px rgba(0,0,0,.16);transform:none;transition:transform .2s}
+.row input.sw[type=checkbox]{width:64px;height:28px;flex:none;border:0;border-radius:999px;background:rgba(120,120,128,.3);display:block;position:relative;cursor:pointer;transition:background .2s;animation:none}
+.row input.sw[type=checkbox]::after,.row input.sw[type=checkbox]:checked::after{content:"";position:absolute;top:2px;left:2px;width:38px;height:24px;border:0;border-radius:999px;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.04);transform:none;transition:transform .32s cubic-bezier(.3,1.4,.5,1),width .2s}
+.row input.sw[type=checkbox]:active::after{transform:scale(1.1,1.2)}.row input.sw[type=checkbox]:checked:active::after{transform:translateX(22px) scale(1.1,1.2)}
+@media (prefers-reduced-motion:reduce){.row input.sw[type=checkbox]::after{transition:none}}
 .row input.sw[type=checkbox]:checked{background:#34c759;animation:none}
-.row input.sw[type=checkbox]:checked::after{transform:translateX(20px)}
-@media (prefers-color-scheme:dark){.row input.sw[type=checkbox]{background:rgba(120,120,128,.32)}.row input.sw[type=checkbox]:checked{background:#30d158}}
+.row input.sw[type=checkbox]:checked::after{transform:translateX(22px)}
+@media (prefers-color-scheme:dark){.row input.sw[type=checkbox]{background:rgba(120,120,128,.4)}.row input.sw[type=checkbox]:checked{background:#30d158}}
 .row input:checked+.tx b{color:var(--soft);text-decoration:line-through}
 .tip{padding:14px 16px;border-top:.5px solid var(--sep)}
 .tip:first-child{border-top:0}
@@ -975,7 +977,8 @@ button.btn{cursor:pointer}
      "at": "18:15",
      "label": "Christmas Eve Dinner",
      "note": "Food, readings, presents",
-     "rsvp": true
+     "rsvp": true,
+     "allHands": "All hands on deck: everyone pitches in"
     },
     {
      "when": "Midnight",
@@ -1757,7 +1760,7 @@ const pushSection=()=>{if(!PUSH_URL)return "";let b;const types=PUSH_TYPES.filte
  if(!("PushManager" in window)||!("Notification" in window))b=`<p class="pad note">${isStandalone()?"Notifications need iOS 16.4 or later.":"To get notifications, add this app to your Home Screen and open it from there."}</p>`;
  else if(pushPerm()==="denied")b=`<p class="pad note">Notifications are turned off for this app. To turn them on, open Settings, tap Notifications, then this app.</p>`;
  else if(!PUSH.on)b=`<ul class="list"><li class="row"><span class="tx"><b>Get a heads-up</b><small class="one">${types.map(t=>t[1]).join(", ")}</small></span><span class="acts"><button type="button" class="chip" data-pushon>Turn On</button></span></li></ul>`;
- else{const p=pushPrefs();b=`<ul class="list">${types.map(([k,t,s])=>`<li><label class="row"><span class="tx"><b>${k==="morning"&&me==="Matt"?"Leader brief":t}</b><small class="one">${k==="morning"&&me==="Matt"?"People, headcounts, dinner, to-dos at 7:30":s}</small></span><input type="checkbox" class="sw" role="switch" data-pushk="${k}"${p[k]?" checked":""} aria-label="${t}"></label></li>`).join("")}${me==="Matt"?`<li class="row" style="min-height:44px;padding-top:0;padding-bottom:0"><button type="button" class="lnk" data-pushtest>Send a test notification</button></li>`:""}</ul>`}
+ else{const p=pushPrefs();b=`<ul class="list">${types.map(([k,t,s])=>`<li><label class="row"><span class="tx"><b>${k==="morning"&&me==="Matt"?"Leader brief":t}</b><small class="one">${k==="morning"&&me==="Matt"?"Headcounts, dinner, to-dos at 7:30":s}</small></span><input type="checkbox" class="sw" role="switch" data-pushk="${k}"${p[k]?" checked":""} aria-label="${t}"></label></li>`).join("")}${me==="Matt"?`<li class="row" style="min-height:44px;padding-top:0;padding-bottom:0"><button type="button" class="lnk" data-pushtest>Send a test notification</button></li>`:""}</ul>`}
  return `<div class="sh"><h2>Notifications</h2></div><div class="card">${b}${PUSHMSG?`<p class="foot" role="status">${esc(PUSHMSG)}</p>`:""}</div>`};
 document.addEventListener("click",ev=>{const t=ev.target;
  const m=t.closest("[data-me]");if(m){const first=me!==m.dataset.me;me=m.dataset.me;store.set("dc-me",me);const pp=people.find(p=>p.name===me);if(pp)setStay(pp.stay==="other"?"":pp.stay);
@@ -1924,7 +1927,7 @@ const upCard=(u,now)=>{const {x,e,t}=u,p=places[e.place],b=BK[e.booking],mins=Ma
  let lv="";if(e.drive&&notMyPickup(x,e))lv=`<p class="uplv"><span>${pickupText(x,e)}</span></p>`;else if(e.drive){const L=leaveAt(x,e),dl=Math.round((L.t-now)/6e4);
   const head=u.tomorrow||dl>60?`${L.land?"Leave at":"Leave by"} ${tf(L.t)}`:dl>0?`Leave in ${dl} min`:"Leave now";
   lv=`<p class="uplv"><b${!u.tomorrow&&dl<=15?' class="soon"':""}>${head}</b><span class="${L.live?"livetag":""}">${L.land?(L.after?`When ${esc(L.after)} land${/ and /.test(L.after)?"":"s"} · `:"When the flight lands · "):""}${L.live?`${L.m} min in traffic now`:`About ${L.m} min drive`} from ${esc(fromName(origin(e)))}</span></p>`}
- return `<article class="card up"><div class="pad"><p class="dk">Up next · ${esc(when)}</p><h2 class="fest dtitle">${esc(e.show||e.label)}</h2>${p?`<p class="note">${esc(p.name)}${p.addr&&p.addr!==p.name?" · "+esc(p.addr):""}</p>`:""}${e.note?`<p class="note">${esc(e.note)}</p>`:""}${e.host?`<p class="hostp">${hostTag(x,e,"span")}</p>`:""}${evLegs(x,e).length?`<p class="upfl">${legLines(x,e)}</p>`:""}${(()=>{const o=e.who&&e.at?pickupGroup(x,e).filter(q=>q!==e):[];return o.map(q=>`<p class="note">${esc(q.who)} land${/ and /.test(q.who)?"":"s"} ${landOf(x,q)===landOf(x,e)?"at the same time":"at "+clock(landOf(x,q))}, same pickup</p>`).join("")})()}${lv}${upStrip(x,e)}<div class="btns">${p?`<a class="btn" href="${mapsUrl(e.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}${b&&b.link?`<a class="btn sec" href="${esc(b.link)}" target="_blank" rel="noopener">${b.linkLabel==="Tickets"?I.tix:I.res}${esc(b.linkLabel)}</a>`:""}${(()=>{const l=evLegs(x,e).find(g=>g.fn);return l?`<a class="btn sec" href="${gfl(l.fn)}" target="_blank" rel="noopener">${I.plane}Track flight</a>`:""})()}</div></div></article>`};
+ return `<article class="card up"><div class="pad"><p class="dk">Up next · ${esc(when)}</p><h2 class="fest dtitle">${esc(e.show||e.label)}</h2>${p?`<p class="note">${esc(p.name)}${p.addr&&p.addr!==p.name?" · "+esc(p.addr):""}</p>`:""}${e.note?`<p class="note">${esc(e.note)}</p>`:""}${e.host?`<p class="hostp">${hostTag(x,e,"span")}</p>`:""}${e.allHands?`<p class="hostp"><span class="hostl on">${HANDS}<span>${esc(e.allHands)}</span></span></p>`:""}${evLegs(x,e).length?`<p class="upfl">${legLines(x,e)}</p>`:""}${(()=>{const o=e.who&&e.at?pickupGroup(x,e).filter(q=>q!==e):[];return o.map(q=>`<p class="note">${esc(q.who)} land${/ and /.test(q.who)?"":"s"} ${landOf(x,q)===landOf(x,e)?"at the same time":"at "+clock(landOf(x,q))}, same pickup</p>`).join("")})()}${lv}${upStrip(x,e)}<div class="btns">${p?`<a class="btn" href="${mapsUrl(e.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}${b&&b.link?`<a class="btn sec" href="${esc(b.link)}" target="_blank" rel="noopener">${b.linkLabel==="Tickets"?I.tix:I.res}${esc(b.linkLabel)}</a>`:""}${(()=>{const l=evLegs(x,e).find(g=>g.fn);return l?`<a class="btn sec" href="${gfl(l.fn)}" target="_blank" rel="noopener">${I.plane}Track flight</a>`:""})()}</div></div></article>`};
 
 const lvSoon=(x,e)=>{const n=Date.now(),L=leaveAt(x,e),dl=(L.t-n)/6e4;return dl<=15&&n<+at(x.date,e.at)};
 /* one row style for everything in a day: a time (or a short slot label), what, where, and up to two actions */
@@ -1934,9 +1937,10 @@ const evRow=(e,opts={})=>{const p=places[e.place],b=BK[e.booking],L=e.show||e.la
  const lv=opts.x&&opts.cls!=="done"&&opts.cls!=="now"?leaveLine(opts.x,e):"";
  const fl=opts.x&&opts.cls!=="done"?legLines(opts.x,e,true):"",tb="";
  const rv=opts.x&&rsvpOn()&&canRsvp(opts.x,e),rix=rv?ixOf(opts.x,anchorOf(opts.x,e)):"";
- return `<li class="row ${opts.cls||""}"${rv?` data-rsvp="${rix}" tabindex="0" aria-label="${esc(L)}: who's going"`:""}><span class="tm${e.at?"":" slot"}">${e.at?clock(e.at):esc(e.when||"")}</span><span class="tx">${opts.dir&&e.place?`<span class="acts mini fl">${dirBtn(e.place)}</span>`:""}<b>${esc(L)}</b>${bits.length?`<small>${bits.join(" · ")}</small>`:""}${opts.x?hostTag(opts.x,e):""}${fl}${lv?`<small class="lv${lvSoon(opts.x,e)?" soon":""}">${esc(lv)}</small>`:""}${opts.x?rsvpLine(opts.x,e):""}${opts.x?claimBtn(opts.x,e):""}</span></li>`};
+ return `<li class="row ${opts.cls||""}"${rv?` data-rsvp="${rix}" tabindex="0" aria-label="${esc(L)}: who's going"`:""}><span class="tm${e.at?"":" slot"}">${e.at?clock(e.at):esc(e.when||"")}</span><span class="tx">${opts.dir&&e.place?`<span class="acts mini fl">${dirBtn(e.place)}</span>`:""}<b>${esc(L)}</b>${bits.length?`<small>${bits.join(" · ")}</small>`:""}${opts.x?hostTag(opts.x,e):""}${e.allHands?`<span class="hostl on">${HANDS}<span>${esc(e.allHands)}</span></span>`:""}${fl}${lv?`<small class="lv${lvSoon(opts.x,e)?" soon":""}">${esc(lv)}</small>`:""}${opts.x?rsvpLine(opts.x,e):""}${opts.x?claimBtn(opts.x,e):""}</span></li>`};
 // who's hosting: a tinted pill with a checkmark once claimed (the hosts can tap it to change plans)
 const CKM='<svg class="ckm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const HANDS='<svg class="ckm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="8.5" r="2.5"/><path d="M2.5 19c.6-3.4 2.8-5.5 5.5-5.5s4.9 2.1 5.5 5.5M13.6 14.2c.9-.5 1.8-.7 2.9-.7 2.4 0 4.3 1.8 5 5"/></svg>';
 const CHEVR='<svg class="chr" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
 const hostTag=(x,e,tag)=>{if(!e.host)return "";const d=dinOf(x.date);
  if(!d)return `<${tag||"small"} class="hostl">${esc(e.host)}</${tag||"small"}>`;
@@ -2031,7 +2035,9 @@ const renderPack=()=>{
 /* INFO */
 const renderInfo=()=>{
  let o="";
- {const nights=days.filter(x=>dinEv(x));if(nights.length&&rsvpOn())o+=`<div class="sh"><h2>Dinner rotation</h2><span>Claim a dinner</span></div><div class="card"><ul class="list">${nights.map(x=>{const e=dinEv(x),d=dinOf(x.date),past=dayPast(x);
+ {const nights=days.filter(x=>dinEv(x)||x.ev.some(e=>e.allHands));if(nights.length&&rsvpOn())o+=`<div class="sh"><h2>Dinner rotation</h2><span>Claim a dinner</span></div><div class="card"><ul class="list">${nights.map(x=>{const ah=!dinEv(x)&&x.ev.find(e=>e.allHands);
+  if(ah)return `<li class="row"><span class="tx"><b>${esc(ah.label)}</b><small>${esc(`${x.d}, ${x.n}`)}${ah.at?" · "+clock(ah.at):""}<span class="hostc">${HANDS}${esc(ah.allHands)}</span></small></span></li>`;
+  const e=dinEv(x),d=dinOf(x.date),past=dayPast(x);
   const t=e.hostable?e.label:d?e.show:x.dinTitle||"Open night",sub=[esc(`${x.d}, ${x.n}`)+(e.at?" · "+clock(e.at):""),d?`<span class="hostc">${CKM}${esc(e.host)}</span>`+(e.dinner&&e.note?" · "+esc(e.note):""):e.hostable?"No host yet":x.dinOpts?(a=>a.length<3?a.join(" or "):a.slice(0,-1).join(", ")+" or "+a[a.length-1])(x.dinOpts.map(o=>o.label)):"Cook at the house or eat out"].join(" · ").replace(' · <span class="hostc">','<span class="hostc">');
   const btn=past?"":!d?`<button type="button" class="chip" data-dclaim="${x.date}">Claim</button>`:iHost(x.date)?`<button type="button" class="chip gray" data-dclaim="${x.date}">Edit</button>`:"";
   return `<li class="row"><span class="tx"><b>${esc(t)}</b><small>${sub}</small></span>${btn?`<span class="acts">${btn}</span>`:""}</li>`}).join("")}</ul></div>`}
@@ -2239,7 +2245,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.30-51";
+const APP_VERSION="2026.11.30-52";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>

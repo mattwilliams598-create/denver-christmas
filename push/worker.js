@@ -138,6 +138,7 @@ export async function run(env, now) {
         else dn = din.what ? ` Dinner at the house${t}: ${din.what}, cooked by ${h}.` : ` Dinner at the house${t}, cooked by ${h}.`;
         dn = await nm(dn);
       }
+      if (x.ev.some(e => e.allHands)) dn += " Dinner is all hands on deck, so everyone pitches in.";
       let wx = "";
       if (x.wx && x.wx.lat) try {
         const w = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${x.wx.lat}&longitude=${x.wx.lon}&daily=temperature_2m_max,temperature_2m_min,weather_code&temperature_unit=fahrenheit&timezone=America%2FDenver&forecast_days=1`)).json();
@@ -679,7 +680,7 @@ async function leaderBrief({ T, x, mt, people, byName, hereAt, goingTo, rsvp, li
   for (const [t, names] of Object.entries(byTime).sort()) lines.push(`${listN(names)} ${names.length > 1 ? "fly" : "flies"} out at ${clock(t)}.`);
   // 2. today's plans with headcounts
   for (const e of x.ev) {
-    if (!e.place || e.place === "den" || e.who || e.rsvp === false) continue;
+    if ((!e.place && !e.allHands) || e.place === "den" || e.who || e.rsvp === false) continue;
     const tm = e.at || e.readyAt || "", here = hereAt(x.date, tm || "12:00"), going = await goingTo(x, { ...e, at: tm || "12:00" });
     const outs = here.filter(n => !going.includes(n)), b = (T.bookings || []).find(b => b.id === e.booking), n = b && parseInt(b.party, 10);
     let s = `${e.label}${tm ? " " + clock(tm) : ""}: ${going.length} going`;
@@ -689,6 +690,7 @@ async function leaderBrief({ T, x, mt, people, byName, hereAt, goingTo, rsvp, li
     const hd = e.hostable && dins[x.date] && dins[x.date].host;
     if (hd) s += `, ${listN(String(hd).split(/\s*&\s*/).filter(Boolean))} hosting`;
     if (b && b.status === "todo") s += ", not booked yet";
+    if (e.allHands) s += ", all hands on deck";
     lines.push(s + ".");
   }
   // 3. dinner tonight
