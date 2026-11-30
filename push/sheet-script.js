@@ -128,30 +128,47 @@ function read_(sh) {
 }
 
 // Dinner rotation: one row per claimed night. Plan is "home" (cooking at the house) or "out".
+// Sheets can turn "2026-12-18" and "18:00" into a date and a time on its own, so reading accepts either form and
+// writing marks those cells as plain text first.
+function dinKey_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone(), "yyyy-MM-dd");
+  return String(v || "").trim();
+}
+function dinTime_(raw, shown) {
+  if (typeof raw === "string" && /^\d\d:\d\d$/.test(raw)) return raw;
+  const m = String(shown || "").match(/(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)?/i);
+  if (!m) return "";
+  let h = +m[1]; const ap = (m[3] || "").toUpperCase();
+  if (ap === "PM" && h < 12) h += 12; if (ap === "AM" && h === 12) h = 0;
+  return String(h).padStart(2, "0") + ":" + m[2];
+}
 function readDin_(dn) {
-  const v = dn.getDataRange().getValues(), o = {};
-  for (let r = 1; r < v.length; r++) if (v[r][0] && v[r][1]) o[String(v[r][0])] = { host: String(v[r][1]), plan: String(v[r][2] || "home"), what: String(v[r][3] || ""), at: String(v[r][4] || "") };
+  const rg = dn.getDataRange(), v = rg.getValues(), w = rg.getDisplayValues(), o = {};
+  for (let r = 1; r < v.length; r++) {
+    const date = dinKey_(v[r][0]);
+    if (/^2026-12-\d\d$/.test(date) && v[r][1]) o[date] = { host: String(v[r][1]), plan: String(v[r][2] || "home"), what: String(v[r][3] || ""), at: dinTime_(v[r][4], w[r][4]) };
+  }
   return o;
 }
 function saveDin_(dn, d) {
   const date = String(d.date || "");
   if (!/^2026-12-\d\d$/.test(date)) return;
   const v = dn.getDataRange().getValues();
-  let r = -1;
-  for (let i = 1; i < v.length; i++) if (String(v[i][0]) === date) { r = i; break; }
-  if (d.clear) { if (r > 0) dn.deleteRow(r + 1); return; }
+  for (let i = v.length - 1; i >= 1; i--) if (dinKey_(v[i][0]) === date) dn.deleteRow(i + 1);   // one row per night
+  if (d.clear) return;
   const host = String(d.host || "").slice(0, 60), plan = d.plan === "out" ? "out" : "home";
   const what = String(d.what || "").slice(0, 40), at = /^\d\d:\d\d$/.test(d.at || "") ? d.at : "";
   if (!/^[A-Za-z][A-Za-z .,'&-]*$/.test(host)) return;
-  const row = [date, host, plan, what, at, new Date()];
-  if (r < 0) dn.appendRow(row); else dn.getRange(r + 1, 1, 1, 6).setValues([row]);
+  const r = dn.getLastRow() + 1, cells = dn.getRange(r, 1, 1, 6);
+  cells.setNumberFormat("@");
+  cells.setValues([[date, host, plan, what, at, new Date().toISOString()]]);
 }
 
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
 function doGet() {
   const { sh, pr, dn, id } = setup_();
-  return json_({ v: 6, out: read_(sh), profiles: readProf_(pr), dinners: readDin_(dn), ideas: readIdeas_(id), updated: new Date().toISOString() });
+  return json_({ v: 7, out: read_(sh), profiles: readProf_(pr), dinners: readDin_(dn), ideas: readIdeas_(id), updated: new Date().toISOString() });
 }
 
 function doPost(e) {
@@ -180,6 +197,6 @@ function doPost(e) {
         lg.appendRow([new Date(), b.person, sh.getRange(r + 1, 2).getDisplayValue() + " · " + sh.getRange(r + 1, 3).getDisplayValue(), b.status === "out" ? "Sitting out" : "Going"]);
       }
     }
-    return json_({ v: 6, out: read_(sh), profiles: readProf_(pr), dinners: readDin_(dn), ideas: readIdeas_(id), updated: new Date().toISOString() });
+    return json_({ v: 7, out: read_(sh), profiles: readProf_(pr), dinners: readDin_(dn), ideas: readIdeas_(id), updated: new Date().toISOString() });
   } finally { lock.releaseLock(); }
 }
