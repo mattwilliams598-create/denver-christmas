@@ -9,7 +9,7 @@
 // same shape live.json used to have. That needs the RapidAPI key as a secret named AERODATABOX_KEY.
 
 const SITE = "https://mattwilliams598-create.github.io/denver-christmas/";
-const RSVP_URL = "https://script.google.com/macros/s/AKfycbyZlVNM19gVD-GwDpZdVrJI3o_YILbyl6Rf6TKQgK9l31xtd45FIGBU3LQeb0S7TmCp/exec";
+const RSVP_URL = "https://script.google.com/macros/s/AKfycbxwMKe7Qhvc-3MqJR046qWYwgOtqQbgtmv_6n8-wYcq1lmCBJhzxiZnEWnCdQ1sNZb9/exec";
 const TOMTOM_KEY = "5DKWApabDEYXNEbeJil2Ysak2Eiw3Z5Q";
 
 const PLAN_CHANGES = false;          // switch to true to send plan-change notifications
