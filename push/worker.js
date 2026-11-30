@@ -5,6 +5,8 @@
 // Its signing key is made on first use and kept in that KV namespace, so this file holds no secrets.
 // It also serves GET /roads: live mountain-road conditions from COtrip for the app. That needs the
 // COtrip API key as a Worker secret named COTRIP_KEY (Settings > Variables and Secrets > Add > Secret).
+// And GET /flights: live status of the trip's Southwest flights from AeroDataBox (through RapidAPI), in the
+// same shape live.json used to have. That needs the RapidAPI key as a secret named AERODATABOX_KEY.
 
 const SITE = "https://mattwilliams598-create.github.io/denver-christmas/";
 const RSVP_URL = "https://script.google.com/macros/s/AKfycbyZlVNM19gVD-GwDpZdVrJI3o_YILbyl6Rf6TKQgK9l31xtd45FIGBU3LQeb0S7TmCp/exec";
@@ -45,6 +47,11 @@ export default {
     const out = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     const path = new URL(req.url).pathname.replace(/\/+$/, "");
+    if (req.method === "GET" && path.endsWith("/flights")) {
+      const q = new URL(req.url).searchParams;
+      if (q.has("test")) return out(await flightTest(env, q.get("test"), q.get("date"), q.get("dir")));   // e.g. ?test=WN2931&date=2026-11-29&dir=in
+      return out(await flightsReport(env, Date.now()));
+    }
     if (req.method === "GET" && path.endsWith("/roads")) {
       const debug = new URL(req.url).searchParams.has("debug");
       return out(await roadsReport(env, { debug }));
@@ -98,7 +105,7 @@ export async function run(env, now) {
   const x = (T.days || []).find(d => d.date === L.date);
   const lazy = {};
   const rsvp = async () => lazy.rs || (lazy.rs = fetch(RSVP_URL + "?t=" + now).then(r => r.json()).catch(() => ({})));
-  const live = async () => lazy.live || (lazy.live = fetch(SITE + "live.json?t=" + now).then(r => r.json()).catch(() => ({ flights: {} })));
+  const live = async () => lazy.live || (lazy.live = flightsReport(env, now, T).catch(() => ({ flights: {} })));
   const nm = async s => { const j = await rsvp(), pr = j.profiles || {}; return String(s).replace(/\b([A-Z][a-z]+)\b/g, w => (pr[w] && pr[w].name) || w); };
   const withGuests = async () => {   // people who added themselves in the app (stored with their profile, with a stay)
     if (lazy.g) return; lazy.g = 1;
@@ -230,6 +237,112 @@ export async function run(env, now) {
   for (const [k, t] of Object.entries(st.sent)) if (now - t > 3 * 864e5) { delete st.sent[k]; dirty = true; }
   if (dirty) await env.PUSH.put("state", JSON.stringify(st));
   return log;
+}
+
+/* ---------- flight status, from AeroDataBox (through RapidAPI) ---------- */
+// Each trip flight (flights[] in the app: inFlight/inDate/inAt for arrivals at DEN, outFlight/outDate/outAt
+// for departures) is looked up from 3 hours before it until it lands or leaves (or is cancelled), as often as
+// the plan allows. RapidAPI reports the allowance left with every answer (the free plan: 400 units a month,
+// 2 per lookup), so the Worker shares what's left between the flights still to come and picks the richest
+// PACE that fits: from every 5 min, then every minute in the last hour, down to every 30 min, then every 10.
+// The answer has live.json's shape: {updated, flights: {"WN2931@2026-12-17": {status, sched, est, note}}}.
+const ADB = "https://aerodatabox.p.rapidapi.com/flights/number/";
+const FLIGHT_CAP = 900, FLIGHT_RESERVE = 6;
+// [minutes apart from 3 hours out to 1 hour out, minutes apart in the last hour, lookups per flight]
+const PACE = [[5, 1, 84], [5, 2, 54], [10, 2, 42], [10, 3, 32], [15, 3, 28], [15, 5, 20], [30, 10, 10]];
+const paceFor = (saved, legsLeft) => {
+  const q = saved.quota || {}, cost = q.cost || 2;
+  if (q.left == null) return PACE[4];   // until RapidAPI has told us the allowance
+  const each = (q.left - FLIGHT_RESERVE) / cost / Math.max(1, legsLeft) * 0.85;   // 15% spare for delays
+  return PACE.find(p => p[2] <= each) || PACE[PACE.length - 1];
+};
+const flightEvery = (now, t, p) => (now >= t - 60 * 6e4 ? p[1] : p[0]) * 6e4;
+export async function flightsReport(env, now, T) {
+  const kv = env.PUSH;
+  let saved = { updated: "", flights: {}, seen: {}, used: 0, quota: {} };
+  try { saved = { ...saved, ...JSON.parse((kv && await kv.get("flights:live")) || "{}") }; } catch (e) {}
+  const pub = () => ({ updated: saved.updated, flights: saved.flights });
+  if (!env.AERODATABOX_KEY || !kv) return pub();
+  T = T || await tripData();
+  if (!T) return pub();
+  const legs = {};
+  for (const f of T.flights || []) {
+    if (f.inFlight && f.inDate && f.inAt) legs[f.inFlight + "@" + f.inDate] = { fn: f.inFlight, date: f.inDate, hm: f.inAt, dir: "in" };
+    if (f.outFlight && f.outDate && f.outAt) legs[f.outFlight + "@" + f.outDate] = { fn: f.outFlight, date: f.outDate, hm: f.outAt, dir: "out" };
+  }
+  const isDone = v => /landed|departed|cancel|divert/i.test((v && v.status) || "");
+  const legsLeft = Object.entries(legs).filter(([k, l]) => !isDone(saved.flights[k]) && at(l.date, l.hm) + 3 * 36e5 > now).length;
+  const pace = paceFor(saved, legsLeft);
+  let changed = false;
+  for (const [key, l] of Object.entries(legs)) {
+    const v = saved.flights[key] || {}, sched = at(l.date, v.sched || l.hm), est = at(l.date, v.est || v.sched || l.hm);
+    const open = !isDone(v) && now >= sched - 3 * 36e5 && now <= Math.max(sched, est) + 3 * 36e5;
+    const q = saved.quota || {};
+    if (!open || now - (saved.seen[key] || 0) < flightEvery(now, Math.max(sched, est), pace) - 5e3) continue;
+    if (saved.used >= FLIGHT_CAP || (q.left != null && q.left - (q.cost || 2) < FLIGHT_RESERVE)) continue;
+    saved.seen[key] = now; saved.used++; changed = true;
+    try { const got = await lookUp(env, l, false, saved); if (got) saved.flights[key] = got; } catch (e) {}
+  }
+  if (changed) { saved.updated = new Date(now - 7 * 36e5).toISOString().slice(0, 19) + "-07:00"; await kv.put("flights:live", JSON.stringify(saved)); }
+  return pub();
+}
+// RapidAPI's allowance headers, e.g. x-ratelimit-requests-remaining (or a units one, preferred when present)
+function quotaFrom(h) {
+  const all = {}; for (const [k, v] of h) if (/ratelimit/i.test(k)) all[k.toLowerCase()] = v;
+  const pick = re => { const k = Object.keys(all).find(k => re.test(k)); return k ? +all[k] : null; };
+  return { left: pick(/units.*remaining|remaining.*units/) ?? pick(/remaining/), limit: pick(/units.*limit|limit.*units/) ?? pick(/requests-limit|limit$/), headers: all };
+}
+// one flight on one day: {status, sched, est, note} for its DEN end (arrival for "in", departure for "out")
+async function lookUp(env, l, raw, saved) {
+  const num = String(l.fn).replace(/^[A-Z]{2}/, "");
+  const r = await fetch(`${ADB}WN${num}/${l.date}?dateLocalRole=Both&withAircraftImage=false&withLocation=false`,
+    { headers: { "X-RapidAPI-Key": env.AERODATABOX_KEY, "X-RapidAPI-Host": "aerodatabox.p.rapidapi.com", Accept: "application/json" } });
+  const q = quotaFrom(r.headers);
+  if (saved && q.left != null) {   // learn what a lookup costs from how far the allowance drops
+    const p = saved.quota || {};
+    if (p.left != null && p.left > q.left && p.left - q.left <= 20) q.cost = Math.max(1, p.left - q.left); else q.cost = p.cost;
+    saved.quota = { left: q.left, limit: q.limit, cost: q.cost };
+  }
+  if (r.status === 204) return raw ? { error: "no flight WN" + num + " that day", quota: q } : null;
+  if (!r.ok) { const t = await r.text().catch(() => ""); if (raw) return { error: "AeroDataBox answered " + r.status + " " + t.slice(0, 200), quota: q }; throw new Error("adb " + r.status); }
+  const list = (await r.json() || []).filter(f => { const e = l.dir === "in" ? f.arrival : f.departure; return e && e.airport && (e.airport.iata === "DEN" || e.airport.icao === "KDEN"); });
+  if (!list.length) return raw ? { error: "WN" + num + " has no " + (l.dir === "in" ? "arrival at" : "departure from") + " DEN that day", quota: q } : null;
+  const want = at(l.date, l.hm || "12:00");
+  const end = f => l.dir === "in" ? f.arrival : f.departure;
+  const f = list.sort((a, b) => Math.abs(tOf(end(a), "scheduled") - want) - Math.abs(tOf(end(b), "scheduled") - want))[0];
+  const e = end(f), dep = f.departure || {}, s = String(f.status || "");
+  const hm = t => t ? local(t).hm : "";
+  const sched = hm(tOf(e, "scheduled"));
+  const est = hm(tOf(e, "revised") || tOf(e, "predicted") || tOf(e, "runway") || tOf(e, "scheduled"));
+  const late = sched && est ? mins(est) - mins(sched) : 0;
+  let status;
+  if (/cancel/i.test(s)) status = "Cancelled";
+  else if (/divert/i.test(s)) status = "Diverted";
+  else if (l.dir === "in" && (/arrived/i.test(s) || tOf(e, "runway"))) status = "Landed";
+  else if (l.dir === "out" && (/departed|enroute|approaching|arrived/i.test(s) || tOf(e, "runway"))) status = "Departed";
+  else if (late >= 15) status = "Delayed";
+  else if (l.dir === "in" && /departed|enroute|approaching/i.test(s)) status = "En route";
+  else status = "On time";
+  let note = "";
+  if (l.dir === "in" && /departed|enroute|approaching/i.test(s)) {
+    const city = (dep.airport && (dep.airport.municipalityName || dep.airport.shortName || dep.airport.name)) || "";
+    // late leaving the gate: the revised gate time, or takeoff less about 15 minutes of taxiing
+    const ds = tOf(dep, "scheduled"), rv = tOf(dep, "revised"), rw = tOf(dep, "runway");
+    const dl = ds ? Math.max(rv ? Math.round((rv - ds) / 6e4) : 0, rw ? Math.round((rw - ds) / 6e4) - 15 : 0) : 0;
+    if (city) note = dl >= 10 ? `Left ${city} ${dl} min late` : `Left ${city} on time`;
+  }
+  const out = { status, sched, est, note };
+  return raw ? { ...out, quota: q, aerodatabox: { number: f.number, status: f.status, from: dep.airport && dep.airport.iata, to: f.arrival && f.arrival.airport && f.arrival.airport.iata, departure: pickTimes(dep), arrival: pickTimes(f.arrival || {}) } } : out;
+}
+// AeroDataBox times: {scheduledTime: {utc: "2026-12-18 02:30Z", local: ...}} (or the older scheduledTimeUtc)
+const tOf = (e, kind) => { if (!e) return 0; const v = (e[kind + "Time"] && e[kind + "Time"].utc) || e[kind + "TimeUtc"]; const t = v ? Date.parse(String(v).replace(" ", "T")) : 0; return isNaN(t) ? 0 : t; };
+const pickTimes = e => Object.fromEntries(["scheduled", "revised", "predicted", "runway"].map(k => [k, (e[k + "Time"] && e[k + "Time"].utc) || e[k + "TimeUtc"] || null]));
+// GET /flights?test=WN2931&date=2026-11-29&dir=in: look up any Southwest flight once, to check the key works
+async function flightTest(env, fn, date, dir) {
+  if (!env.AERODATABOX_KEY) return { ok: false, error: "AERODATABOX_KEY secret is not set" };
+  if (!/^(WN)?\d{1,4}$/i.test(fn || "") || !/^\d{4}-\d{2}-\d{2}$/.test(date || "")) return { ok: false, error: "use ?test=WN2931&date=2026-11-29&dir=in (dir: in = lands at DEN, out = leaves DEN)" };
+  try { const r = await lookUp(env, { fn: "WN" + fn.replace(/^WN/i, ""), date, hm: "12:00", dir: dir === "out" ? "out" : "in" }, true); return { ok: !r.error, flight: "WN" + fn.replace(/^WN/i, ""), date, ...r }; }
+  catch (e) { return { ok: false, error: String(e.message || e) }; }
 }
 
 /* ---------- mountain roads, from COtrip ---------- */
