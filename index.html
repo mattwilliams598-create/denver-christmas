@@ -457,6 +457,12 @@ button.btn{cursor:pointer}
    "q": "Green Mountain West Trailhead, Flagstaff Rd, Boulder, CO 80302",
    "note": ""
   },
+  "flatvista": {
+   "name": "Flatirons Vista Trailhead",
+   "addr": "CO-93, south of Boulder",
+   "q": "Flatirons Vista Trailhead, CO-93, Boulder, CO 80303",
+   "note": ""
+  },
   "market": {
    "name": "Denver Christkindlmarket",
    "addr": "Tivoli Quad, 1000 Larimer St, Denver",
@@ -1215,8 +1221,16 @@ button.btn{cursor:pointer}
    "name": "Green Mountain hike",
    "place": "greenmtn",
    "drive": "40 min",
-   "text": "3 miles round trip, 600 ft up to summit views.",
+   "text": "3 miles round trip, 600 ft up to summit views.",
    "link": "https://www.alltrails.com/trail/us/colorado/green-mountain-west-trail",
+   "linkLabel": "AllTrails"
+  },
+  {
+   "name": "Flatirons Vista hike",
+   "place": "flatvista",
+   "drive": "30 min",
+   "text": "Easy 3.5-mile loop, 280 ft of climbing, facing the Flatirons.",
+   "link": "https://www.alltrails.com/trail/us/colorado/flatirons-vista-trail",
    "linkLabel": "AllTrails"
   },
   {
@@ -2280,7 +2294,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.30-63";
+const APP_VERSION="2026.11.30-64";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
