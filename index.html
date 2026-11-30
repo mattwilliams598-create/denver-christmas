@@ -1846,9 +1846,9 @@ const leaveAt=(x,e)=>{const l=LIVE_DRIVE[x.date+"|"+e.at+"|"+origin(e)],live=!!(
 // who's picking up an arrival: a named person, or everyone staying where the pickup leaves from
 const pickupOf=(x,e)=>{if(!e.who)return null;const f=flights.find(f=>f.who===e.who&&f.inDate===x.date);if(!f||!f.pickup)return null;
  if(/rental/i.test(f.pickup))return {rental:true,names:[]};if(people.some(p=>p.name===f.pickup))return {names:[f.pickup]};
- const st=e.from&&e.from!=="home"?e.from:"home";return {names:people.filter(p=>p.stay===st).map(p=>p.name)}};
+ const st=e.from&&e.from!=="home"?e.from:"home";return {names:people.filter(p=>p.stay===st).map(p=>p.name),label:f.pickup}};
 const notMyPickup=(x,e)=>{const pk=pickupOf(x,e);return !!(pk&&me&&!pk.names.includes(me))};
-const pickupText=(x,e)=>{const pk=pickupOf(x,e);return pk?(pk.rental?"Picking up a rental car":`${esc(listN(pk.names.map(n=>n===me?"You":dn(n))))} ${pk.names.length>1?"are":"is"} picking ${/ and /.test(e.who)?"them":"her"} up`):""};
+const pickupText=(x,e)=>{const pk=pickupOf(x,e);return pk?(pk.rental?"Picking up a rental car":pk.label?`${esc(pk.label)} pick ${/ and /.test(e.who)?"them":"her"} up`:`${esc(listN(pk.names.map(n=>n===me?"You":dn(n))))} ${pk.names.length>1?"are":"is"} picking ${/ and /.test(e.who)?"them":"her"} up`):""};
 const leaveLine=(x,e)=>{if(!e.drive||!e.at)return "";if(notMyPickup(x,e))return pickupText(x,e);const L=leaveAt(x,e);return L.land?`Leave at landing, ${tf(L.t)}`:`Leave by ${tf(L.t)}`};
 const geoCache=store.get("dc-geo",{});
 const geocode=async pid=>{const gk=places[pid].q;if(geoCache[gk])return geoCache[gk];
@@ -2245,7 +2245,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.30-56";
+const APP_VERSION="2026.11.30-57";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>

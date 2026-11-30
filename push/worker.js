@@ -672,7 +672,7 @@ async function leaderBrief({ T, x, mt, people, byName, hereAt, goingTo, rsvp, li
     if (v && v.status === "Cancelled") t = "(flight cancelled!)";
     else if (v && v.est && v.est !== f.inAt) t = `${clock(v.est)} (${v.status === "Landed" ? "landed" : "was " + clock(f.inAt)})`;
     const ev = x.ev.find(e => e.who === f.who) || {}, pk = String(f.pickup || "");
-    const who = /rental/i.test(pk) ? "rental car" : byName[pk] ? pk + " driving" : pk ? listN(people.filter(p => p.stay === (ev.from && ev.from !== "home" ? ev.from : "home") && hereAt(x.date, f.inAt).includes(p.name)).map(p => p.name)) + " driving" : "";
+    const who = /rental/i.test(pk) ? "rental car" : byName[pk] ? pk + " driving" : pk ? pk.toLowerCase() + " picking up" : "";
     lines.push(`${f.who} ${is} ${t}${f.inFlight ? "" : ", no flight number yet"}${who ? " · " + who : ""}.`);
   }
   const byTime = {};
