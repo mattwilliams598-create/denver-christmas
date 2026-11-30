@@ -90,10 +90,27 @@ export default {
   async scheduled(evt, env, ctx) { ctx.waitUntil(run(env, evt && evt.scheduledTime ? evt.scheduledTime : Date.now())); }
 };
 
+/* ---------- new ideas under "More to do": a heads-up for Matt only ---------- */
+async function ideaAlerts(env, now, log) {
+  const subs = (await listSubs(env)).filter(s => s.n === LEADER);
+  if (!subs.length) return;
+  const j = await fetch(RSVP_URL + "?t=" + now).then(r => r.json());
+  if (!j || !Array.isArray(j.ideas)) return;
+  const ids = j.ideas.map(i => i.id), seen = JSON.parse((await env.PUSH.get("ideas:seen")) || "null");
+  if (seen) for (const i of j.ideas) {
+    if (seen.includes(i.id) || i.by === LEADER) continue;
+    const pr = j.profiles || {}, by = (pr[i.by] && pr[i.by].name) || i.by, note = String(i.note || "").replace(/[.!?]+$/, "");
+    const m = { title: "New idea: " + i.title, body: `${by} added it to More to do.${note ? " " + note + "." : ""}${i.link ? "\n" + i.link : ""}`, tag: "idea-" + i.id, url: SITE + "#bookings", ttl: 86400, urgency: "normal" };
+    for (const s of subs) log.push(`idea ${i.id} -> ${s.n}: ${await sendTo(env, s, m)}`);
+  }
+  if (!seen || ids.join() !== seen.join()) await env.PUSH.put("ideas:seen", JSON.stringify(ids));
+}
+
 /* ---------- the every-5-minutes run ---------- */
 export async function run(env, now) {
   const L = local(now), log = [];
   if (L.date > "2026-12-25") return log;
+  await ideaAlerts(env, now, log).catch(() => {});
   if (L.date < "2026-12-17" && !PLAN_CHANGES) return log;
   const subs = await listSubs(env);
   if (!subs.length) return log;
