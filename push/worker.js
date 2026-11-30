@@ -138,7 +138,7 @@ export async function run(env, now) {
         else dn = din.what ? ` Dinner at the house${t}: ${din.what}, cooked by ${h}.` : ` Dinner at the house${t}, cooked by ${h}.`;
         dn = await nm(dn);
       }
-      if (x.ev.some(e => e.allHands)) dn += " Dinner is all hands on deck, so everyone pitches in.";
+      if (x.ev.some(e => e.allHands)) dn += " Everyone pitches in for dinner.";
       let wx = "";
       if (x.wx && x.wx.lat) try {
         const w = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${x.wx.lat}&longitude=${x.wx.lon}&daily=temperature_2m_max,temperature_2m_min,weather_code&temperature_unit=fahrenheit&timezone=America%2FDenver&forecast_days=1`)).json();
@@ -690,7 +690,7 @@ async function leaderBrief({ T, x, mt, people, byName, hereAt, goingTo, rsvp, li
     const hd = e.hostable && dins[x.date] && dins[x.date].host;
     if (hd) s += `, ${listN(String(hd).split(/\s*&\s*/).filter(Boolean))} hosting`;
     if (b && b.status === "todo") s += ", not booked yet";
-    if (e.allHands) s += ", all hands on deck";
+    if (e.allHands) s += ", everyone pitches in";
     lines.push(s + ".");
   }
   // 3. dinner tonight
