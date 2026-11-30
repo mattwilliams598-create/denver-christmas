@@ -61,10 +61,14 @@ function saveProf_(pr, person, p, stay) {
   if (r < 0) pr.appendRow(row); else pr.getRange(r + 1, 1, 1, 5).setValues([row]);
 }
 // Matt can take someone who added themselves back out: their profile is marked "gone" (so their phone can't
-// quietly re-add them) and their column comes out of the RSVPs tab.
-function removeGuest_(sh, pr, name) {
+// quietly re-add them), their old stay is kept in column F so he can add them back, any dinner they claimed
+// opens back up, and their column comes out of the RSVPs tab.
+function removeGuest_(sh, pr, dn, name) {
   const v = pr.getDataRange().getValues();
-  for (let i = 1; i < v.length; i++) if (v[i][0] === name && v[i][4] && v[i][4] !== "gone") pr.getRange(i + 1, 5).setValue("gone");
+  if (!pr.getRange(1, 6).getValue()) pr.getRange(1, 6).setValue("Was").setFontWeight("bold");
+  for (let i = 1; i < v.length; i++) if (v[i][0] === name && v[i][4] && v[i][4] !== "gone") pr.getRange(i + 1, 5, 1, 2).setValues([["gone", v[i][4]]]);
+  const d = dn.getDataRange().getValues();
+  for (let i = d.length - 1; i >= 1; i--) if (String(d[i][1]) === name) dn.deleteRow(i + 1);
   if (!sh.getLastColumn()) return;
   const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0], c = head.indexOf(name);
   if (c < 3 || c >= head.length - 1) return;
@@ -73,6 +77,14 @@ function removeGuest_(sh, pr, name) {
   if (last > 1) {
     const a = sh.getRange(1, 4).getA1Notation().replace(/\d+/, ""), b = sh.getRange(1, h2.length - 1).getA1Notation().replace(/\d+/, "");
     sh.getRange(2, h2.length, last - 1, 1).setFormulas(Array.from({ length: last - 1 }, (_, i) => ['=COUNTIF(' + a + (i + 2) + ':' + b + (i + 2) + ',"✓")']));
+  }
+}
+// Undo: put a removed guest back with the stay they had. Their RSVPs column comes back (everyone going).
+function restoreGuest_(pr, name) {
+  const v = pr.getDataRange().getValues();
+  for (let i = 1; i < v.length; i++) if (v[i][0] === name && v[i][4] === "gone") {
+    const was = STAYS.indexOf(String(v[i][5] || "")) >= 0 ? String(v[i][5]) : "home";
+    pr.getRange(i + 1, 4, 1, 3).setValues([[new Date(), was, ""]]);
   }
 }
 function validPerson_(n) { return typeof n === "string" && /^[A-Za-z][A-Za-z .'-]{0,19}$/.test(n.trim()) && n === n.trim(); }
@@ -183,7 +195,7 @@ function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).se
 
 function doGet() {
   const { sh, pr, dn, id } = setup_();
-  return json_({ v: 8, out: read_(sh), profiles: readProf_(pr), dinners: readDin_(dn), ideas: readIdeas_(id), updated: new Date().toISOString() });
+  return json_({ v: 9, out: read_(sh), profiles: readProf_(pr), dinners: readDin_(dn), ideas: readIdeas_(id), updated: new Date().toISOString() });
 }
 
 function doPost(e) {
@@ -201,7 +213,10 @@ function doPost(e) {
     }
     let prof = readProf_(pr);
     if (b.removeGuest && b.person === "Matt" && validPerson_(b.removeGuest) && prof[b.removeGuest] && prof[b.removeGuest].stay) {
-      removeGuest_(sh, pr, b.removeGuest); lg.appendRow([new Date(), b.person, "Guest", "Removed " + b.removeGuest]); prof = readProf_(pr);
+      removeGuest_(sh, pr, dn, b.removeGuest); lg.appendRow([new Date(), b.person, "Guest", "Removed " + b.removeGuest]); prof = readProf_(pr);
+    }
+    if (b.restoreGuest && b.person === "Matt" && prof[b.restoreGuest] && prof[b.restoreGuest].stay === "gone") {
+      restoreGuest_(pr, b.restoreGuest); lg.appendRow([new Date(), b.person, "Guest", "Added back " + b.restoreGuest]); prof = readProf_(pr);
     }
     const gone = {}; for (const n in prof) if (prof[n].stay === "gone") gone[n] = 1;
     if (b.join && validPerson_(b.person) && STAYS.indexOf(b.join.stay) >= 0 && !gone[b.person]) saveProf_(pr, b.person, null, b.join.stay);
@@ -217,6 +232,6 @@ function doPost(e) {
         lg.appendRow([new Date(), b.person, sh.getRange(r + 1, 2).getDisplayValue() + " · " + sh.getRange(r + 1, 3).getDisplayValue(), b.status === "out" ? "Sitting out" : "Going"]);
       }
     }
-    return json_({ v: 8, out: read_(sh), profiles: readProf_(pr), dinners: readDin_(dn), ideas: readIdeas_(id), updated: new Date().toISOString() });
+    return json_({ v: 9, out: read_(sh), profiles: readProf_(pr), dinners: readDin_(dn), ideas: readIdeas_(id), updated: new Date().toISOString() });
   } finally { lock.releaseLock(); }
 }

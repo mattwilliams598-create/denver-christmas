@@ -134,7 +134,7 @@ export async function run(env, now) {
   const withGuests = async () => {   // people who added themselves in the app (stored with their profile, with a stay)
     if (lazy.g) return; lazy.g = 1;
     const pr = (await rsvp()).profiles || {};
-    for (const [n, v] of Object.entries(pr)) if (v && v.stay && !byName[n]) { const q = { name: n, stay: v.stay === "other" ? "home" : v.stay, guest: true }; people.push(q); byName[n] = q; }
+    for (const [n, v] of Object.entries(pr)) if (v && v.stay && v.stay !== "gone" && !byName[n]) { const q = { name: n, stay: v.stay === "other" ? "home" : v.stay, guest: true }; people.push(q); byName[n] = q; }
   };
   const hereAt = (date, hm) => people.filter(p => !p.inDate || at(date, hm) >= at(p.inDate, p.inAt)).map(p => p.name);
   const goingTo = async (x, e) => { await withGuests(); const j = await rsvp(), outs = new Set(((j.out || {})[x.date + "|" + e.label]) || []); return hereAt(x.date, e.at || "12:00").filter(n => !outs.has(n)); };
