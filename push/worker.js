@@ -79,7 +79,7 @@ export default {
       const k = s.keys || {};
       if (!k.p256dh || !k.auth) return out({ ok: false, error: "missing keys" }, 400);
       const p = b.prefs || {};
-      const meta = { e: ep, k: k.p256dh, a: k.auth, n: String(b.name || "").slice(0, 40), p: { leave: p.leave !== false, flights: p.flights !== false, morning: p.morning !== false, plans: p.plans !== false }, t: Date.now() };
+      const meta = { e: ep, k: k.p256dh, a: k.auth, n: String(b.name || "").slice(0, 40), p: { leave: p.leave !== false, flights: p.flights !== false, ready: p.ready === true, morning: p.morning !== false, plans: p.plans !== false }, t: Date.now() };
       await env.PUSH.put(key, "1", { metadata: meta });
       return out({ ok: true });
     }
@@ -181,6 +181,31 @@ export async function run(env, now) {
       }
     }
 
+    // 2b. time to get ready: 90 minutes before leaving for the big outings (off unless someone turns it on).
+    // An untimed plan marked readyAt (Estes Park says "Morning") counts as starting then.
+    for (const e of x.ev) {
+      if (!e.ready || !e.place) continue;
+      const start = e.at || e.readyAt;
+      if (!start) continue;
+      const evT = at(x.date, start), buf = e.buf || 0;
+      if (now > evT || now < evT - ((e.drive || 90) + buf + 90 + 45) * 6e4) continue;   // only near the time
+      const going = await goingTo(x, { ...e, at: start });
+      const groups = {};
+      for (const n of going) { const o = e.from === "home" ? ((byName[n] && byName[n].stay) || "home") : (e.from || "home"); (groups[o] = groups[o] || []).push(n); }
+      for (const [o, names] of Object.entries(groups)) {
+        const id = "rd|" + x.date + "|" + e.label + "|" + o;
+        if (st.sent[id]) continue;
+        let mins = e.drive || 0;
+        const g0 = Object.keys(st.geo).length;
+        try { mins = Math.max(1, Math.round(await routeMins(T, st, o, e.place))); } catch (err) {}
+        if (Object.keys(st.geo).length !== g0) dirty = true;
+        if (!mins) continue;
+        const lt = Math.floor((evT - (mins + buf) * 6e4) / 3e5) * 3e5, rt = lt - 90 * 6e4;
+        if (now < rt - 3 * 6e4 || now >= rt + 6 * 6e4) continue;
+        msgs.push({ id, pref: "ready", names, title: "Get ready for " + e.ready, body: `Leave by ${clock(hhmm(lt))} for ${lc(e.label)} at ${clock(start)}.${e.readyNote ? " " + e.readyNote : ""}`, tag: "rd", url: SITE + "#today", ttl: 3600, urgency: "normal" });
+      }
+    }
+
     // 3. airport pickups: leave when the flight lands (the app's rule)
     const lv = await live();
     const pickups = {};
@@ -240,7 +265,7 @@ export async function run(env, now) {
   for (const m of msgs) {
     if (st.sent[m.id]) continue;
     st.sent[m.id] = now; dirty = true;
-    const to = subs.filter(s => m.names.includes(s.n) && s.p && s.p[m.pref] !== false);
+    const to = subs.filter(s => m.names.includes(s.n) && s.p && (m.pref === "ready" ? s.p.ready === true : s.p[m.pref] !== false));
     for (const s of to) { const code = await sendTo(env, s, m); log.push(`${m.id} -> ${s.n}: ${code}`); }
     if (!to.length) log.push(`${m.id} -> nobody signed up`);
   }

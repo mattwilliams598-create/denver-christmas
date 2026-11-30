@@ -611,7 +611,9 @@ button.btn{cursor:pointer}
      "note": "Cliff divers, sopapillas",
      "drive": 25,
      "from": "home",
-     "buf": 10
+     "buf": 10,
+     "ready": "Winter Park",
+     "readyNote": "Bring warm layers for the mountains."
     },
     {
      "at": "16:00",
@@ -705,7 +707,8 @@ button.btn{cursor:pointer}
      "place": "rmpc",
      "note": "Matt leading liturgy",
      "drive": 10,
-     "from": "home"
+     "from": "home",
+     "ready": "Worship at RMPC"
     },
     {
      "when": "Afternoon",
@@ -800,7 +803,8 @@ button.btn{cursor:pointer}
      "drive": 25,
      "from": "home",
      "buf": 5,
-     "hostable": 1
+     "hostable": 1,
+     "ready": "Acreage"
     },
     {
      "at": "19:00",
@@ -839,7 +843,17 @@ button.btn{cursor:pointer}
      "when": "Morning",
      "label": "Colorado Cherry Co.",
      "place": "cherry",
-     "note": "Homemade cherry pie stop"
+     "note": "Homemade cherry pie stop",
+     "from": "home",
+     "ready": "Estes Park",
+     "readyAt": "11:00",
+     "readyNote": "Bring warm layers for the mountains."
+    },
+    {
+     "when": "Morning",
+     "label": "Downtown Estes Park",
+     "place": "estes",
+     "note": "Elk, shops and saltwater taffy"
     },
     {
      "when": "Afternoon",
@@ -885,7 +899,8 @@ button.btn{cursor:pointer}
      "place": "rmpc",
      "note": "Traditional candlelight",
      "drive": 10,
-     "from": "home"
+     "from": "home",
+     "ready": "Christmas Eve Service"
     },
     {
      "at": "18:15",
@@ -1641,11 +1656,11 @@ const photoTip=()=>me&&!(PROF[me]&&PROF[me].photo)&&!store.get("dc-pftipx",false
 const tipCard=()=>rsvpOn()&&!store.get("dc-tipx",false)?`<div class="card tipk">${TIPI}<div><b>Everyone's counted in</b><p>Need a rest and want to sit out of an activity? Tap Going on any event and choose Sitting out to keep others in the loop.</p></div><button type="button" class="x" data-tipx aria-label="Close tip"><span>×</span></button></div>`:"";
 /* NOTIFICATIONS: Web Push through a small Cloudflare Worker that checks the plan every 5 minutes */
 const PUSH_URL="https://denver-christmas.matt-williams598.workers.dev";   // the Worker's address, e.g. https://denver-christmas.NAME.workers.dev
-// [key, title, subtitle, shown]; plan changes are built but switched off for now
-const PUSH_TYPES=[["leave","Time to leave","10 minutes before you need to go",1],["flights","Flight updates","Delays and landings for your pickups",0],["morning","Morning heads-up","Today's plan and weather at 7:30",1],["plans","Plan changes","When a plan or time moves",0]];
+// [key, title, subtitle, shown, off until turned on]; plan changes are built but switched off for now
+const PUSH_TYPES=[["leave","Time to leave","10 minutes before you need to go",1],["ready","Time to get ready","1½ hours before the big outings",1,1],["flights","Flight updates","Delays and landings for your pickups",0],["morning","Morning heads-up","Today's plan and weather at 7:30",1],["plans","Plan changes","When a plan or time moves",0]];
 let PUSH=store.get("dc-push",{on:false,prefs:{},seen:false}),PUSHMSG="",pushJustOn=false,pushBusy=false;
 const savePush=()=>store.set("dc-push",PUSH);
-const pushPrefs=()=>{const p={};PUSH_TYPES.forEach(([k])=>p[k]=!PUSH.prefs||PUSH.prefs[k]!==false);return p};
+const pushPrefs=()=>{const p={},q=PUSH.prefs||{};PUSH_TYPES.forEach(([k,,,,off])=>p[k]=off?q[k]===true:q[k]!==false);return p};
 const isStandalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
 const pushAble=()=>!!PUSH_URL&&"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
 const pushPerm=()=>"Notification" in window?Notification.permission:"default";
@@ -2140,7 +2155,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.29-41";
+const APP_VERSION="2026.11.29-42";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
