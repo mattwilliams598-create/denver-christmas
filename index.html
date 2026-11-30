@@ -154,13 +154,21 @@ p.rsvp{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.88rem;c
 .hd{display:flex;justify-content:space-between;align-items:baseline;margin-top:20px}.hd h3{font-size:1.05rem;font-weight:700;margin:0}.hd span{color:var(--soft);font-size:.88rem}
 .q{margin-top:18px;font-weight:600}
 .optl{font-weight:400;color:var(--soft);font-size:.88rem}
+.hostl{display:block;color:var(--soft)}
+.hostl.on{display:inline-flex;align-items:center;gap:4px;width:auto;margin-top:5px;padding:3px 10px 3px 7px;border:0;border-radius:999px;background:var(--tintbg);color:var(--tint);font:inherit;font-size:.85rem;font-weight:600;line-height:1.25;text-align:left}
+button.hostl.on{cursor:pointer;position:relative}button.hostl.on::after{content:"";position:absolute;inset:-7px -2px}
+.hostl .ckm,.hostc .ckm{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.hostl .chr{width:13px;height:13px;flex:none;margin-left:1px;fill:none;stroke:currentColor;stroke-width:2.4}
+.hostp{margin-top:6px}.hostp .hostl.on{margin-top:0}
+.hostc{display:inline-flex;align-items:center;gap:3px;color:var(--tint);font-weight:600}
 .sheet{overflow-x:hidden;touch-action:pan-y}
 .dsheet{padding-top:22px}.dsheet .dtitle{font-size:1.6rem}.dsheet .note{margin-top:2px}
 .frm{margin-top:12px;background:rgba(118,118,128,.1);border-radius:12px;overflow:hidden}
 .fr{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:0 12px 0 14px;border-top:.5px solid var(--sep);cursor:pointer}
 .fr:first-child{border-top:0}.fr>span:first-child{font-weight:600;flex:none}
-.fv{display:flex;align-items:center;gap:2px;min-width:0;color:var(--tint)}.fv .chd{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:2}
-.rsel{-webkit-appearance:none;appearance:none;border:0;background:none;font:inherit;color:var(--tint);text-align:right;text-align-last:right;min-height:40px;padding:0;min-width:0;max-width:100%;cursor:pointer}
+.fv{display:flex;align-items:center;gap:3px;min-width:0;min-height:34px;padding:0 10px 0 14px;border-radius:999px;background:var(--tintbg);color:var(--tint);font-weight:600}.fv .chd{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:2}
+.rsel{-webkit-appearance:none;appearance:none;border:0;background:none;font:inherit;font-weight:600;color:var(--tint);text-align:right;text-align-last:right;min-height:34px;padding:0;min-width:0;max-width:100%;cursor:pointer}
+.fv:has(input.rsel){padding:0 14px}
 input.rsel{width:auto}
 .dsheet .q{margin-top:14px}.dsheet .seg{margin-top:12px}.dsheet .btns{margin-top:16px}
 .dsheet .pick .row{padding-top:7px;padding-bottom:7px}
@@ -735,6 +743,7 @@ button.btn{cursor:pointer}
   },
   {
    "date": "2026-12-20",
+   "hostNight": 1,
    "wx": {
     "n": "Boulder",
     "lat": 40.015,
@@ -765,15 +774,23 @@ button.btn{cursor:pointer}
      "place": "dushanbe",
      "booking": "dushanbe",
      "note": "Hand-built in Tajikistan"
-    },
-    {
-     "when": "Evening",
-     "label": "Dinner at Avanti food hall",
-     "place": "avanti",
-     "note": "Food hall on Pearl Street"
     }
    ],
    "options": [],
+   "dinTitle": "Dinner",
+   "dinOpts": [
+    {
+     "label": "Dinner in Boulder",
+     "note": "Pick a spot in town",
+     "show": "Dinner in Boulder"
+    },
+    {
+     "label": "Dinner at home",
+     "note": "Cook at the house",
+     "plan": "home",
+     "show": "Dinner at home"
+    }
+   ],
    "notes": [],
    "dinner": ""
   },
@@ -1555,7 +1572,7 @@ const applyDin=()=>{for(const x of days){const e=dinEv(x);if(!e)continue;const d
   if(!d){e.host=dayPast(x)?"":"Open night";if(x.dinTitle)e.show=x.dinTitle;continue}
   if(/^\d\d:\d\d$/.test(d.at))e.at=d.at;
   if(d.plan==="out"){const o=(x.dinOpts||[]).find(o=>o.label===d.what);e.show=o&&o.show||(d.what?`Dinner at ${d.what}`:"Dinner out");if(o&&o.place)e.place=o.place;e.host=`${who} ${are} hosting`}
-  else{e.show="Dinner at the house";if(myStay!=="home")e.place="home";e.host=`${who} ${are} cooking`;if(d.what)e.note=d.what}}};
+  else{const oh=(x.dinOpts||[]).find(o=>o.plan==="home");e.show=oh&&oh.show||"Dinner at the house";if(myStay!=="home")e.place="home";e.host=`${who} ${are} cooking`;if(d.what)e.note=d.what}}};
 const rsvpOn=()=>!!RSVP_URL&&people.length>0;
 // plans that go together (same grp) share one answer, kept on the group's first plan
 const grpName=g=>(T.groups||{})[g]||g;
@@ -1660,7 +1677,7 @@ const openDinner=date=>{closeMenu();if(!me){afterMe=()=>openDinner(date);openWho
  const hhs=households.map(h=>h.join(" & "));if(!hhs.includes(mine))hhs.push(mine);if(cur&&!hhs.includes(cur.host))hhs.push(cur.host);
  DF={date,hhs,host:Math.max(0,hhs.indexOf(cur?cur.host:mine)),plan:cur&&cur.plan==="out"?"out":"home"};
  const opts=x.dinOpts||[],what=cur&&cur.what||"",fixed=!!e.hostable,pickOnly=opts.length>0;
- if(pickOnly){DF.plan="out";DF.where=Math.max(-1,opts.findIndex(o=>o.label===what))}
+ if(pickOnly){DF.plan="out";DF.where=Math.max(-1,opts.findIndex(o=>cur&&cur.plan==="home"?o.plan==="home":o.label===what))}
  const tm=`<input id="dAt" type="time" class="rsel" step="900" value="${cur&&/^\d\d:\d\d$/.test(cur.at)?cur.at:"18:00"}" aria-label="Dinner time">`;
  // a compact iOS-style form: hosts and time as two rows, then the choice; fits an iPhone screen without scrolling
  const form=`<div class="frm"><label class="fr"><span>Hosted by</span><span class="fv"><select id="dHost" class="rsel" aria-label="Hosted by">${hhs.map((h,i)=>`<option value="${i}"${i===DF.host?" selected":""}>${esc(listN(hostNames(h)))}</option>`).join("")}</select>${CHEVD}</span></label>${fixed?"":`<label class="fr"><span>Time</span><span class="fv">${tm}</span></label>`}</div>`;
@@ -1676,7 +1693,7 @@ const sendDin=async date=>{const d=DINP[date];if(!d||!rsvpOn()||!me)return;
 const saveDin=clear=>{if(!DF)return;const x=days.find(d=>d.date===DF.date),e=dinEv(x),hs=$("dHost");if(hs)DF.host=+hs.value;let d;
  if(clear)d={clear:1};
  else if(e.hostable)d={host:DF.hhs[DF.host],plan:"out",what:(places[e.place]||{}).name||e.label,at:e.at||""};
- else if(x.dinOpts&&x.dinOpts.length){if(!(DF.where>=0)){$("dErr").textContent="Pick where you're eating.";return}d={host:DF.hhs[DF.host],plan:"out",what:x.dinOpts[DF.where].label,at:$("dAt").value||"18:00"}}
+ else if(x.dinOpts&&x.dinOpts.length){if(!(DF.where>=0)){$("dErr").textContent="Pick where you're eating.";return}const o=x.dinOpts[DF.where];d={host:DF.hhs[DF.host],plan:o.plan==="home"?"home":"out",what:o.plan==="home"?"":o.label,at:$("dAt").value||"18:00"}}
  else{const f=$(DF.plan==="home"?"dWhat":"dWhere");d={host:DF.hhs[DF.host],plan:DF.plan,what:(f.value||"").trim().replace(/\s+/g," ").slice(0,40),at:$("dAt").value||"18:00"}}
  DINP[DF.date]=d;store.set("dc-dinp",DINP);const date=DF.date;DF=null;closeSheet();rerender();sendDin(date)};
 const saveJoin=()=>{const n=($("jnName").value||"").trim().replace(/\s+/g," "),err=t=>{$("jnErr").textContent=t};
@@ -1691,7 +1708,7 @@ const openRsvp=ix=>{const {x,e}=byIx(ix);if(!me){afterMe=()=>openRsvp(ix);openWh
  const o=outOf(x,e),g=goingOf(x,e),imOut=o.includes(me),p=places[e.place],lv=leaveLine(x,e),away=people.map(q=>q.name).filter(n=>!here(x,e).includes(n));
  const ppl=(ns,dim)=>`<div class="ppl${dim?" dim":""}">${ns.map(n=>`<div class="p">${av(n,44)}<span>${esc(n===me?"You":dn(n))}</span></div>`).join("")}</div>`;
  const grp=!!e.grp,mem=membersOf(x,e);
- showSheet(`<div class="pad" style="padding-top:28px"><p class="dk">${esc(dayLabel(x))}${!grp&&e.at?" · "+clock(e.at):!grp&&e.when?" · "+esc(e.when):""}</p><h2 class="fest dtitle" id="sheetT" style="font-size:1.8rem">${esc(grp?grpName(e.grp):e.show||e.label)}</h2>${e.host?`<p class="note">${esc(e.host)}${e.dinner&&e.note?" · "+esc(e.note):""}</p>`:""}${grp?`<ul class="gpl">${mem.map(i=>`<li><span>${i.at?clock(i.at):esc(i.when||"")}</span>${esc(i.label)}</li>`).join("")}</ul><p class="note" style="font-size:.84rem;margin-top:6px">One answer covers ${mem.length===2?"both":"all "+mem.length}.</p>`:p?`<p class="note">${esc(p.name)}${lv?" · "+esc(lv):""}</p>`:""}
+ showSheet(`<div class="pad" style="padding-top:28px"><p class="dk">${esc(dayLabel(x))}${!grp&&e.at?" · "+clock(e.at):!grp&&e.when?" · "+esc(e.when):""}</p><h2 class="fest dtitle" id="sheetT" style="font-size:1.8rem">${esc(grp?grpName(e.grp):e.show||e.label)}</h2>${e.host?`<p class="hostp">${hostTag(x,e,"span")}${e.dinner&&e.note?` <span class="note">${esc(e.note)}</span>`:""}</p>`:""}${grp?`<ul class="gpl">${mem.map(i=>`<li><span>${i.at?clock(i.at):esc(i.when||"")}</span>${esc(i.label)}</li>`).join("")}</ul><p class="note" style="font-size:.84rem;margin-top:6px">One answer covers ${mem.length===2?"both":"all "+mem.length}.</p>`:p?`<p class="note">${esc(p.name)}${lv?" · "+esc(lv):""}</p>`:""}
  ${here(x,e).includes(me)?`<p class="q">Are you going?</p><div class="seg" role="radiogroup" aria-label="Are you going?"><button type="button" role="radio" aria-checked="${!imOut}" data-ans="in" data-ix="${ix}">Going</button><button type="button" role="radio" aria-checked="${imOut}" data-ans="out" data-ix="${ix}">Sitting out</button></div>`:`<p class="note" style="margin-top:14px">You land after this one.</p>`}
  <div class="hd"><h3>Going</h3><span>${g.length}</span></div>${g.length?ppl(g):`<p class="note" style="margin-top:6px">No one yet</p>`}
  ${!(PROF[me]&&PROF[me].photo)?`<p class="note" style="margin-top:10px;font-size:.86rem">Help everyone spot you here. <button type="button" class="lnk" data-prof style="min-height:0;padding:0;font-size:inherit">Add your photo</button></p>`:""}
@@ -1736,7 +1753,7 @@ const pushSection=()=>{if(!PUSH_URL)return "";let b;const types=PUSH_TYPES.filte
  if(!("PushManager" in window)||!("Notification" in window))b=`<p class="pad note">${isStandalone()?"Notifications need iOS 16.4 or later.":"To get notifications, add this app to your Home Screen and open it from there."}</p>`;
  else if(pushPerm()==="denied")b=`<p class="pad note">Notifications are turned off for this app. To turn them on, open Settings, tap Notifications, then this app.</p>`;
  else if(!PUSH.on)b=`<ul class="list"><li class="row"><span class="tx"><b>Get a heads-up</b><small class="one">${types.map(t=>t[1]).join(", ")}</small></span><span class="acts"><button type="button" class="chip" data-pushon>Turn On</button></span></li></ul>`;
- else{const p=pushPrefs();b=`<ul class="list">${types.map(([k,t,s])=>`<li><label class="row"><span class="tx"><b>${t}</b><small class="one">${s}</small></span><input type="checkbox" class="sw" role="switch" data-pushk="${k}"${p[k]?" checked":""} aria-label="${t}"></label></li>`).join("")}${me==="Matt"?`<li class="row" style="min-height:44px;padding-top:0;padding-bottom:0"><button type="button" class="lnk" data-pushtest>Send a test notification</button></li>`:""}</ul>`}
+ else{const p=pushPrefs();b=`<ul class="list">${types.map(([k,t,s])=>`<li><label class="row"><span class="tx"><b>${k==="morning"&&me==="Matt"?"Leader brief":t}</b><small class="one">${k==="morning"&&me==="Matt"?"People, headcounts, dinner, to-dos at 7:30":s}</small></span><input type="checkbox" class="sw" role="switch" data-pushk="${k}"${p[k]?" checked":""} aria-label="${t}"></label></li>`).join("")}${me==="Matt"?`<li class="row" style="min-height:44px;padding-top:0;padding-bottom:0"><button type="button" class="lnk" data-pushtest>Send a test notification</button></li>`:""}</ul>`}
  return `<div class="sh"><h2>Notifications</h2></div><div class="card">${b}${PUSHMSG?`<p class="foot" role="status">${esc(PUSHMSG)}</p>`:""}</div>`};
 document.addEventListener("click",ev=>{const t=ev.target;
  const m=t.closest("[data-me]");if(m){const first=me!==m.dataset.me;me=m.dataset.me;store.set("dc-me",me);const pp=people.find(p=>p.name===me);if(pp)setStay(pp.stay==="other"?"":pp.stay);
@@ -1898,7 +1915,7 @@ const upCard=(u,now)=>{const {x,e,t}=u,p=places[e.place],b=BK[e.booking],mins=Ma
  let lv="";if(e.drive&&notMyPickup(x,e))lv=`<p class="uplv"><span>${pickupText(x,e)}</span></p>`;else if(e.drive){const L=leaveAt(x,e),dl=Math.round((L.t-now)/6e4);
   const head=u.tomorrow||dl>60?`${L.land?"Leave at":"Leave by"} ${tf(L.t)}`:dl>0?`Leave in ${dl} min`:"Leave now";
   lv=`<p class="uplv"><b${!u.tomorrow&&dl<=15?' class="soon"':""}>${head}</b><span class="${L.live?"livetag":""}">${L.land?"When the flight lands · ":""}${L.live?`${L.m} min in traffic now`:`About ${L.m} min drive`} from ${esc(fromName(origin(e)))}</span></p>`}
- return `<article class="card up"><div class="pad"><p class="dk">Up next · ${esc(when)}</p><h2 class="fest dtitle">${esc(e.show||e.label)}</h2>${p?`<p class="note">${esc(p.name)}${p.addr&&p.addr!==p.name?" · "+esc(p.addr):""}</p>`:""}${e.note?`<p class="note">${esc(e.note)}</p>`:""}${e.host?`<p class="note">${esc(e.host)}</p>`:""}${evLegs(x,e).length?`<p class="upfl">${legLines(x,e)}</p>`:""}${(()=>{const o=e.who&&e.at?x.ev.filter(q=>q!==e&&q.who&&q.at===e.at).map(q=>q.who):[];return o.length?`<p class="note">${esc(listN(o))} land${o.length===1&&!/ and /.test(o[0])?"s":""} at the same time</p>`:""})()}${lv}${upStrip(x,e)}<div class="btns">${p?`<a class="btn" href="${mapsUrl(e.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}${b&&b.link?`<a class="btn sec" href="${esc(b.link)}" target="_blank" rel="noopener">${b.linkLabel==="Tickets"?I.tix:I.res}${esc(b.linkLabel)}</a>`:""}${(()=>{const l=evLegs(x,e).find(g=>g.fn);return l?`<a class="btn sec" href="${gfl(l.fn)}" target="_blank" rel="noopener">${I.plane}Track flight</a>`:""})()}</div></div></article>`};
+ return `<article class="card up"><div class="pad"><p class="dk">Up next · ${esc(when)}</p><h2 class="fest dtitle">${esc(e.show||e.label)}</h2>${p?`<p class="note">${esc(p.name)}${p.addr&&p.addr!==p.name?" · "+esc(p.addr):""}</p>`:""}${e.note?`<p class="note">${esc(e.note)}</p>`:""}${e.host?`<p class="hostp">${hostTag(x,e,"span")}</p>`:""}${evLegs(x,e).length?`<p class="upfl">${legLines(x,e)}</p>`:""}${(()=>{const o=e.who&&e.at?x.ev.filter(q=>q!==e&&q.who&&q.at===e.at).map(q=>q.who):[];return o.length?`<p class="note">${esc(listN(o))} land${o.length===1&&!/ and /.test(o[0])?"s":""} at the same time</p>`:""})()}${lv}${upStrip(x,e)}<div class="btns">${p?`<a class="btn" href="${mapsUrl(e.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}${b&&b.link?`<a class="btn sec" href="${esc(b.link)}" target="_blank" rel="noopener">${b.linkLabel==="Tickets"?I.tix:I.res}${esc(b.linkLabel)}</a>`:""}${(()=>{const l=evLegs(x,e).find(g=>g.fn);return l?`<a class="btn sec" href="${gfl(l.fn)}" target="_blank" rel="noopener">${I.plane}Track flight</a>`:""})()}</div></div></article>`};
 
 const lvSoon=(x,e)=>{const n=Date.now(),L=leaveAt(x,e),dl=(L.t-n)/6e4;return dl<=15&&n<+at(x.date,e.at)};
 /* one row style for everything in a day: a time (or a short slot label), what, where, and up to two actions */
@@ -1908,7 +1925,13 @@ const evRow=(e,opts={})=>{const p=places[e.place],b=BK[e.booking],L=e.show||e.la
  const lv=opts.x&&opts.cls!=="done"&&opts.cls!=="now"?leaveLine(opts.x,e):"";
  const fl=opts.x&&opts.cls!=="done"?legLines(opts.x,e,true):"",tb="";
  const rv=opts.x&&rsvpOn()&&canRsvp(opts.x,e),rix=rv?ixOf(opts.x,anchorOf(opts.x,e)):"";
- return `<li class="row ${opts.cls||""}"${rv?` data-rsvp="${rix}" tabindex="0" aria-label="${esc(L)}: who's going"`:""}><span class="tm${e.at?"":" slot"}">${e.at?clock(e.at):esc(e.when||"")}</span><span class="tx">${opts.dir&&e.place?`<span class="acts mini fl">${dirBtn(e.place)}</span>`:""}<b>${esc(L)}</b>${bits.length?`<small>${bits.join(" · ")}</small>`:""}${e.host?`<small class="hostl">${esc(e.host)}</small>`:""}${fl}${lv?`<small class="lv${lvSoon(opts.x,e)?" soon":""}">${esc(lv)}</small>`:""}${opts.x?rsvpLine(opts.x,e):""}${opts.x?claimBtn(opts.x,e):""}</span></li>`};
+ return `<li class="row ${opts.cls||""}"${rv?` data-rsvp="${rix}" tabindex="0" aria-label="${esc(L)}: who's going"`:""}><span class="tm${e.at?"":" slot"}">${e.at?clock(e.at):esc(e.when||"")}</span><span class="tx">${opts.dir&&e.place?`<span class="acts mini fl">${dirBtn(e.place)}</span>`:""}<b>${esc(L)}</b>${bits.length?`<small>${bits.join(" · ")}</small>`:""}${opts.x?hostTag(opts.x,e):""}${fl}${lv?`<small class="lv${lvSoon(opts.x,e)?" soon":""}">${esc(lv)}</small>`:""}${opts.x?rsvpLine(opts.x,e):""}${opts.x?claimBtn(opts.x,e):""}</span></li>`};
+// who's hosting: a tinted pill with a checkmark once claimed (the hosts can tap it to change plans)
+const CKM='<svg class="ckm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const CHEVR='<svg class="chr" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+const hostTag=(x,e,tag)=>{if(!e.host)return "";const d=dinOf(x.date);
+ if(!d)return `<${tag||"small"} class="hostl">${esc(e.host)}</${tag||"small"}>`;
+ return iHost(x.date)&&!dayPast(x)?`<button type="button" class="hostl on" data-dclaim="${x.date}" aria-label="${esc(e.host)}. Change dinner plans">${CKM}<span>${esc(e.host)}</span>${CHEVR}</button>`:`<span class="hostl on">${CKM}<span>${esc(e.host)}</span></span>`};
 // an open dinner (an open night, or a planned dinner out with no host yet) gets a Claim button
 const claimBtn=(x,e)=>(e.dinner||e.hostable)&&!dinOf(x.date)&&!dayPast(x)&&rsvpOn()?`<span class="rsvpl"><button type="button" class="gopill" data-dclaim="${x.date}">Claim this dinner</button></span>`:"";
 const optRow=o=>`<li class="row"><span class="tx">${o.place?`<span class="acts mini fl">${dirBtn(o.place)}</span>`:""}<b>${esc(o.label)}</b>${o.note?`<small>${esc(o.note)}</small>`:(o.place?`<small>${esc(places[o.place].addr)}</small>`:"")}</span></li>`;
@@ -2000,7 +2023,7 @@ const renderPack=()=>{
 const renderInfo=()=>{
  let o=`<div class="sh"><h2>Profile</h2></div><div class="card"><ul class="list"><li class="row">${me?av(me,44):""}<span class="tx"><b>${me?esc(dn(me)):"Who are you?"}</b><small class="one">${me?(myStay?`Staying at ${esc(fromName(myStay))}`:"Staying elsewhere"):"Pick your name to get started"}</small></span><span class="acts"><button type="button" class="chip" ${me?"data-prof":"data-who"}>${me?"Edit":"Choose"}</button></span></li></ul></div>${pushSection()}<div class="sh"><h2>Where we're staying</h2></div><div class="card"><ul class="list">${stays.map(s=>{const p=places[s.place];return `<li class="row"><span class="tx"><b>${esc(s.label||p.name)}</b><small>${esc(s.who)}</small><small>${esc(p.addr)}</small></span><span class="acts mini">${dirBtn(s.place)}</span></li>`}).join("")}</ul></div>`;
  {const nights=days.filter(x=>dinEv(x));if(nights.length&&rsvpOn())o+=`<div class="sh"><h2>Dinner rotation</h2><span>Claim a dinner</span></div><div class="card"><ul class="list">${nights.map(x=>{const e=dinEv(x),d=dinOf(x.date),past=dayPast(x);
-  const t=e.hostable?e.label:d?e.show:x.dinTitle||"Open night",sub=[esc(`${x.d}, ${x.n}`)+(e.at?" · "+clock(e.at):""),d?esc(e.host)+(e.dinner&&e.note?" · "+esc(e.note):""):e.hostable?"No host yet":x.dinOpts?(a=>a.length<3?a.join(" or "):a.slice(0,-1).join(", ")+" or "+a[a.length-1])(x.dinOpts.map(o=>o.label)):"Cook at the house or eat out"].join(" · ");
+  const t=e.hostable?e.label:d?e.show:x.dinTitle||"Open night",sub=[esc(`${x.d}, ${x.n}`)+(e.at?" · "+clock(e.at):""),d?`<span class="hostc">${CKM}${esc(e.host)}</span>`+(e.dinner&&e.note?" · "+esc(e.note):""):e.hostable?"No host yet":x.dinOpts?(a=>a.length<3?a.join(" or "):a.slice(0,-1).join(", ")+" or "+a[a.length-1])(x.dinOpts.map(o=>o.label)):"Cook at the house or eat out"].join(" · ");
   const btn=past?"":!d?`<button type="button" class="chip" data-dclaim="${x.date}">Claim</button>`:iHost(x.date)?`<button type="button" class="chip gray" data-dclaim="${x.date}">Edit</button>`:"";
   return `<li class="row"><span class="tx"><b>${esc(t)}</b><small>${sub}</small></span>${btn?`<span class="acts">${btn}</span>`:""}</li>`}).join("")}</ul></div>`}
  o+=`<div class="sh"><h2>Flights</h2><span>Tap a flight to track it</span></div><div class="card"><ul class="list">${flights.map(f=>`<li class="row"><span class="tx"><b>${esc(f.who)}</b>${f.arrive?`<small>Lands ${esc(f.arrive)}${f.inFlight?" · "+flLink(f.inFlight):""}${f.pickup?" · "+esc(f.pickup==="Rental car"?"Rental car":"Pickup: "+f.pickup):""}</small>`:""}<small>Flies home ${esc(f.leave)}${f.outFlight?" · "+flLink(f.outFlight):""}</small></span></li>`).join("")}</ul><p class="foot">Christmas morning, everyone leaves for the airport at 7:15 AM.</p><p class="foot">Flying Southwest? Add your boarding pass to Apple Wallet, turn on its Live Activity, then share it with whoever's picking you up.</p></div>`;
@@ -2206,7 +2229,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.29-47";
+const APP_VERSION="2026.11.30-48";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>

@@ -15,6 +15,7 @@ const TOMTOM_KEY = "5DKWApabDEYXNEbeJil2Ysak2Eiw3Z5Q";
 
 const PLAN_CHANGES = false;          // switch to true to send plan-change notifications
 const MORNING = "07:30", MORNING_LAST_DAY = "06:30";
+const LEADER = "Matt";   // gets a trip-leader brief in place of the everyday morning heads-up
 const PUSH_HOSTS = /(^|\.)(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/;
 
 // COtrip feeds (key in ?apiKey=). A feed that fails is skipped.
@@ -150,7 +151,13 @@ export async function run(env, now) {
         const R = await roadsReport(env, {}), v = R.ok && R.roads[roadId(x.roads.route)];
         if (v && v.status) rd = ` ${v.name}: ${v.status}.`;
       } catch (e) {}
-      msgs.push({ id: "am|" + x.date, pref: "morning", names: hereAt(x.date, mt), title: isLast ? "Merry Christmas" : "Today: " + x.t, body: plan + dn + wx + rd, tag: "am", url: SITE + "#today", ttl: 3 * 3600, urgency: "normal" });
+      const hereAm = hereAt(x.date, mt);
+      msgs.push({ id: "am|" + x.date, pref: "morning", names: hereAm.filter(n => n !== LEADER), title: isLast ? "Merry Christmas" : "Today: " + x.t, body: plan + dn + wx + rd, tag: "am", url: SITE + "#today", ttl: 3 * 3600, urgency: "normal" });
+      if (hereAm.includes(LEADER)) {
+        let brief = "";
+        try { brief = await nm(await leaderBrief({ T, x, mt, people, byName, hereAt, goingTo, rsvp, live, wx, rd })); } catch (err) { brief = plan + dn + wx + rd; }
+        msgs.push({ id: "aml|" + x.date, pref: "morning", names: [LEADER], title: (isLast ? "Christmas Day" : x.t) + ": leader brief", body: brief, tag: "am", url: SITE + "#today", ttl: 3 * 3600, urgency: "normal" });
+      }
     }
 
     // 2. time to leave (regular plans and the airport run)
@@ -646,6 +653,63 @@ const dayName = d => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { we
 const COMMON = /^(Lunch|Dinner|Early|Visit|Worship|Tea|Rest|Take|Settle|Leave|Breakfast|Drinks|Coffee|Everyone)\b/;
 const dur = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} hr${m % 60 ? " " + (m % 60) + " min" : ""}`;
 const lc = l => COMMON.test(l) ? l[0].toLowerCase() + l.slice(1) : l;
+// Matt's morning brief as trip leader: who's arriving or leaving and who's fetching them, headcounts for the day's
+// plans (and who's sitting out), tonight's dinner, anything still open or unbooked in the next few days, then weather.
+async function leaderBrief({ T, x, mt, people, byName, hereAt, goingTo, rsvp, live, wx, rd }) {
+  const lines = [], fl = T.flights || [], j = await rsvp(), dins = j.dinners || {}, lv = (await live()).flights || {};
+  const short = d => { const y = (T.days || []).find(v => v.date === d); return y ? y.d : d.slice(5); };
+  const am = hereAt(x.date, mt), night = hereAt(x.date, "23:59");
+  // 1. people
+  const arr = fl.filter(f => f.inDate === x.date && f.who), dep = fl.filter(f => f.outDate === x.date && f.who);
+  lines.push(night.length > am.length ? `${am.length} here this morning, ${night.length} by tonight.` : `${am.length} here today.`);
+  for (const f of arr) {
+    const v = f.inFlight && lv[f.inFlight + "@" + x.date], is = / and /.test(f.who) ? "land" : "lands";
+    let t = clock(f.inAt);
+    if (v && v.status === "Cancelled") t = "(flight cancelled!)";
+    else if (v && v.est && v.est !== f.inAt) t = `${clock(v.est)} (${v.status === "Landed" ? "landed" : "was " + clock(f.inAt)})`;
+    const ev = x.ev.find(e => e.who === f.who) || {}, pk = String(f.pickup || "");
+    const who = /rental/i.test(pk) ? "rental car" : byName[pk] ? pk + " driving" : pk ? listN(people.filter(p => p.stay === (ev.from && ev.from !== "home" ? ev.from : "home") && hereAt(x.date, f.inAt).includes(p.name)).map(p => p.name)) + " driving" : "";
+    lines.push(`${f.who} ${is} ${t}${f.inFlight ? "" : ", no flight number yet"}${who ? " · " + who : ""}.`);
+  }
+  const byTime = {};
+  for (const f of dep) (byTime[f.outAt] = byTime[f.outAt] || []).push(...String(f.who).split(/,\s*|\s+and\s+/));
+  for (const [t, names] of Object.entries(byTime).sort()) lines.push(`${listN(names)} ${names.length > 1 ? "fly" : "flies"} out at ${clock(t)}.`);
+  // 2. today's plans with headcounts
+  for (const e of x.ev) {
+    if (!e.place || e.place === "den" || e.who || e.rsvp === false) continue;
+    const tm = e.at || e.readyAt || "", here = hereAt(x.date, tm || "12:00"), going = await goingTo(x, { ...e, at: tm || "12:00" });
+    const outs = here.filter(n => !going.includes(n)), b = (T.bookings || []).find(b => b.id === e.booking), n = b && parseInt(b.party, 10);
+    let s = `${e.label}${tm ? " " + clock(tm) : ""}: ${going.length} going`;
+    if (outs.length) s += outs.length <= 3 ? ` (${listN(outs)} out)` : ` (${outs.length} out)`;
+    if (n && going.length > n) s += `, but only booked for ${n}`;
+    else if (n && going.length < n) s += `, booked for ${n}`;
+    const hd = e.hostable && dins[x.date] && dins[x.date].host;
+    if (hd) s += `, ${listN(String(hd).split(/\s*&\s*/).filter(Boolean))} hosting`;
+    if (b && b.status === "todo") s += ", not booked yet";
+    lines.push(s + ".");
+  }
+  // 3. dinner tonight
+  if (x.hostNight) {
+    const d = dins[x.date];
+    if (!d || !d.host) lines.push("Dinner tonight: nobody has claimed it.");
+    else {
+      const h = listN(String(d.host).split(/\s*&\s*/).filter(Boolean)), t = /^\d\d:\d\d$/.test(d.at) ? " " + clock(d.at) : "";
+      const o = (x.dinOpts || []).find(o => d.plan === "home" ? o.plan === "home" : o.label === d.what);
+      const what = o && o.show ? o.show : d.plan === "home" ? "Dinner at the house" + (d.what ? " (" + d.what + ")" : "") : d.what ? "Dinner at " + d.what : "Dinner out";
+      lines.push(`${what}${t}, ${h} hosting.`);
+    }
+  }
+  // 4. still open: unclaimed dinners and unbooked plans in the next 3 days
+  const soon = (T.days || []).filter(y => y.date > x.date && at(y.date, "12:00") - at(x.date, "12:00") <= 3 * 864e5);
+  const open = soon.filter(y => y.hostNight && !(dins[y.date] && dins[y.date].host)).map(y => short(y.date));
+  if (open.length) lines.push(`Dinner still open: ${listN(open)}.`);
+  const todo = (T.bookings || []).filter(b => b.status === "todo" && b.date >= x.date && at(b.date, "12:00") - at(x.date, "12:00") <= 3 * 864e5 && b.date !== x.date).map(b => `${b.what} (${short(b.date)})`);
+  if (todo.length) lines.push(`Not booked: ${listN(todo)}.`);
+  // 5. weather and roads
+  const w = (wx + rd).trim();
+  if (w) lines.push(w);
+  return lines.join("\n");
+}
 function dayPlan(evs) {          // "Lunch at Casa Bonita at 11 AM, then Winter Park Gondola at 4 PM."
   const parts = [];
   for (let i = 0; i < evs.length && parts.length < 3; i++) {
