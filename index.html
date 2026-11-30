@@ -1681,7 +1681,7 @@ const sendJoin=async st=>{if(!rsvpOn()||!me)return;try{const r=await fetch(RSVP_
 let DF=null;
 const openDinner=date=>{closeMenu();if(!me){afterMe=()=>openDinner(date);openWho();return}
  const x=days.find(d=>d.date===date),e=x&&dinEv(x);if(!e)return;sheetIx=null;const cur=dinOf(date),mine=hhOf(me).join(" & ");
- const hhs=households.map(h=>h.join(" & "));if(!hhs.includes(mine))hhs.push(mine);if(cur&&!hhs.includes(cur.host))hhs.push(cur.host);
+ const hhs=households.map(h=>h.join(" & "));people.forEach(p=>{if(!households.some(h=>h.includes(p.name))&&!hhs.includes(p.name))hhs.push(p.name)});if(!hhs.includes(mine))hhs.push(mine);   // anyone who added themselves counts as their own householdif(cur&&!hhs.includes(cur.host))hhs.push(cur.host);
  DF={date,hhs,host:Math.max(0,hhs.indexOf(cur?cur.host:mine)),plan:cur&&cur.plan==="out"?"out":"home"};
  const opts=x.dinOpts||[],what=cur&&cur.what||"",fixed=!!e.hostable,pickOnly=opts.length>0;
  if(pickOnly){DF.plan="out";DF.where=Math.max(-1,opts.findIndex(o=>cur&&cur.plan==="home"?o.plan==="home":o.label===what))}
@@ -2245,7 +2245,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.30-58";
+const APP_VERSION="2026.11.30-59";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
