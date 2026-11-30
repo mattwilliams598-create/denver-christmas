@@ -155,6 +155,7 @@ p.rsvp{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.88rem;c
 .q{margin-top:18px;font-weight:600}
 .optl{font-weight:400;color:var(--soft);font-size:.88rem}
 .secsub{margin:-2px 20px 10px;color:var(--soft);font-size:.92rem;line-height:1.35}
+.acts.mini.fl .ib+.ib{margin-top:8px}
 .ilink{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.ilink .chip{min-height:30px;font-size:.84rem;text-decoration:none}
 .row .tx small.by{color:var(--soft);font-size:.82rem}
 button.addrow{width:100%;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;gap:12px}
@@ -1208,13 +1209,13 @@ button.btn{cursor:pointer}
    "name": "Blossoms of Light",
    "place": "botanic",
    "drive": "25 min",
-   "text": "Denver Botanic Gardens lit up for the holidays, 4:30 to 9 PM. Timed tickets online only."
+   "text": "Botanic Gardens in lights, 4:30 to 9 PM. Timed tickets online."
   },
   {
    "name": "Green Mountain hike",
    "place": "greenmtn",
    "drive": "40 min",
-   "text": "About 3 miles round trip and 600 ft of climbing to summit views over Boulder and the Flatirons.",
+   "text": "3 miles round trip, 600 ft up to summit views.",
    "link": "https://www.alltrails.com/trail/us/colorado/green-mountain-west-trail",
    "linkLabel": "AllTrails"
   },
@@ -1555,7 +1556,7 @@ const setStay=st=>{if(st===myStay)return;myStay=st;store.set("dc-stay",myStay);f
 
 /* WHO'S GOING: everyone counts as going to each plan once they've arrived; people tap a plan to sit it out.
    Answers go to Matt's Google Sheet through a small Apps Script web app, and everyone sees who's out. */
-const RSVP_URL="https://script.google.com/macros/s/AKfycbxwMKe7Qhvc-3MqJR046qWYwgOtqQbgtmv_6n8-wYcq1lmCBJhzxiZnEWnCdQ1sNZb9/exec";
+const RSVP_URL="https://script.google.com/macros/s/AKfycbz57oLD1G6ugY5YwzqnP63Aqeyn7xbVYQMHZbYIxqDXw5UqRnXlNIHn1cEtreYwcoGF/exec";
 /* GUESTS: anyone not in the trip data can add themselves; they live in the sheet's Profiles tab with a Stay */
 const GSTAY=["home","airbnb","hotel","other"];
 const addGuests=prof=>{let ch=false;for(const k in prof||{}){const v=prof[k];if(v&&GSTAY.includes(v.stay)&&!people.some(p=>p.name===k)){people.push({name:k,stay:v.stay,guest:true});ch=true}}return ch};
@@ -1974,9 +1975,12 @@ const hostTag=(x,e,tag)=>{if(!e.host)return "";const d=dinOf(x.date);
 // an open dinner (an open night, or a planned dinner out with no host yet) gets a Claim button
 const claimBtn=(x,e)=>(e.dinner||e.hostable)&&!dinOf(x.date)&&!dayPast(x)&&rsvpOn()?`<span class="rsvpl"><button type="button" class="gopill" data-dclaim="${x.date}">Claim dinner</button></span>`:"";
 // "More to do": the trip's own ideas, then ideas people added in the app (stored in the sheet's Ideas tab)
-const linkChip=(u,l)=>u?`<a class="chip" href="${escA(u)}" target="_blank" rel="noopener">${esc(l||"Open")}</a>`:"";
-const ideaRow=d=>`<li class="row"><span class="tx">${d.place?`<span class="acts mini fl">${dirBtn(d.place)}</span>`:""}<b>${esc(d.name)}</b><small>${esc(`About ${d.drive} away · ${d.text}`)}</small>${d.link?`<span class="ilink">${linkChip(d.link,d.linkLabel)}</span>`:""}</span></li>`;
-const userIdea=d=>`<li class="row"><span class="tx"><b>${esc(d.title)}</b>${d.note?`<small>${esc(d.note)}</small>`:""}<small class="by">Added by ${esc(d.by===me?"you":dn(d.by))}${d.pending?" · Saving…":""}</small>${d.link||(d.by===me&&!d.pending)?`<span class="ilink">${linkChip(d.link,/alltrails/i.test(d.link)?"AllTrails":"Open link")}${d.by===me&&!d.pending?`<button type="button" class="chip gray" data-idel="${escA(d.id)}">Remove</button>`:""}</span>`:""}</span></li>`;
+// a link sits as a small round icon under the directions button: a trail for hikes, a chain link otherwise
+const TRAIL='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 19.5 8.6 9.2l3.6 5.4 2.3-3.4 7.5 8.3z"/><circle fill="currentColor" cx="17" cy="5.5" r="2"/></svg>';
+const LINKI='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>';
+const linkBtn=(u,name,hike)=>u?`<a class="ib" href="${escA(u)}" target="_blank" rel="noopener" aria-label="${esc(hike?"Trail details for "+name:"Link for "+name)}">${hike?TRAIL:LINKI}</a>`:"";
+const ideaRow=d=>`<li class="row"><span class="tx">${d.place||d.link?`<span class="acts mini fl">${d.place?dirBtn(d.place):""}${linkBtn(d.link,d.name,/alltrails/i.test(d.link||""))}</span>`:""}<b>${esc(d.name)}</b><small>${esc(`About ${d.drive} away · ${d.text}`)}</small></span></li>`;
+const userIdea=d=>`<li class="row"><span class="tx">${d.link?`<span class="acts mini fl">${linkBtn(d.link,d.title,/alltrails/i.test(d.link))}</span>`:""}<b>${esc(d.title)}</b>${d.note?`<small>${esc(d.note)}</small>`:""}<small class="by">Added by ${esc(d.by===me?"you":dn(d.by))}${d.pending?" · Saving…":""}</small>${d.by===me&&!d.pending?`<span class="ilink"><button type="button" class="chip gray" data-idel="${escA(d.id)}">Remove</button></span>`:""}</span></li>`;
 const optRow=o=>`<li class="row"><span class="tx">${o.place?`<span class="acts mini fl">${dirBtn(o.place)}</span>`:""}<b>${esc(o.label)}</b>${o.note?`<small>${esc(o.note)}</small>`:(o.place?`<small>${esc(places[o.place].addr)}</small>`:"")}</span></li>`;
 /* a day: schedule, then options, then anything else worth knowing. Shared by Today and Week. */
 const dayBody=(x,isToday,now)=>{
@@ -2046,7 +2050,7 @@ const renderBookings=()=>{
  const sec=(title,list)=>list.length?`<div class="sh"><h2>${title}</h2></div>${list.map(card).join("")}`:"";
  const res=bookings.filter(b=>b.status==="booked"||b.status==="todo").sort((a,b)=>(a.date+(a.at||"12:00")).localeCompare(b.date+(b.at||"12:00")));
  const today=dkey.format(new Date()),past=res.filter(b=>b.date<today),next=res.filter(b=>b.date>=today);
- $("bookBody").innerHTML=sec("Reservations",next)+`<div class="sh"><h2>More to do</h2></div><ul class="card list">${ideas.map(ideaRow).join("")}${IDEAS.map(userIdea).join("")}${rsvpOn()?`<li><button type="button" class="row addrow" data-idea><span class="addic" aria-hidden="true">+</span><span class="tx"><b>Add an idea</b><small class="one">Something the family might want to do</small></span></button></li>`:""}</ul>`+(past.length?`<div class="sh"><h2>Earlier</h2></div><ul class="card list">${past.map(b=>{const d=days.find(x=>x.date===b.date);return `<li class="row"><span class="tx"><b>${esc(b.what)}</b><small class="one">${esc([d?dayLabel(d):"",b.at?clock(b.at):""].filter(Boolean).join(" · "))}${b.ref?" · Confirmation "+esc(b.ref):""}</small></span></li>`}).join("")}</ul>`:"");
+ $("bookBody").innerHTML=sec("Reservations",next)+`<div class="sh"><h2>More to do</h2></div><ul class="card list">${ideas.map(ideaRow).join("")}${IDEAS.map(userIdea).join("")}${rsvpOn()?`<li><button type="button" class="row addrow" data-idea><span class="addic" aria-hidden="true">+</span><span class="tx"><b>Add an idea</b><small class="one">Something we all might want to do</small></span></button></li>`:""}</ul>`+(past.length?`<div class="sh"><h2>Earlier</h2></div><ul class="card list">${past.map(b=>{const d=days.find(x=>x.date===b.date);return `<li class="row"><span class="tx"><b>${esc(b.what)}</b><small class="one">${esc([d?dayLabel(d):"",b.at?clock(b.at):""].filter(Boolean).join(" · "))}${b.ref?" · Confirmation "+esc(b.ref):""}</small></span></li>`}).join("")}</ul>`:"");
 };
 
 /* PACK */
@@ -2276,7 +2280,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.30-62";
+const APP_VERSION="2026.11.30-63";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
