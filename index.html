@@ -154,6 +154,18 @@ p.rsvp{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.88rem;c
 .hd{display:flex;justify-content:space-between;align-items:baseline;margin-top:20px}.hd h3{font-size:1.05rem;font-weight:700;margin:0}.hd span{color:var(--soft);font-size:.88rem}
 .q{margin-top:18px;font-weight:600}
 .optl{font-weight:400;color:var(--soft);font-size:.88rem}
+.sheet{overflow-x:hidden;touch-action:pan-y}
+.dsheet{padding-top:22px}.dsheet .dtitle{font-size:1.6rem}.dsheet .note{margin-top:2px}
+.frm{margin-top:12px;background:rgba(118,118,128,.1);border-radius:12px;overflow:hidden}
+.fr{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:0 12px 0 14px;border-top:.5px solid var(--sep);cursor:pointer}
+.fr:first-child{border-top:0}.fr>span:first-child{font-weight:600;flex:none}
+.fv{display:flex;align-items:center;gap:2px;min-width:0;color:var(--tint)}.fv .chd{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:2}
+.rsel{-webkit-appearance:none;appearance:none;border:0;background:none;font:inherit;color:var(--tint);text-align:right;text-align-last:right;min-height:40px;padding:0;min-width:0;max-width:100%;cursor:pointer}
+input.rsel{width:auto}
+.dsheet .q{margin-top:14px}.dsheet .seg{margin-top:12px}.dsheet .btns{margin-top:16px}
+.dsheet .pick .row{padding-top:7px;padding-bottom:7px}
+.derr{min-height:1.2em;margin:6px 0 0;color:var(--tint)}.derr:empty{min-height:0;margin:0}
+.dclr{text-align:center;margin:4px 0 0}
 .pick{margin-top:8px;background:rgba(118,118,128,.1);border-radius:12px;overflow:hidden}
 .pick .row{width:100%;min-height:44px;padding:9px 14px;background:none;border:0;border-top:.5px solid var(--sep);font:inherit;color:var(--ink);text-align:left;cursor:pointer}
 .pick li:first-child .row{border-top:0}
@@ -1649,19 +1661,19 @@ const openDinner=date=>{closeMenu();if(!me){afterMe=()=>openDinner(date);openWho
  DF={date,hhs,host:Math.max(0,hhs.indexOf(cur?cur.host:mine)),plan:cur&&cur.plan==="out"?"out":"home"};
  const opts=x.dinOpts||[],what=cur&&cur.what||"",fixed=!!e.hostable,pickOnly=opts.length>0;
  if(pickOnly){DF.plan="out";DF.where=Math.max(-1,opts.findIndex(o=>o.label===what))}
- const hostList=`<p class="q">Who's hosting?</p><ul class="list pick" role="radiogroup" aria-label="Who's hosting?">${hhs.map((h,i)=>`<li><button type="button" class="row" role="radio" aria-checked="${i===DF.host}" data-dhost="${i}"><span class="tx">${esc(listN(hostNames(h)))}</span><span class="ck" aria-hidden="true">✓</span></button></li>`).join("")}</ul>`;
- showSheet(`<div class="pad" style="padding-top:28px"><p class="dk">${esc(dayLabel(x))}${fixed&&e.at?" · "+clock(e.at):""}</p><h2 class="fest dtitle" id="sheetT" style="font-size:1.7rem">${fixed?esc(e.label):pickOnly?esc(x.dinTitle||"Dinner"):cur?"Dinner plans":"Claim dinner"}</h2>
- <p class="note">${fixed?"Treat everyone to this dinner. The family sees who's hosting in the plan.":pickOnly?"Pick where everyone eats. The family sees it in the plan.":"Cook at the house or take everyone out. The family sees it in the plan."}</p>${hostList}
- ${fixed?"":pickOnly?`<p class="q">Where?</p><ul class="list pick" role="radiogroup" aria-label="Where?">${opts.map((o,i)=>`<li><button type="button" class="row" role="radio" aria-checked="${i===DF.where}" data-dopt="${i}"><span class="tx"><b>${esc(o.label)}</b>${o.note?`<small>${esc(o.note)}</small>`:""}</span><span class="ck" aria-hidden="true">✓</span></button></li>`).join("")}</ul>
- <label class="q" for="dAt" style="display:block">Time</label><input id="dAt" type="time" class="fld" step="900" value="${cur&&/^\d\d:\d\d$/.test(cur.at)?cur.at:"18:00"}"><p class="note" id="dErr" role="alert" style="min-height:1.3em;margin-top:8px"></p>`:`<p class="q">Dinner</p><div class="seg" role="radiogroup" aria-label="Dinner"><button type="button" role="radio" aria-checked="${DF.plan==="home"}" data-dplan="home">Cook at the House</button><button type="button" role="radio" aria-checked="${DF.plan==="out"}" data-dplan="out">Eat Out</button></div>
+ const tm=`<input id="dAt" type="time" class="rsel" step="900" value="${cur&&/^\d\d:\d\d$/.test(cur.at)?cur.at:"18:00"}" aria-label="Dinner time">`;
+ // a compact iOS-style form: hosts and time as two rows, then the choice; fits an iPhone screen without scrolling
+ const form=`<div class="frm"><label class="fr"><span>Hosted by</span><span class="fv"><select id="dHost" class="rsel" aria-label="Hosted by">${hhs.map((h,i)=>`<option value="${i}"${i===DF.host?" selected":""}>${esc(listN(hostNames(h)))}</option>`).join("")}</select>${CHEVD}</span></label>${fixed?"":`<label class="fr"><span>Time</span><span class="fv">${tm}</span></label>`}</div>`;
+ showSheet(`<div class="pad dsheet"><p class="dk">${esc(dayLabel(x))}${fixed&&e.at?" · "+clock(e.at):""}</p><h2 class="fest dtitle" id="sheetT">${fixed?esc(e.label):pickOnly?esc(x.dinTitle||"Dinner"):cur?"Dinner plans":"Claim dinner"}</h2>
+ ${fixed?`<p class="note">Treat everyone to this dinner.</p>`:""}${form}
+ ${fixed?"":pickOnly?`<p class="q">Where?</p><ul class="list pick" role="radiogroup" aria-label="Where?">${opts.map((o,i)=>`<li><button type="button" class="row" role="radio" aria-checked="${i===DF.where}" data-dopt="${i}"><span class="tx"><b>${esc(o.label)}</b>${o.note?`<small>${esc(o.note)}</small>`:""}</span><span class="ck" aria-hidden="true">✓</span></button></li>`).join("")}</ul><p class="note derr" id="dErr" role="alert"></p>`:`<div class="seg" role="radiogroup" aria-label="Dinner"><button type="button" role="radio" aria-checked="${DF.plan==="home"}" data-dplan="home">Cook at the House</button><button type="button" role="radio" aria-checked="${DF.plan==="out"}" data-dplan="out">Eat Out</button></div>
  <div id="dHome"${DF.plan==="out"?" hidden":""}><label class="q" for="dWhat" style="display:block">What's cooking? <span class="optl">Optional</span></label><input id="dWhat" class="fld" maxlength="40" autocapitalize="sentences" placeholder="Tacos, chili, lasagna…" value="${DF.plan==="home"?escA(what):""}"></div>
- <div id="dOut"${DF.plan==="home"?" hidden":""}><label class="q" for="dWhere" style="display:block">Where? <span class="optl">Optional</span></label>${opts.length?`<div class="chips">${opts.map((o,i)=>`<button type="button" class="chip" aria-pressed="${o.label===what}" data-dwhere="${i}">${esc(o.label)}</button>`).join("")}</div>`:""}<input id="dWhere" class="fld" maxlength="40" autocapitalize="words" placeholder="Restaurant" value="${DF.plan==="out"?escA(what):""}"></div>
- <label class="q" for="dAt" style="display:block">Time</label><input id="dAt" type="time" class="fld" step="900" value="${cur&&/^\d\d:\d\d$/.test(cur.at)?cur.at:"18:00"}">`}
- <div class="btns" style="margin-top:20px"><button type="button" class="btn" data-dsave>${cur?"Save":"Claim Dinner"}</button><button type="button" class="btn sec" id="sheetX">Cancel</button></div>
- ${cur?`<p style="text-align:center;margin-top:6px"><button type="button" class="lnk del" data-dclear>Stop Hosting</button></p>`:""}</div>`)};
+ <div id="dOut"${DF.plan==="home"?" hidden":""}><label class="q" for="dWhere" style="display:block">Where? <span class="optl">Optional</span></label><input id="dWhere" class="fld" maxlength="40" autocapitalize="words" placeholder="Restaurant" value="${DF.plan==="out"?escA(what):""}"></div>`}
+ <div class="btns"><button type="button" class="btn" data-dsave>${cur?"Save":"Claim Dinner"}</button><button type="button" class="btn sec" id="sheetX">Cancel</button></div>
+ ${cur?`<p class="dclr"><button type="button" class="lnk del" data-dclear>Stop Hosting</button></p>`:""}</div>`)};
 const sendDin=async date=>{const d=DINP[date];if(!d||!rsvpOn()||!me)return;
  try{const r=await fetch(RSVP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({person:me,dinner:{date,...d},plans:allPlans(),people:people.map(p=>p.name)})});applyRS(await r.json())}catch(err){}};
-const saveDin=clear=>{if(!DF)return;const x=days.find(d=>d.date===DF.date),e=dinEv(x);let d;
+const saveDin=clear=>{if(!DF)return;const x=days.find(d=>d.date===DF.date),e=dinEv(x),hs=$("dHost");if(hs)DF.host=+hs.value;let d;
  if(clear)d={clear:1};
  else if(e.hostable)d={host:DF.hhs[DF.host],plan:"out",what:(places[e.place]||{}).name||e.label,at:e.at||""};
  else if(x.dinOpts&&x.dinOpts.length){if(!(DF.where>=0)){$("dErr").textContent="Pick where you're eating.";return}d={host:DF.hhs[DF.host],plan:"out",what:x.dinOpts[DF.where].label,at:$("dAt").value||"18:00"}}
@@ -2194,7 +2206,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.29-46";
+const APP_VERSION="2026.11.29-47";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
