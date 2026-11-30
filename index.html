@@ -188,6 +188,7 @@ input.rsel{width:auto}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .chip[aria-pressed=true]{background:var(--tint);color:#fff}
 button.chip::after{content:"";position:absolute;inset:-5px 0}
+.btn.danger{background:#d70015;color:#fff}@media (prefers-color-scheme:dark){.btn.danger{background:#ff453a}}
 .lnk.del{color:#d70015}@media (prefers-color-scheme:dark){.lnk.del{color:#ff6961}}
 .row .tx small.hostl{color:var(--ink);opacity:.8}
 .tipk.wk{margin:0 0 12px}
@@ -414,6 +415,7 @@ button.btn{cursor:pointer}
 <!-- Trip data. The daily sync keeps this block in step with the CHRISTMAS!!!!! doc. -->
 <script type="application/json" id="trip">
 {
+ "farewell": "Thanks for coming. Safe travels home, and on to Greenville.",
  "places": {
   "den": {
    "name": "Denver International Airport",
@@ -1437,7 +1439,6 @@ const I={
 };
 const mapsUrl=pid=>"https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(places[pid].q);
 const dirBtn=pid=>places[pid]?`<a class="ib" href="${mapsUrl(pid)}" target="_blank" rel="noopener" aria-label="Directions to ${esc(places[pid].name)}">${I.dir}</a>`:"";
-const resBtn=bid=>{const b=BK[bid];if(!b||!b.link)return "";return `<a class="ib res" href="${esc(b.link)}" target="_blank" rel="noopener" aria-label="${esc(b.linkLabel||"Reservation")}: ${esc(b.what)}">${b.linkLabel==="Tickets"?I.tix:I.res}</a>`};
 const bkBadge=b=>b.status==="booked"?`<span class="badge">Booked${b.party?" · "+esc(b.party):""}</span>`:(b.status==="todo"?`<span class="badge go">Unbooked</span>`:`<span class="badge gate">Just show up</span>`);
 
 /* illustrations: one small scene per day */
@@ -1555,11 +1556,9 @@ const allEv=()=>days.flatMap(d=>d.ev.filter(e=>e.at).map(e=>({...e,t:at(d.date,e
    for the Airbnb or the hotel the app adds the difference TomTom gives for the same trip at that hour */
 let myStay=store.get("dc-stay","");if(myStay&&!stays.some(s=>s.place===myStay))myStay="";
 const origin=e=>e.from==="home"&&myStay&&myStay!=="home"?myStay:e.from;
-const seg=()=>`<div class="seg" role="radiogroup" aria-label="Where you're staying">${stays.map(s=>`<button type="button" role="radio" aria-checked="${s.place===myStay}" data-stay="${s.place}">${esc(s.label)}</button>`).join("")}</div>`;
 let DRV=store.get("dc-drv",{});
 const estDrive=(x,e)=>{const o=origin(e);if(o===e.from)return e.drive;const v=DRV[o+"|"+x.date+"|"+e.at];return v==null?e.drive:Math.max(1,e.drive+v)};
-const rerender=()=>{applyDin();const now=new Date(),open=[...document.querySelectorAll("#weekBody details[open]")].map(d=>d.id);
- renderToday(now);renderWeek(now);open.forEach(id=>{const d=$(id);if(d)d.open=true});renderBookings();renderInfo()};
+const rerender=()=>{applyDin();const now=new Date();renderToday(now);renderWeek(now);renderBookings();renderInfo()};
 const setStay=st=>{if(st===myStay)return;myStay=st;store.set("dc-stay",myStay);for(const k in LIVE_DRIVE)delete LIVE_DRIVE[k];trafficT=0;estimateStay();refreshTraffic()};
 
 /* WHO'S GOING: everyone counts as going to each plan once they've arrived; people tap a plan to sit it out.
@@ -1567,7 +1566,9 @@ const setStay=st=>{if(st===myStay)return;myStay=st;store.set("dc-stay",myStay);f
 const RSVP_URL="https://script.google.com/macros/s/AKfycbz57oLD1G6ugY5YwzqnP63Aqeyn7xbVYQMHZbYIxqDXw5UqRnXlNIHn1cEtreYwcoGF/exec";
 /* GUESTS: anyone not in the trip data can add themselves; they live in the sheet's Profiles tab with a Stay */
 const GSTAY=["home","airbnb","hotel","other"];
-const addGuests=prof=>{let ch=false;for(const k in prof||{}){const v=prof[k];if(v&&GSTAY.includes(v.stay)&&!people.some(p=>p.name===k)){people.push({name:k,stay:v.stay,guest:true});ch=true}}return ch};
+const addGuests=prof=>{let ch=false;for(const k in prof||{}){const v=prof[k];if(v&&GSTAY.includes(v.stay)&&!people.some(p=>p.name===k)){people.push({name:k,stay:v.stay,guest:true});ch=true}}
+ // someone Matt removed: off everyone's list
+ for(let i=people.length-1;i>=0;i--){const p=people[i];if(p.guest&&prof&&prof[p.name]&&prof[p.name].stay==="gone"){people.splice(i,1);ch=true}}return ch};
 addGuests(store.get("dc-prof",{}));
 let me=store.get("dc-me","");if(me&&!people.some(p=>p.name===me))me="";
 let RS=store.get("dc-rs",{});                 // plan key -> names sitting out, as the sheet last said
@@ -1605,27 +1606,27 @@ const shortList=a=>a.length>3?listN([...a.slice(0,2),`${a.length-2} more`]):list
 const you=a=>{const i=a.indexOf(me);return i<0?a:["you",...a.filter(n=>n!==me)]};
 applyDin();
 /* PROFILES: each person can set the name the family sees and a photo. Both live in the same Google Sheet. */
-let PROF=store.get("dc-prof",{}),pfPhoto;
+let PROF=store.get("dc-prof",{}),pfPhoto,PROFP=store.get("dc-profp",null);   // PROFP: my profile edit the sheet hasn't confirmed
 const setNames=()=>{const map={};people.forEach(p=>{const d=PROF[p.name]&&PROF[p.name].name;if(d&&d!==p.name)map[p.name]=d});const ks=Object.keys(map);NAMES=ks.length?{map,rx:new RegExp("\\b("+ks.join("|")+")\\b","g")}:null};
 setNames();
 const dn=n=>n;
-const av=(n,s)=>{const ph=PROF[n]&&PROF[n].photo;return ph&&/^data:image\/jpeg;base64,/.test(ph)?`<img class="av" src="${ph}" alt="" style="width:${s}px;height:${s}px">`:`<span class="av" style="width:${s}px;height:${s}px;font-size:${Math.round(s*.42)}px" aria-hidden="true">${esc(((NAMES&&NAMES.map[n])||n)[0])}</span>`};
+const PHOTO_OK=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/;   // a photo is only ever a plain JPEG; anything else is ignored
+const av=(n,s)=>{const ph=PROF[n]&&PROF[n].photo;return ph&&PHOTO_OK.test(ph)?`<img class="av" src="${ph}" alt="" style="width:${s}px;height:${s}px">`:`<span class="av" style="width:${s}px;height:${s}px;font-size:${Math.round(s*.42)}px" aria-hidden="true">${esc(((NAMES&&NAMES.map[n])||n)[0])}</span>`};
 const squarePhoto=file=>new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const z=Math.min(img.naturalWidth,img.naturalHeight),c=document.createElement("canvas");c.width=c.height=160;
  c.getContext("2d").drawImage(img,(img.naturalWidth-z)/2,(img.naturalHeight-z)/2,z,z,0,0,160,160);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",.8))};img.onerror=rej;img.src=u});
-let afterProfile=null;
-const openProfile=welcome=>{if(!me){openWho();return}sheetIx=null;pfPhoto=undefined;const has=!!(PROF[me]&&PROF[me].photo);
- showSheet(`<div class="pad" style="padding-top:28px"><h2 class="fest dtitle" id="sheetT" style="font-size:1.7rem">${welcome===true?`Welcome, ${esc(me)}!`:"Your profile"}</h2>${welcome===true?`<p class="note">Add a photo and the name the family knows you by. You can change this anytime in Info.</p>`:""}
+const openProfile=()=>{if(!me){openWho();return}sheetIx=null;pfPhoto=undefined;const has=!!(PROF[me]&&PROF[me].photo);
+ showSheet(`<div class="pad" style="padding-top:28px"><h2 class="fest dtitle" id="sheetT" style="font-size:1.7rem">Your profile</h2>
  <div class="pfrow"><span class="pfav" id="pfAv">${av(me,84)}</span><span class="pfbtns"><label class="chip">Choose photo<input type="file" accept="image/*" id="pfFile" hidden></label>${has?`<button type="button" class="chip gray" data-pfrm>Remove</button>`:""}</span></div>
  <label class="q" for="pfName">Name</label><input id="pfName" class="fld" maxlength="20" autocomplete="nickname" value="${esc(dn(me))}" placeholder="${esc(me)}">
  <p class="note" style="font-size:.84rem;margin-top:6px">This is how the family sees you in Who's going.</p>
- <div class="btns" style="margin-top:18px"><button type="button" class="btn" data-pfsave>Save</button><button type="button" class="btn sec" ${welcome===true?"data-pfskip":'id="sheetX"'}>${welcome===true?"Not now":"Cancel"}</button></div>
+ <div class="btns" style="margin-top:18px"><button type="button" class="btn" data-pfsave>Save</button><button type="button" class="btn sec" id="sheetX">Cancel</button></div>
  <p style="text-align:center;margin-top:14px"><button type="button" class="lnk" data-who>Not ${esc(me)}? Switch person</button></p></div>`);
  $("pfFile").onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{pfPhoto=await squarePhoto(f);$("pfAv").innerHTML=`<img class="av" src="${pfPhoto}" alt="" style="width:84px;height:84px">`}catch(err){}}};
-const sendProfile=async next=>{if(!rsvpOn()||!me)return;try{const r=await fetch(RSVP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({person:me,profile:next,people:people.map(p=>p.name)})});applyRS(await r.json())}catch(err){}};
+const sendProfile=async next=>{if(!rsvpOn()||!me||!next)return;try{const r=await fetch(RSVP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({person:me,profile:next,people:people.map(p=>p.name)})});applyRS(await r.json())}catch(err){}};
 const saveProfile=async()=>{const nm=($("pfName").value||"").trim().slice(0,20),cur=PROF[me]||{};
  const next={name:nm&&nm!==me?nm:"",photo:pfPhoto===undefined?(cur.photo||""):pfPhoto};
- PROF={...PROF,[me]:next};store.set("dc-prof",PROF);setNames();finishProfile();rerender();sendProfile(next)};
-const finishProfile=()=>{const f=afterProfile;afterProfile=null;if(f)f();else closeSheet()};
+ PROF={...PROF,[me]:next};store.set("dc-prof",PROF);PROFP=next;store.set("dc-profp",PROFP);setNames();finishProfile();rerender();sendProfile(next)};
+const finishProfile=()=>closeSheet();
 const stack=(ns,s=22)=>`<span class="stack" aria-hidden="true">${ns.slice(0,3).map(n=>av(n,s)).join("")}</span>`;
 const ixOf=(x,e)=>`${days.indexOf(x)}:${x.ev.indexOf(e)}`;
 const byIx=v=>{const [d,i]=String(v).split(":").map(Number);return {x:days[d],e:days[d].ev[i]}};
@@ -1659,7 +1660,12 @@ addEventListener("scroll",closeMenu,{passive:true});
 const allPlans=()=>days.flatMap(x=>x.ev.filter(e=>canRsvp(x,e)&&anchorOf(x,e)===e).map(e=>({key:evKey(x,e),day:dayLabel(x),label:e.grp?grpName(e.grp):e.label,away:people.map(p=>p.name).filter(n=>!here(x,e).includes(n))})));
 const applyRS=j=>{if(!j||!j.out)return;RS=j.out;store.set("dc-rs",RS);
  if(Array.isArray(j.ideas)){IDEAS=j.ideas;store.set("dc-ideas",IDEAS);mergeIdeas()}
- if(j.dinners){DIN=j.dinners;store.set("dc-din",DIN);for(const k in DINP){const q=DINP[k],v=DIN[k];if(q.clear?!v:v&&v.host===q.host&&v.plan===q.plan&&v.what===q.what&&v.at===q.at)delete DINP[k]}store.set("dc-dinp",DINP)}if(j.profiles){const mine=me&&PROF[me];PROF={...j.profiles};if(mine&&!PROF[me]){PROF[me]=mine;if(mine.stay)sendJoin(mine.stay);sendProfile(mine)}addGuests(PROF);store.set("dc-prof",PROF);setNames()}
+ if(j.dinners){DIN=j.dinners;store.set("dc-din",DIN);for(const k in DINP){const q=DINP[k],v=DIN[k];if(q.clear?!v:v&&v.host===q.host&&v.plan===q.plan&&v.what===q.what&&v.at===q.at)delete DINP[k]}store.set("dc-dinp",DINP)}if(j.profiles){const mine=me&&PROF[me];PROF={...j.profiles};
+  for(const n in PROF)if(PROF[n]&&PROF[n].photo&&!PHOTO_OK.test(PROF[n].photo))PROF[n]={...PROF[n],photo:""};
+  if(me&&PROF[me]&&PROF[me].stay==="gone"){me="";store.set("dc-me","");PROFP=null;store.set("dc-profp",null)}   // Matt took this name off the trip
+  else{if(PROFP){const sv=PROF[me]||{};if((sv.name||"")===(PROFP.name||"")&&(sv.photo||"")===(PROFP.photo||"")){PROFP=null;store.set("dc-profp",null)}else PROF[me]={...sv,...PROFP}}
+   if(mine&&!PROF[me]){PROF[me]=mine;if(mine.stay)sendJoin(mine.stay);sendProfile(mine)}}
+  addGuests(PROF);store.set("dc-prof",PROF);setNames()}
  for(const k in MINE)if((MINE[k]==="out")===((RS[k]||[]).includes(me)))delete MINE[k];store.set("dc-mine",MINE);rerender();if(sheetOpen&&sheetIx)openRsvp(sheetIx)};
 const sendAns=async k=>{if(!rsvpOn()||!me||!MINE[k])return;
  try{const r=await fetch(RSVP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({person:me,key:k,status:MINE[k],plans:allPlans(),people:people.map(p=>p.name)})});applyRS(await r.json())}catch(err){}};
@@ -1671,6 +1677,7 @@ const refreshRsvp=async(force)=>{if(!rsvpOn()||document.hidden||(!force&&Date.no
  for(const k of Object.keys(MINE))await sendAns(k);
  for(const k of Object.keys(DINP))await sendDin(k);
  await sendIdeas();
+ if(PROFP)await sendProfile(PROFP);
  try{const r=await fetch(RSVP_URL+"?t="+Date.now());applyRS(await r.json())}catch(err){}};
 const answer=(ix,st)=>{const {x,e}=byIx(ix);if(!me){afterMe=()=>answer(ix,st);openWho();return}
  const k=evKey(x,e);MINE[k]=st;store.set("dc-mine",MINE);rerender();if(sheetOpen&&sheetIx)openRsvp(sheetIx);sendAns(k)};
@@ -1711,7 +1718,7 @@ const removeIdea=id=>{IDEAP.push({remove:id});store.set("dc-ideap",IDEAP);mergeI
 let DF=null;
 const openDinner=date=>{closeMenu();if(!me){afterMe=()=>openDinner(date);openWho();return}
  const x=days.find(d=>d.date===date),e=x&&dinEv(x);if(!e)return;sheetIx=null;const cur=dinOf(date),mine=hhOf(me).join(" & ");
- const hhs=households.map(h=>h.join(" & "));people.forEach(p=>{if(!households.some(h=>h.includes(p.name))&&!hhs.includes(p.name))hhs.push(p.name)});if(!hhs.includes(mine))hhs.push(mine);   // anyone who added themselves counts as their own householdif(cur&&!hhs.includes(cur.host))hhs.push(cur.host);
+ const hhs=households.map(h=>h.join(" & "));people.forEach(p=>{if(!households.some(h=>h.includes(p.name))&&!hhs.includes(p.name))hhs.push(p.name)});if(!hhs.includes(mine))hhs.push(mine);if(cur&&!hhs.includes(cur.host))hhs.push(cur.host);   // anyone who added themselves counts as their own household
  DF={date,hhs,host:Math.max(0,hhs.indexOf(cur?cur.host:mine)),plan:cur&&cur.plan==="out"?"out":"home"};
  const opts=x.dinOpts||[],what=cur&&cur.what||"",fixed=!!e.hostable,pickOnly=opts.length>0;
  if(pickOnly){DF.plan="out";DF.where=Math.max(-1,opts.findIndex(o=>cur&&cur.plan==="home"?o.plan==="home":o.label===what));
@@ -1794,12 +1801,12 @@ const pushSection=()=>{if(!PUSH_URL)return "";let b;const types=PUSH_TYPES.filte
  else{const p=pushPrefs();b=`<ul class="list">${types.map(([k,t,s])=>`<li><label class="row"><span class="tx"><b>${k==="morning"&&me==="Matt"?"Leader brief":t}</b><small class="one">${k==="morning"&&me==="Matt"?"Headcounts, dinner, to-dos at 7:30":s}</small></span><input type="checkbox" class="sw" role="switch" data-pushk="${k}"${p[k]?" checked":""} aria-label="${t}"></label></li>`).join("")}${me==="Matt"?`<li class="row" style="min-height:44px;padding-top:0;padding-bottom:0"><button type="button" class="lnk" data-pushtest>Send a test notification</button></li>`:""}</ul>`}
  return `<div class="sh"><h2>Notifications</h2></div><div class="card">${b}${PUSHMSG?`<p class="foot" role="status">${esc(PUSHMSG)}</p>`:""}</div>`};
 document.addEventListener("click",ev=>{const t=ev.target;
- const m=t.closest("[data-me]");if(m){const first=me!==m.dataset.me;me=m.dataset.me;store.set("dc-me",me);const pp=people.find(p=>p.name===me);if(pp)setStay(pp.stay==="other"?"":pp.stay);
-  // first time someone picks their name, offer to add a photo and a name (skippable); then carry on with what they were doing
+ const m=t.closest("[data-me]");if(m){me=m.dataset.me;store.set("dc-me",me);const pp=people.find(p=>p.name===me);if(pp)setStay(pp.stay==="other"?"":pp.stay);
+  // then carry on with what they were doing
   const f=afterMe;afterMe=null;rerender();refreshRsvp(true);checkPush();
   if(f)f();else closeSheet();return}
  const pl=t.closest("[data-pill]");if(pl){if(menuFor===pl)closeMenu();else openMenu(pl);return}
- const inMenu=t.closest("#pmenu");closeMenu();
+ closeMenu();
  const op=t.closest("[data-open]");if(op){openRsvp(op.dataset.open);return}
  const a=t.closest("[data-ans]");if(a){answer(a.dataset.ix,a.dataset.ans);return}
  if(t.closest("[data-tipx]")){store.set("dc-tipx",true);rerender();return}
@@ -1813,19 +1820,18 @@ document.addEventListener("click",ev=>{const t=ev.target;
  const js=t.closest("[data-jstay]");if(js){joinStay=js.dataset.jstay;document.querySelectorAll("[data-jstay]").forEach(b=>b.setAttribute("aria-checked",b===js));$("jnErr").textContent="";return}
  if(t.closest("[data-joinsave]")){saveJoin();return}
  const dc=t.closest("[data-dclaim]");if(dc){openDinner(dc.dataset.dclaim);return}
- const dh=t.closest("[data-dhost]");if(dh&&DF){DF.host=+dh.dataset.dhost;document.querySelectorAll("[data-dhost]").forEach(b=>b.setAttribute("aria-checked",b===dh));return}
  const dp=t.closest("[data-dplan]");if(dp&&DF){DF.plan=dp.dataset.dplan;document.querySelectorAll("[data-dplan]").forEach(b=>b.setAttribute("aria-checked",b===dp));$("dHome").hidden=DF.plan!=="home";$("dOut").hidden=DF.plan!=="out";return}
- const dw=t.closest("[data-dwhere]");if(dw&&DF){const x=days.find(d=>d.date===DF.date),o=x.dinOpts[+dw.dataset.dwhere];$("dWhere").value=o.label;document.querySelectorAll("[data-dwhere]").forEach(b=>b.setAttribute("aria-pressed",b===dw));return}
  const dO=t.closest("[data-dopt]");if(dO&&DF){DF.where=+dO.dataset.dopt;document.querySelectorAll("[data-dopt]").forEach(b=>b.setAttribute("aria-checked",b===dO));$("dErr").textContent="";
   const cu=$("dCustom"),x=days.find(d=>d.date===DF.date),isC=!!(x&&x.dinOpts[DF.where]&&x.dinOpts[DF.where].custom);if(cu){cu.hidden=!isC;if(isC)setTimeout(()=>{try{$("dChoice").focus({preventScroll:true})}catch(e){}},50)}return}
  if(t.closest("[data-dsave]")){saveDin(false);return}
+ const gd=t.closest("[data-gdel]");if(gd){const n=gd.dataset.gdel;sheetIx=null;showSheet(`<div class="pad dsheet"><h2 class="fest dtitle" id="sheetT">Remove ${esc(dn(n))}?</h2><p class="note">They'll come off Who's going and everyone's app. Their phone will ask who they are again.</p><div class="btns"><button type="button" class="btn danger" data-gdelok="${escA(n)}">Remove</button><button type="button" class="btn sec" id="sheetX">Cancel</button></div></div>`);return}
+ const gk=t.closest("[data-gdelok]");if(gk){const n=gk.dataset.gdelok;closeSheet();(async()=>{try{const r=await fetch(RSVP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({person:me,removeGuest:n,people:people.filter(p=>p.name!==n).map(p=>p.name),plans:allPlans()})});applyRS(await r.json())}catch(err){}})();return}
  if(t.closest("[data-idea]")){openIdea();return}
  if(t.closest("[data-ideasave]")){saveIdea();return}
  const idl=t.closest("[data-idel]");if(idl){removeIdea(idl.dataset.idel);return}
  if(t.closest("[data-dclear]")){saveDin(true);return}
  if(t.closest("[data-prof]")){openProfile();return}
  if(t.closest("[data-pfsave]")){saveProfile();return}
- if(t.closest("[data-pfskip]")){finishProfile();return}
  if(t.closest("[data-pfrm]")){pfPhoto="";$("pfAv").innerHTML=av(me,84).replace(/<img[^>]*>/,`<span class="av" style="width:84px;height:84px;font-size:35px">${esc(((NAMES&&NAMES.map[me])||me)[0])}</span>`);t.closest("[data-pfrm]").remove();return}
  const r=t.closest("li[data-rsvp]");if(r&&!t.closest("a,button"))openRsvp(r.dataset.rsvp)});
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&menuFor){const b=menuFor;closeMenu();b.focus();return}const r=ev.target.closest&&ev.target.closest("li[data-rsvp]");if(r&&ev.target===r&&(ev.key==="Enter"||ev.key===" ")){ev.preventDefault();openRsvp(r.dataset.rsvp)}});
@@ -1854,7 +1860,7 @@ const wxLine=x=>{const w=x.wx;if(!w)return "";const v=WX.d[x.date],f=forecast[x.
  const row=(icon,main,rest)=>`<p class="wx">${icon}<span><b>${esc(main)}</b>${rest?` · ${esc(rest)}`:""}</span></p>`;
  if(v){const k=wxKind(v.code),bits=[`${(WXW[v.code]||"").toLowerCase()} in ${w.n}`.trim()];
   if(v.snow>=0.5)bits.push(`${v.snow<1?"under 1":Math.round(v.snow)} in of snow`);
-  else if(v.pop>=40)bits.push(`${v.pop}% chance of ${k==="rain"&&v.lo>32?"rain":"snow"}`);
+  else if(v.pop>=40){const pt=v.snow>0||k==="snow"||v.hi<=34?"snow":k==="rain"||v.lo>=33?"rain":"rain or snow";bits.push(`${v.pop}% chance of ${pt}`)}   // snowfall in the forecast or a freezing high means snow
   if(v.top)bits.push(`${v.top.lo}° to ${v.top.hi}° at the top`);
   else if(v.wind>=25)bits.push(`wind to ${v.wind} mph`);
   const r=bits.join(" · ");return row(WXI[k],`${v.hi}° / ${v.lo}°`,r.charAt(0).toUpperCase()+r.slice(1))}
@@ -1904,7 +1910,7 @@ const estimateStay=async()=>{const o=myStay;if(estBusy||!o||o==="home"||!TOMTOM_
 let trafficT=0;
 const refreshTraffic=async()=>{if(!TOMTOM_KEY||todayIdx<0||document.hidden||Date.now()-trafficT<5*6e4)return;trafficT=Date.now();
  const x=days[todayIdx],now=Date.now();let got=false;
- for(const e of x.ev.filter(e=>e.drive&&e.from&&e.place&&e.at&&now<+at(x.date,e.at)&&now>+at(x.date,e.at)-4*36e5).slice(0,2)){
+ for(const e of x.ev.filter(e=>e.drive&&e.from&&e.place&&e.at&&now<+at(x.date,effHM(x,e))&&now>+at(x.date,effHM(x,e))-4*36e5).slice(0,2)){
   try{const o=origin(e);LIVE_DRIVE[x.date+"|"+e.at+"|"+o]={mins:Math.max(1,Math.round(await routeMins(o,e.place))),t:Date.now()};got=true}catch(err){}}
  if(got&&view==="today")renderToday(new Date())};
 
@@ -1955,10 +1961,14 @@ const SLOT={Morning:"09:00",Daytime:"10:00",Lunch:"12:00",Afternoon:"14:00",Even
 const SLOTSAY={Morning:"This morning",Lunch:"At lunch",Afternoon:"This afternoon",Evening:"This evening"};
 const roughAt=(x,e)=>{if(e.at)return e.at;if(SLOT[e.when])return SLOT[e.when];const i=x.ev.indexOf(e);
  if(i<=0)return "09:00";const [h,m]=roughAt(x,x.ev[i-1]).split(":").map(Number),t=Math.min(23*60+59,h*60+m+60);return String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0")};
+// an airport pickup runs on the live landing time of the last flight in that run, and stays current until the
+// drivers have had time to get there; everything else runs on its planned time
+const effHM=(x,e)=>e.who&&e.at&&e.place==="den"?pickupGroup(x,e).map(q=>landOf(x,q)).sort().pop()||e.at:e.at;
+const effEnd=(x,e)=>{const t=+at(x.date,effHM(x,e));return e.who&&e.place==="den"?t+((e.drive||35)+20)*6e4:t};
 const upNext=now=>{for(let i=todayIdx;i>=0&&i<days.length&&i<=todayIdx+1;i++){const x=days[i];for(const e of x.ev){if(!e.place&&!e.rsvp)continue;
-  const t=at(x.date,roughAt(x,e));if(e.at?t>now:+t+60*6e4>now)return {x,e,t,tomorrow:i>todayIdx}}}return null};
+  if(e.at?effEnd(x,e)>now:+at(x.date,roughAt(x,e))+60*6e4>now){const hm=e.who&&e.at?landOf(x,e):e.at||roughAt(x,e);return {x,e,t:at(x.date,hm),hm,tomorrow:i>todayIdx}}}}return null};
 const upCard=(u,now)=>{const {x,e,t}=u,p=places[e.place],b=BK[e.booking],mins=Math.round((t-now)/6e4);
- const when=!e.at?(u.tomorrow?({Morning:"Tomorrow morning",Lunch:"Tomorrow at lunch",Afternoon:"Tomorrow afternoon",Evening:"Tomorrow evening"}[e.when]||"Tomorrow"):SLOTSAY[e.when]||"Today"):u.tomorrow?`Tomorrow · ${clock(e.at)}`:`In ${mins<60?mins+" min":Math.floor(mins/60)+" hr"+(mins%60?" "+mins%60+" min":"")} · ${clock(e.at)}`;
+ const when=!e.at?(u.tomorrow?({Morning:"Tomorrow morning",Lunch:"Tomorrow at lunch",Afternoon:"Tomorrow afternoon",Evening:"Tomorrow evening"}[e.when]||"Tomorrow"):SLOTSAY[e.when]||"Today"):u.tomorrow?`Tomorrow · ${clock(u.hm||e.at)}`:mins<=0?`Now · ${clock(u.hm||e.at)}`:`In ${mins<60?mins+" min":Math.floor(mins/60)+" hr"+(mins%60?" "+mins%60+" min":"")} · ${clock(u.hm||e.at)}`;
  let lv="";if(e.drive&&notMyPickup(x,e))lv=`<p class="uplv"><span>${pickupText(x,e)}</span></p>`;else if(e.drive){const L=leaveAt(x,e),dl=Math.round((L.t-now)/6e4);
   const head=u.tomorrow||dl>60?`${L.land?"Leave at":"Leave by"} ${tf(L.t)}`:dl>0?`Leave in ${dl} min`:"Leave now";
   lv=`<p class="uplv"><b${!u.tomorrow&&dl<=15?' class="soon"':""}>${head}</b><span class="${L.live?"livetag":""}">${L.land?(L.after?`When ${esc(L.after)} land${/ and /.test(L.after)?"":"s"} · `:"When the flight lands · "):""}${L.live?`${L.m} min in traffic now`:`About ${L.m} min drive`} from ${esc(fromName(origin(e)))}</span></p>`}
@@ -1970,7 +1980,7 @@ const evRow=(e,opts={})=>{const p=places[e.place],b=BK[e.booking],L=e.show||e.la
  const bits=[];if(e.note)bits.push(esc(e.note));else if(p&&!e.dinner&&e.place!=="den"&&opts.dir!==false&&!L.toLowerCase().includes(p.name.toLowerCase())&&!p.name.toLowerCase().includes(L.toLowerCase()))bits.push(esc(p.name));
  const tags=b&&b.status==="booked"?`<span class="badge">Booked</span>`:b&&b.status==="todo"?`<span class="badge go">Unbooked</span>`:"";
  const lv=opts.x&&opts.cls!=="done"&&opts.cls!=="now"?leaveLine(opts.x,e):"";
- const fl=opts.x&&opts.cls!=="done"?legLines(opts.x,e,true):"",tb="";
+ const fl=opts.x&&opts.cls!=="done"?legLines(opts.x,e,true):"";
  const rv=opts.x&&rsvpOn()&&canRsvp(opts.x,e),rix=rv?ixOf(opts.x,anchorOf(opts.x,e)):"";
  return `<li class="row ${opts.cls||""}"${rv?` data-rsvp="${rix}" tabindex="0" aria-label="${esc(L)}: who's going"`:""}><span class="tm${e.at?"":" slot"}">${e.at?clock(e.at):esc(e.when||"")}</span><span class="tx">${opts.dir&&e.place?`<span class="acts mini fl">${dirBtn(e.place)}</span>`:""}<b>${esc(L)}</b>${bits.length?`<small>${bits.join(" · ")}</small>`:""}${opts.x?hostTag(opts.x,e):""}${e.allHands?`<span class="hostl on">${HANDS}<span>${esc(e.allHands)}</span></span>`:""}${fl}${lv?`<small class="lv${lvSoon(opts.x,e)?" soon":""}">${esc(lv)}</small>`:""}${opts.x?rsvpLine(opts.x,e):""}${opts.x?claimBtn(opts.x,e):""}</span></li>`};
 // who's hosting: a tinted pill with a checkmark once claimed (the hosts can tap it to change plans)
@@ -1997,7 +2007,7 @@ const dayBody=(x,isToday,now)=>{
  o+=`<ul class="list sched">${x.ev.map(e=>{
   const dir=!!e.place&&e.place!==lastPlace;if(e.place)lastPlace=e.place;
   let cls="",next=false;
-  if(isToday&&e.at){const t=at(x.date,e.at);if(t<=now)cls=now-t<45*6e4?"now":"done";else if(!nextDone){next=true;nextDone=true}}
+  if(isToday&&e.at){const t=+at(x.date,effHM(x,e)),end=Math.max(effEnd(x,e),t+45*6e4);if(t<=now)cls=now<end?"now":"done";else if(!nextDone){next=true;nextDone=true}}
   return evRow(e,{dir,cls,next,x})+grpFoot(x,e)}).join("")}</ul>`+wxLine(x);
  if(x.roads){const r=x.roads;o+=`<p class="lbl">Road conditions</p><ul class="list"><li class="row"><span class="tx"><b>${esc(r.route)}</b><small>${(lv=>lv?`<span class="rd ${roadSev(lv.status)}">${esc(lv.status)}</span>COtrip · ${esc(lv.when)}`:r.status?esc(r.status)+(r.checked?` · checked ${esc(r.checked)}`:""):"Live conditions and cameras from CDOT")(liveRoad(r,x.date))}</small></span><span class="acts mini"><a class="ib" href="${esc(r.link)}" target="_blank" rel="noopener" aria-label="Live road conditions for ${esc(r.route)}">${I.road}</a></span></li></ul>`}
  if(x.options.length)o+=`<p class="lbl">${esc(x.optTitle||"Options")}</p><ul class="list">${x.options.map(optRow).join("")}</ul>`;
@@ -2011,8 +2021,7 @@ const linkRow=(href,title,sub)=>`<li><a class="row" href="${href}" style="color:
 /* TODAY */
 const renderToday=now=>{
  const body=$("todayBody"),rb=$("routebox");let o="";
- const isEve=phase==="during"&&days[todayIdx].eve;
- // during the trip (except Christmas Eve, when Santa is the show) today's plan comes first and the map follows
+ // the route map always sits at the top of Today, with the day's plan below it
  if(body.previousElementSibling!==rb){body.before(rb);rb.classList.remove("inset");firstDraw=true;draw()}
  if(!me&&phase!=="after"&&(isStandalone()||store.get("dc-install-x",false)))o+=`<div class="card pad stay" style="margin-top:16px"><h3>Who are you?</h3><p class="note">Your leave-by times start from where you're staying${rsvpOn()?", and you can sit out plans":""}.</p>${whoGrid()}</div>`;
  if(phase==="during"){
@@ -2028,20 +2037,23 @@ const renderToday=now=>{
   if(me)o+=pushCard()||tipCard()||photoTip();
   o+=`<div class="sh"><h2>First up</h2></div><article class="card">${dayHead(x,dayLabel(x))}${dayBody(x,false,now)}</article>`;
  }else{
-  o+=`<article class="card" style="margin-top:16px">${art("home","art","Flying home")}<div class="pad"><h2 class="fest dtitle">Merry Christmas!</h2><p class="note">Thanks for coming. Safe travels home, and on to Greenville.</p></div></article>`;
+  o+=`<article class="card" style="margin-top:16px">${art("home","art","Flying home")}<div class="pad"><h2 class="fest dtitle">Merry Christmas!</h2><p class="note">${esc(T.farewell||"Thanks for coming. Safe travels home.")}</p></div></article>`;
  }
  body.innerHTML=o;
  const ix=$("instx");if(ix)ix.onclick=()=>{store.set("dc-install-x",true);renderToday(new Date())};
  document.querySelector(".hero").classList.toggle("compact",phase==="during");
- $("kick").textContent=phase==="during"?`${dayLabel(days[todayIdx])} · Day ${todayIdx+1} of ${days.length}`:"Thu Dec 17 to Fri Dec 25";
+ $("kick").textContent=phase==="during"?`${dayLabel(days[todayIdx])} · Day ${todayIdx+1} of ${days.length}`:`${days[0].d} ${days[0].n} to ${days[days.length-1].d} ${days[days.length-1].n}`;
 };
 
 /* WEEK */
 const renderWeek=now=>{
+ // keep whichever days the person has opened or closed (only the first draw opens today on its own)
+ const was={};document.querySelectorAll("#weekBody details.day").forEach(d=>was[d.id]=d.open);
  $("weekBody").innerHTML=(me?tipCard().replace("tipk","tipk wk"):"")+days.map((x,i)=>{
   const past=phase==="after"||(phase==="during"&&i<todayIdx),isT=i===todayIdx;
   const nb=x.ev.filter(e=>BK[e.booking]&&BK[e.booking].status==="booked").length;
   return `<details class="day${past?" past":""}" id="day-${x.date.slice(-2)}"${isT?" open":""}><summary><span class="thumb">${art(x.art,"",x.t)}</span><span class="tx"><small>${esc(dayLabel(x))}${isT?`<span class="tag">Today</span>`:""}</small><b>${esc(x.t)}</b></span>${wxGlance(x)}${I.chev}</summary>${dayBody(x,isT,now)}</details>`}).join("");
+ for(const id in was){const d=$(id);if(d)d.open=was[id]}
 };
 
 /* BOOKINGS: every card has the same parts in the same order */
@@ -2051,14 +2063,14 @@ const headcount=b=>{if(!rsvpOn())return "";const x=days.find(d=>d.ev.some(e=>e.b
 const renderBookings=()=>{
  const card=b=>{const p=places[b.place],d=days.find(x=>x.date===b.date);
   const when=[d?dayLabel(d):"",b.at?clock(b.at):""].filter(Boolean).join(" · ");
-  return `<article class="card"><div class="pad">${when?`<p class="dk">${esc(when)}</p>`:""}<h3 class="bt">${esc(b.what)}</h3>${b.status==="gate"?"":`<p class="meta">${bkBadge(b)}${headcount(b)}</p>`}
+  return `<article class="card"><div class="pad">${when?`<p class="dk">${esc(when)}</p>`:""}<h3 class="bt">${esc(b.what)}</h3><p class="meta">${bkBadge(b)}${b.status==="gate"?"":headcount(b)}</p>
   <p class="note">${p?esc(p.addr):""}${b.ref?` · Confirmation <b class="ref">${esc(b.ref)}</b>`:""}</p>${b.note?`<p class="note">${esc(b.note)}</p>`:""}
   <div class="btns">${b.link?`<a class="btn" href="${esc(b.link)}" target="_blank" rel="noopener">${b.linkLabel==="Tickets"?I.tix:I.res}${esc(b.linkLabel)}</a>`:""}${p?`<a class="btn sec" href="${mapsUrl(b.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}</div></div></article>`};
- const by=s=>bookings.filter(b=>b.status===s).sort((a,b)=>(a.date+a.at).localeCompare(b.date+b.at));
  const sec=(title,list)=>list.length?`<div class="sh"><h2>${title}</h2></div>${list.map(card).join("")}`:"";
  const res=bookings.filter(b=>b.status==="booked"||b.status==="todo").sort((a,b)=>(a.date+(a.at||"12:00")).localeCompare(b.date+(b.at||"12:00")));
  const today=dkey.format(new Date()),past=res.filter(b=>b.date<today),next=res.filter(b=>b.date>=today);
- $("bookBody").innerHTML=sec("Reservations",next)+`<div class="sh"><h2>More to do</h2></div><ul class="card list">${ideas.map(ideaRow).join("")}${IDEAS.map(userIdea).join("")}${rsvpOn()?`<li><button type="button" class="row addrow" data-idea><span class="addic" aria-hidden="true">+</span><span class="tx"><b>Add an idea</b><small class="one">Something we all might want to do</small></span></button></li>`:""}</ul>`+(past.length?`<div class="sh"><h2>Earlier</h2></div><ul class="card list">${past.map(b=>{const d=days.find(x=>x.date===b.date);return `<li class="row"><span class="tx"><b>${esc(b.what)}</b><small class="one">${esc([d?dayLabel(d):"",b.at?clock(b.at):""].filter(Boolean).join(" · "))}${b.ref?" · Confirmation "+esc(b.ref):""}</small></span></li>`}).join("")}</ul>`:"");
+ const walk=bookings.filter(b=>b.status==="gate"&&b.date>=today).sort((a,b)=>a.date.localeCompare(b.date));
+ $("bookBody").innerHTML=sec("Reservations",next)+sec("No reservation needed",walk)+`<div class="sh"><h2>More to do</h2></div><ul class="card list">${ideas.map(ideaRow).join("")}${IDEAS.map(userIdea).join("")}${rsvpOn()?`<li><button type="button" class="row addrow" data-idea><span class="addic" aria-hidden="true">+</span><span class="tx"><b>Add an idea</b><small class="one">Something we all might want to do</small></span></button></li>`:""}</ul>`+(past.length?`<div class="sh"><h2>Earlier</h2></div><ul class="card list">${past.map(b=>{const d=days.find(x=>x.date===b.date);return `<li class="row"><span class="tx"><b>${esc(b.what)}</b><small class="one">${esc([d?dayLabel(d):"",b.at?clock(b.at):""].filter(Boolean).join(" · "))}${b.ref?" · Confirmation "+esc(b.ref):""}</small></span></li>`}).join("")}</ul>`:"");
 };
 
 /* PACK */
@@ -2078,6 +2090,7 @@ const renderPack=()=>{
 const renderInfo=()=>{
  let o="";
  o+=`<div class="sh"><h2>Profile</h2></div><div class="card"><ul class="list"><li class="row">${me?av(me,44):""}<span class="tx"><b>${me?esc(dn(me)):"Who are you?"}</b><small class="one">${me?(myStay?`Staying at ${esc(fromName(myStay))}`:"Staying elsewhere"):"Pick your name to get started"}</small></span><span class="acts"><button type="button" class="chip" ${me?"data-prof":"data-who"}>${me?"Edit":"Choose"}</button></span></li></ul></div>`;
+ {const gs=people.filter(p=>p.guest);if(me==="Matt"&&gs.length&&rsvpOn())o+=`<div class="sh"><h2>Added guests</h2></div><p class="secsub">People who added themselves. Only you see this.</p><div class="card"><ul class="list">${gs.map(p=>`<li class="row">${av(p.name,36)}<span class="tx"><b>${esc(dn(p.name))}</b><small>Staying at ${esc(fromName(p.stay)||"another place")}</small></span><span class="acts"><button type="button" class="chip gray" data-gdel="${escA(p.name)}">Remove</button></span></li>`).join("")}</ul></div>`}
  {const nights=days.filter(x=>dinEv(x)||x.ev.some(e=>e.allHands));if(nights.length&&rsvpOn())o+=`<div class="sh"><h2>Dinner rotation</h2></div><p class="secsub">Each household claims a night to cook or take everyone out.</p><div class="card"><ul class="list">${nights.map(x=>{const ah=!dinEv(x)&&x.ev.find(e=>e.allHands);
   if(ah)return `<li class="row"><span class="tx"><b>${esc(ah.label)}</b><small>${esc(`${x.d}, ${x.n}`)}${ah.at?" · "+clock(ah.at):""}<span class="hostc">${HANDS}${esc(ah.allHands)}</span></small></span></li>`;
   const e=dinEv(x),d=dinOf(x.date),past=dayPast(x);
@@ -2085,7 +2098,7 @@ const renderInfo=()=>{
   const btn=past?"":!d?`<button type="button" class="chip" data-dclaim="${x.date}">Claim</button>`:iHost(x.date)?`<button type="button" class="chip gray" data-dclaim="${x.date}">Edit</button>`:"";
   return `<li class="row"><span class="tx"><b>${esc(t)}</b><small>${sub}</small></span>${btn?`<span class="acts">${btn}</span>`:""}</li>`}).join("")}</ul></div>`}
  o+=`${pushSection()}<div class="sh"><h2>Where we're staying</h2></div><div class="card"><ul class="list">${stays.map(s=>{const p=places[s.place];return `<li class="row"><span class="tx"><b>${esc(s.label||p.name)}</b><small>${esc(s.who)}</small><small>${esc(p.addr)}</small></span><span class="acts mini">${dirBtn(s.place)}</span></li>`}).join("")}</ul></div>`;
- o+=`<div class="sh"><h2>Flights</h2><span>Tap a flight to track it</span></div><div class="card"><ul class="list">${flights.map(f=>`<li class="row"><span class="tx"><b>${esc(f.who)}</b>${f.arrive?`<small>Lands ${esc(f.arrive)}${f.inFlight?" · "+flLink(f.inFlight):""}${f.pickup?" · "+esc(f.pickup==="Rental car"?"Rental car":"Pickup: "+f.pickup):""}</small>`:""}<small>Flies home ${esc(f.leave)}${f.outFlight?" · "+flLink(f.outFlight):""}</small></span></li>`).join("")}</ul><p class="foot">Christmas morning, everyone leaves for the airport at 7:15 AM.</p></div>`;
+ o+=`<div class="sh"><h2>Flights</h2><span>Tap a flight to track it</span></div><div class="card"><ul class="list">${flights.map(f=>`<li class="row"><span class="tx"><b>${esc(f.who)}</b>${f.arrive?`<small>Lands ${esc(f.arrive)}${f.inFlight?" · "+flLink(f.inFlight):""}${f.pickup?" · "+esc(f.pickup==="Rental car"?"Rental car":"Pickup: "+f.pickup):""}</small>`:""}<small>Flies home ${esc(f.leave)}${f.outFlight?" · "+flLink(f.outFlight):""}</small></span></li>`).join("")}</ul>${(()=>{const x=days[days.length-1],e=x&&x.ev.find(e=>/airport/i.test(e.label)&&e.at);return e?`<p class="foot">${esc(/-12-25$/.test(x.date)?"Christmas morning":dayLabel(x)+" morning")}, everyone leaves for the airport at ${clock(e.at)}.</p>`:""})()}</div>`;
  o+=`<div class="sh"><h2>Packing</h2></div><ul class="card list">${linkRow("#pack","Packing list",packN===packT?`All ${packT} packed`:`${packN} of ${packT} packed`)}</ul>`;
  o+=`<div class="sh"><h2>Good to know</h2></div><div class="card">${tips.map(a=>`<div class="tip"><h3>${esc(a.h)}</h3><p>${esc(a.p)}</p></div>`).join("")}</div>`;
  o+=`<div class="sh"><h2>Altitude 101</h2><span>We're a mile up</span></div><div class="card">${altitude.map(a=>`<div class="tip"><h3>${esc(a.h)}</h3><p>${esc(a.p)}</p></div>`).join("")}</div>`;
@@ -2127,7 +2140,8 @@ const placeSanta=now=>{if(!geo)return;const g=$("sleigh"),tr=$("strail"),bar=$("
  const {W,H}=geo;
  if(now<tSanta){
   tr.setAttribute("d","");
-  if(!drift){let t0=performance.now();const lap=60000;const step=()=>{if(!geo||!$("sleigh"))return;const f=reduce?.35:((performance.now()-t0)%lap)/lap;const x=-120+(geo.W+380)*f;$("sleigh").setAttribute("transform",`translate(${x.toFixed(1)} ${(geo.H*.24+14*Math.sin(x/geo.W*Math.PI*3)).toFixed(1)})`);if(!reduce)drift=requestAnimationFrame(step)};drift=1;step()}
+  if(!drift){let t0=performance.now();const lap=60000;const step=()=>{if(!geo||!$("sleigh"))return;if(view!=="today"){drift=setTimeout(step,1500);return}   // no animating while another tab is showing
+const f=reduce?.35:((performance.now()-t0)%lap)/lap;const x=-120+(geo.W+380)*f;$("sleigh").setAttribute("transform",`translate(${x.toFixed(1)} ${(geo.H*.24+14*Math.sin(x/geo.W*Math.PI*3)).toFixed(1)})`);if(!reduce)drift=requestAnimationFrame(step)};drift=1;step()}
   bar.hidden=true;
  }else if(now<tSantaEnd){
   if(drift){cancelAnimationFrame(drift);drift=null}
@@ -2288,7 +2302,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.30-65";
+const APP_VERSION="2026.11.30-66";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>

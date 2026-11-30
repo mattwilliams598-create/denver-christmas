@@ -1,6 +1,6 @@
 // Denver Christmas service worker: network first for the page so updates show
 // as soon as there's a connection; cached copy when offline.
-const CACHE = "denver-christmas-v8";
+const CACHE = "denver-christmas-v9";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png?v=5", "icons/apple-touch-icon.png?v=5"];
 
 self.addEventListener("install", e => {
@@ -27,7 +27,7 @@ self.addEventListener("fetch", e => {
     // page: always try the network first
     e.respondWith(
       fetch(req, { cache: "no-store" })
-        .then(res => { const copy = res.clone(); caches.open(CACHE).then(c => c.put("index.html", copy)); return res; })
+        .then(res => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put("index.html", copy)); return res; } return caches.match("index.html").then(r => r || res); })   // an error page (say, mid-deploy) never replaces the saved app
         .catch(() => caches.match("index.html").then(r => r || caches.match("./")))
     );
     return;
@@ -37,7 +37,7 @@ self.addEventListener("fetch", e => {
   if (sameOrigin && url.pathname.endsWith("live.json")) {
     e.respondWith(
       fetch(req, { cache: "no-store" })
-        .then(res => { const copy = res.clone(); caches.open(CACHE).then(c => c.put("live.json", copy)); return res; })
+        .then(res => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put("live.json", copy)); } return res; })
         .catch(() => caches.match("live.json"))
     );
     return;

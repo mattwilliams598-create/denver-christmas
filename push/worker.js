@@ -60,8 +60,8 @@ export default {
     }
     if (req.method === "GET") {
       if (!env.PUSH) return out({ ok: false, error: "KV namespace PUSH is not bound yet" });
-      const subs = await listSubs(env);
       if (path.endsWith("/key")) return out({ key: (await vapid(env)).pub });
+      const subs = await listSubs(env);
       return out({ ok: true, app: "Denver Christmas notifications", phones: subs.length, people: [...new Set(subs.map(s => s.n))].sort() });
     }
     if (req.method !== "POST" || !env.PUSH) return out({ ok: false }, 400);
@@ -91,8 +91,8 @@ export default {
 };
 
 /* ---------- new ideas under "More to do": a heads-up for Matt only ---------- */
-async function ideaAlerts(env, now, log) {
-  const subs = (await listSubs(env)).filter(s => s.n === LEADER);
+async function ideaAlerts(env, now, log, all) {
+  const subs = all.filter(s => s.n === LEADER);
   if (!subs.length) return;
   const j = await fetch(RSVP_URL + "?t=" + now).then(r => r.json());
   if (!j || !Array.isArray(j.ideas)) return;
@@ -110,10 +110,10 @@ async function ideaAlerts(env, now, log) {
 export async function run(env, now) {
   const L = local(now), log = [];
   if (L.date > "2026-12-25") return log;
-  await ideaAlerts(env, now, log).catch(() => {});
-  if (L.date < "2026-12-17" && !PLAN_CHANGES) return log;
-  const subs = await listSubs(env);
+  const subs = await listSubs(env);   // one read of the sign-up list per run (KV's free plan allows 1,000 list calls a day)
   if (!subs.length) return log;
+  await ideaAlerts(env, now, log, subs).catch(() => {});
+  if (L.date < "2026-12-17" && !PLAN_CHANGES) return log;
   const T = await tripData();
   if (!T) return log;
   const st = JSON.parse((await env.PUSH.get("state")) || "{}");

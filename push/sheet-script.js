@@ -56,14 +56,29 @@ function saveProf_(pr, person, p, stay) {
   const old = r >= 0 ? v[r] : [];
   const name = p ? String(p.name || "").slice(0, 20) : String(old[1] || "");
   let photo = p ? String(p.photo || "") : String(old[2] || "");
-  if (photo && (photo.indexOf("data:image/jpeg;base64,") !== 0 || photo.length > 45000)) photo = "";
+  if (photo && (!/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(photo) || photo.length > 45000)) photo = "";   // only a plain JPEG, nothing else
   const row = [person, name, photo, new Date(), stay || String(old[4] || "")];
   if (r < 0) pr.appendRow(row); else pr.getRange(r + 1, 1, 1, 5).setValues([row]);
+}
+// Matt can take someone who added themselves back out: their profile is marked "gone" (so their phone can't
+// quietly re-add them) and their column comes out of the RSVPs tab.
+function removeGuest_(sh, pr, name) {
+  const v = pr.getDataRange().getValues();
+  for (let i = 1; i < v.length; i++) if (v[i][0] === name && v[i][4] && v[i][4] !== "gone") pr.getRange(i + 1, 5).setValue("gone");
+  if (!sh.getLastColumn()) return;
+  const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0], c = head.indexOf(name);
+  if (c < 3 || c >= head.length - 1) return;
+  sh.deleteColumn(c + 1);
+  const h2 = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0], last = sh.getLastRow();
+  if (last > 1) {
+    const a = sh.getRange(1, 4).getA1Notation().replace(/\d+/, ""), b = sh.getRange(1, h2.length - 1).getA1Notation().replace(/\d+/, "");
+    sh.getRange(2, h2.length, last - 1, 1).setFormulas(Array.from({ length: last - 1 }, (_, i) => ['=COUNTIF(' + a + (i + 2) + ':' + b + (i + 2) + ',"✓")']));
+  }
 }
 function validPerson_(n) { return typeof n === "string" && /^[A-Za-z][A-Za-z .'-]{0,19}$/.test(n.trim()) && n === n.trim(); }
 
 // One row per plan, one column per person. Everyone starts as ✓ (going), or "Not here yet" before they land.
-function ensure_(sh, people, plans) {
+function ensure_(sh, people, plans, gone) {
   if (sh.getLastRow() === 0) {
     if (!people.length) return [];
     sh.appendRow(["Key", "Day", "Plan"].concat(people, ["Going"]));
@@ -78,7 +93,7 @@ function ensure_(sh, people, plans) {
     ]);
   }
   let head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
-  const missing = (people || []).filter(n => head.slice(3, -1).indexOf(n) < 0 && validPerson_(n)).slice(0, 30 - (head.length - 4));
+  const missing = (people || []).filter(n => head.slice(3, -1).indexOf(n) < 0 && validPerson_(n) && !(gone || {})[n]).slice(0, 30 - (head.length - 4));
   if (missing.length) {                     // someone added themselves: a column before "Going", counted in everywhere
     missing.forEach(n => {
       const col = head.length;              // the Going column (1-based)
@@ -168,7 +183,7 @@ function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).se
 
 function doGet() {
   const { sh, pr, dn, id } = setup_();
-  return json_({ v: 7, out: read_(sh), profiles: readProf_(pr), dinners: readDin_(dn), ideas: readIdeas_(id), updated: new Date().toISOString() });
+  return json_({ v: 8, out: read_(sh), profiles: readProf_(pr), dinners: readDin_(dn), ideas: readIdeas_(id), updated: new Date().toISOString() });
 }
 
 function doPost(e) {
@@ -184,9 +199,14 @@ function doPost(e) {
       saveDin_(dn, b.dinner);
       lg.appendRow([new Date(), b.person, "Dinner · " + String(b.dinner.date || ""), b.dinner.clear ? "Stopped hosting" : "Host: " + String(b.dinner.host || "").slice(0, 60)]);
     }
-    if (b.join && validPerson_(b.person) && STAYS.indexOf(b.join.stay) >= 0) saveProf_(pr, b.person, null, b.join.stay);
-    if (b.profile && (b.people || []).indexOf(b.person) >= 0) saveProf_(pr, b.person, b.profile);
-    const head = ensure_(sh, b.people || [], b.plans || []);
+    let prof = readProf_(pr);
+    if (b.removeGuest && b.person === "Matt" && validPerson_(b.removeGuest) && prof[b.removeGuest] && prof[b.removeGuest].stay) {
+      removeGuest_(sh, pr, b.removeGuest); lg.appendRow([new Date(), b.person, "Guest", "Removed " + b.removeGuest]); prof = readProf_(pr);
+    }
+    const gone = {}; for (const n in prof) if (prof[n].stay === "gone") gone[n] = 1;
+    if (b.join && validPerson_(b.person) && STAYS.indexOf(b.join.stay) >= 0 && !gone[b.person]) saveProf_(pr, b.person, null, b.join.stay);
+    if (b.profile && (b.people || []).indexOf(b.person) >= 0 && !gone[b.person]) saveProf_(pr, b.person, b.profile);
+    const head = ensure_(sh, b.people || [], b.plans || [], gone);
     const c = head.indexOf(b.person);
     const keys = sh.getLastRow() ? sh.getRange(1, 1, sh.getLastRow(), 1).getValues().map(r => r[0]) : [];
     const r = keys.indexOf(b.key);
@@ -197,6 +217,6 @@ function doPost(e) {
         lg.appendRow([new Date(), b.person, sh.getRange(r + 1, 2).getDisplayValue() + " · " + sh.getRange(r + 1, 3).getDisplayValue(), b.status === "out" ? "Sitting out" : "Going"]);
       }
     }
-    return json_({ v: 7, out: read_(sh), profiles: readProf_(pr), dinners: readDin_(dn), ideas: readIdeas_(id), updated: new Date().toISOString() });
+    return json_({ v: 8, out: read_(sh), profiles: readProf_(pr), dinners: readDin_(dn), ideas: readIdeas_(id), updated: new Date().toISOString() });
   } finally { lock.releaseLock(); }
 }
