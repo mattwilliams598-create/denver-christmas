@@ -121,6 +121,16 @@ export async function run(env, now) {
     if (L.hm >= mt && L.hm < "11:00" && !st.sent["am|" + x.date]) {
       await withGuests();
       const plan = await nm(dayPlan(x.ev.filter(e => !e.at || e.at > mt)));
+      // who's hosting dinner tonight (the Dinners tab of the sheet, claimed in the app)
+      const din = ((await rsvp()).dinners || {})[x.date];
+      let dn = "";
+      if (din && din.host) {
+        const h = listN(String(din.host).split(/\s*&\s*/).filter(Boolean)), t = /^\d\d:\d\d$/.test(din.at) ? " at " + clock(din.at) : "";
+        if (x.ev.some(e => e.hostable)) dn = ` ${h} ${/ and /.test(h) ? "are" : "is"} hosting dinner.`;
+        else if (din.plan === "out") dn = din.what ? ` Dinner at ${din.what}${t}, hosted by ${h}.` : ` Dinner out${t}, hosted by ${h}.`;
+        else dn = din.what ? ` Dinner at the house${t}: ${din.what}, cooked by ${h}.` : ` Dinner at the house${t}, cooked by ${h}.`;
+        dn = await nm(dn);
+      }
       let wx = "";
       if (x.wx && x.wx.lat) try {
         const w = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${x.wx.lat}&longitude=${x.wx.lon}&daily=temperature_2m_max,temperature_2m_min,weather_code&temperature_unit=fahrenheit&timezone=America%2FDenver&forecast_days=1`)).json();
@@ -134,7 +144,7 @@ export async function run(env, now) {
         const R = await roadsReport(env, {}), v = R.ok && R.roads[roadId(x.roads.route)];
         if (v && v.status) rd = ` ${v.name}: ${v.status}.`;
       } catch (e) {}
-      msgs.push({ id: "am|" + x.date, pref: "morning", names: hereAt(x.date, mt), title: isLast ? "Merry Christmas" : "Today: " + x.t, body: plan + wx + rd, tag: "am", url: SITE + "#today", ttl: 3 * 3600, urgency: "normal" });
+      msgs.push({ id: "am|" + x.date, pref: "morning", names: hereAt(x.date, mt), title: isLast ? "Merry Christmas" : "Today: " + x.t, body: plan + dn + wx + rd, tag: "am", url: SITE + "#today", ttl: 3 * 3600, urgency: "normal" });
     }
 
     // 2. time to leave (regular plans and the airport run)

@@ -153,6 +153,15 @@ p.rsvp{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.88rem;c
 .ppl.dim .p{color:var(--soft)}.ppl.dim .av{opacity:.55}
 .hd{display:flex;justify-content:space-between;align-items:baseline;margin-top:20px}.hd h3{font-size:1.05rem;font-weight:700;margin:0}.hd span{color:var(--soft);font-size:.88rem}
 .q{margin-top:18px;font-weight:600}
+.optl{font-weight:400;color:var(--soft);font-size:.88rem}
+.pick{margin-top:8px;background:rgba(118,118,128,.1);border-radius:12px;overflow:hidden}
+.pick .row{width:100%;min-height:44px;padding:0 14px;background:none;border:0;border-top:.5px solid var(--sep);font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.pick li:first-child .row{border-top:0}
+.pick .ck{color:var(--tint);font-weight:700;opacity:0}.pick [aria-checked=true] .ck{opacity:1}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip[aria-pressed=true]{background:var(--tint);color:#fff}
+.lnk.del{color:#d70015}@media (prefers-color-scheme:dark){.lnk.del{color:#ff6961}}
+.row .tx small.hostl{color:var(--ink);opacity:.8}
 .tipk.wk{margin:0 0 12px}
 .sheet.plain .grab{background:rgba(0,0,0,.18)}
 .tipk{position:relative;display:flex;gap:12px;align-items:flex-start;margin-top:14px;padding:14px 44px 14px 14px}
@@ -565,6 +574,7 @@ button.btn{cursor:pointer}
   },
   {
    "date": "2026-12-18",
+   "hostNight": 1,
    "wx": {
     "n": "Winter Park",
     "lat": 39.887,
@@ -636,6 +646,7 @@ button.btn{cursor:pointer}
   },
   {
    "date": "2026-12-19",
+   "hostNight": 1,
    "wx": {
     "n": "Downtown Denver",
     "lat": 39.752,
@@ -706,7 +717,8 @@ button.btn{cursor:pointer}
      "when": "Evening",
      "label": "Dinner at Avanti food hall",
      "place": "avanti",
-     "note": "Food hall on Pearl Street"
+     "note": "Food hall on Pearl Street",
+     "hostable": 1
     }
    ],
    "options": [],
@@ -715,6 +727,7 @@ button.btn{cursor:pointer}
   },
   {
    "date": "2026-12-21",
+   "hostNight": 1,
    "wx": {
     "n": "Golden",
     "lat": 39.756,
@@ -785,7 +798,8 @@ button.btn{cursor:pointer}
      "note": "Sunset over the Rockies",
      "drive": 25,
      "from": "home",
-     "buf": 5
+     "buf": 5,
+     "hostable": 1
     },
     {
      "at": "19:00",
@@ -804,6 +818,7 @@ button.btn{cursor:pointer}
   },
   {
    "date": "2026-12-23",
+   "hostNight": 1,
    "wx": {
     "n": "Estes Park",
     "lat": 40.377,
@@ -1189,7 +1204,7 @@ button.btn{cursor:pointer}
   },
   {
    "h": "Dinner rotation",
-   "p": "Each couple takes a night: cook at the house or treat everyone to dinner out. Claim yours with Matt."
+   "p": "Each household can host a night: cook at the house or treat everyone to dinner out, Avanti and Acreage included. Claim a night in the Week tab or under Info."
   },
   {
    "h": "Getting around",
@@ -1265,18 +1280,42 @@ button.btn{cursor:pointer}
    "inAt": "15:00"
   }
  ],
- "groups": {}
+ "groups": {},
+ "households": [
+  [
+   "Matt",
+   "Susan"
+  ],
+  [
+   "Jared",
+   "Nikki"
+  ],
+  [
+   "Will",
+   "Emily"
+  ],
+  [
+   "Keith",
+   "Sandy"
+  ],
+  [
+   "Jennifer"
+  ]
+ ]
 }
 </script>
 
 <script>
 {
 const T=JSON.parse(document.getElementById("trip").textContent);
-const {places,days,bookings,forecast,flights,ideas,packing,altitude,tips,stays}=T,people=T.people||[];
+const {places,days,bookings,forecast,flights,ideas,packing,altitude,tips,stays}=T,people=T.people||[],households=T.households||[];
+// open dinner nights get a Dinner row at the end of the day; a household claims it (see DINNER ROTATION)
+days.forEach(x=>{if(x.hostNight&&!x.ev.some(e=>e.dinner))x.ev.push({label:"Dinner",when:"Evening",dinner:1,rsvp:false})});
 const BK=Object.fromEntries(bookings.map(b=>[b.id,b]));
 const $=id=>document.getElementById(id);
 // names people chose in their profile replace their real names everywhere text is shown (NAMES is set once profiles load)
 let NAMES=null;
+const escA=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const esc=s=>{let t=String(s??"");if(NAMES)t=t.replace(NAMES.rx,m=>NAMES.map[m]);return t.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))};
 const at=(date,hm)=>new Date(`${date}T${hm}:00-07:00`);
 const dkey=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Denver",year:"numeric",month:"2-digit",day:"2-digit"});
@@ -1427,7 +1466,7 @@ const origin=e=>e.from==="home"&&myStay&&myStay!=="home"?myStay:e.from;
 const seg=()=>`<div class="seg" role="radiogroup" aria-label="Where you're staying">${stays.map(s=>`<button type="button" role="radio" aria-checked="${s.place===myStay}" data-stay="${s.place}">${esc(s.label)}</button>`).join("")}</div>`;
 let DRV=store.get("dc-drv",{});
 const estDrive=(x,e)=>{const o=origin(e);if(o===e.from)return e.drive;const v=DRV[o+"|"+x.date+"|"+e.at];return v==null?e.drive:Math.max(1,e.drive+v)};
-const rerender=()=>{const now=new Date(),open=[...document.querySelectorAll("#weekBody details[open]")].map(d=>d.id);
+const rerender=()=>{applyDin();const now=new Date(),open=[...document.querySelectorAll("#weekBody details[open]")].map(d=>d.id);
  renderToday(now);renderWeek(now);open.forEach(id=>{const d=$(id);if(d)d.open=true});renderBookings();renderInfo()};
 const setStay=st=>{if(st===myStay)return;myStay=st;store.set("dc-stay",myStay);for(const k in LIVE_DRIVE)delete LIVE_DRIVE[k];trafficT=0;estimateStay();refreshTraffic()};
 
@@ -1441,6 +1480,24 @@ addGuests(store.get("dc-prof",{}));
 let me=store.get("dc-me","");if(me&&!people.some(p=>p.name===me))me="";
 let RS=store.get("dc-rs",{});                 // plan key -> names sitting out, as the sheet last said
 let MINE=store.get("dc-mine",{});             // plan key -> "out" | "in": my answers the sheet hasn't confirmed yet
+/* DINNER ROTATION: each household can host an open night, cooking at the house or taking everyone out.
+   Claims live in the sheet's Dinners tab; the host is stored as the household's names joined with " & " */
+let DIN=store.get("dc-din",{}),DINP=store.get("dc-dinp",{});   // date -> {host,plan,what,at}; DINP: my changes the sheet hasn't confirmed
+const hostNames=h=>String(h||"").split(/\s*&\s*/).filter(Boolean);
+const hhOf=n=>households.find(h=>h.includes(n))||(n?[n]:[]);
+const dinOf=date=>{const p=DINP[date];return p?(p.clear?null:p):DIN[date]||null};
+const dinEv=x=>x.ev.find(e=>e.dinner||e.hostable);
+const iHost=date=>{const d=dinOf(date);return !!(me&&d&&hostNames(d.host).includes(me))};
+const dayPast=x=>x.date<dkey.format(new Date());
+const cap=t=>t?t[0].toUpperCase()+t.slice(1):t;
+const applyDin=()=>{for(const x of days){const e=dinEv(x);if(!e)continue;const d=dinOf(x.date);
+  const hs=d?hostNames(d.host):[],who=cap(listN(you(hs))),are=hs.length>1||hs.includes(me)?"are":"is";
+  if(e.hostable){e.host=d?`${who} ${are} hosting`:"";continue}   // a planned dinner out: only the host changes
+  delete e.at;delete e.place;delete e.show;e.rsvp=!!d;e.note="";
+  if(!d){e.host=dayPast(x)?"":"Open night";continue}
+  if(/^\d\d:\d\d$/.test(d.at))e.at=d.at;
+  if(d.plan==="out"){e.show=d.what?`Dinner at ${d.what}`:"Dinner out";const o=(x.options||[]).find(o=>o.label===d.what);if(o&&o.place)e.place=o.place;e.host=`${who} ${are} hosting`}
+  else{e.show="Dinner at the house";if(myStay!=="home")e.place="home";e.host=`${who} ${are} cooking`;if(d.what)e.note=d.what}}};
 const rsvpOn=()=>!!RSVP_URL&&people.length>0;
 // plans that go together (same grp) share one answer, kept on the group's first plan
 const grpName=g=>(T.groups||{})[g]||g;
@@ -1454,6 +1511,7 @@ const goingOf=(x,e)=>{const o=outOf(x,e);return here(x,e).filter(n=>!o.includes(
 const listN=a=>a.length<2?a.join(""):a.length===2?a.join(" and "):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
 const shortList=a=>a.length>3?listN([...a.slice(0,2),`${a.length-2} more`]):listN(a);
 const you=a=>{const i=a.indexOf(me);return i<0?a:["you",...a.filter(n=>n!==me)]};
+applyDin();
 /* PROFILES: each person can set the name the family sees and a photo. Both live in the same Google Sheet. */
 let PROF=store.get("dc-prof",{}),pfPhoto;
 const setNames=()=>{const map={};people.forEach(p=>{const d=PROF[p.name]&&PROF[p.name].name;if(d&&d!==p.name)map[p.name]=d});const ks=Object.keys(map);NAMES=ks.length?{map,rx:new RegExp("\\b("+ks.join("|")+")\\b","g")}:null};
@@ -1507,7 +1565,8 @@ const openMenu=btn=>{closeMenu();const ix=btn.dataset.pill,{x,e}=byIx(ix);if(!me
  btn.setAttribute("aria-expanded","true");menuFor=btn;m.querySelector("button").focus({preventScroll:true})};
 addEventListener("scroll",closeMenu,{passive:true});
 const allPlans=()=>days.flatMap(x=>x.ev.filter(e=>canRsvp(x,e)&&anchorOf(x,e)===e).map(e=>({key:evKey(x,e),day:dayLabel(x),label:e.grp?grpName(e.grp):e.label,away:people.map(p=>p.name).filter(n=>!here(x,e).includes(n))})));
-const applyRS=j=>{if(!j||!j.out)return;RS=j.out;store.set("dc-rs",RS);if(j.profiles){const mine=me&&PROF[me];PROF={...j.profiles};if(mine&&!PROF[me]){PROF[me]=mine;if(mine.stay)sendJoin(mine.stay);sendProfile(mine)}addGuests(PROF);store.set("dc-prof",PROF);setNames()}
+const applyRS=j=>{if(!j||!j.out)return;RS=j.out;store.set("dc-rs",RS);
+ if(j.dinners){DIN=j.dinners;store.set("dc-din",DIN);for(const k in DINP){const q=DINP[k],v=DIN[k];if(q.clear?!v:v&&v.host===q.host&&v.plan===q.plan&&v.what===q.what&&v.at===q.at)delete DINP[k]}store.set("dc-dinp",DINP)}if(j.profiles){const mine=me&&PROF[me];PROF={...j.profiles};if(mine&&!PROF[me]){PROF[me]=mine;if(mine.stay)sendJoin(mine.stay);sendProfile(mine)}addGuests(PROF);store.set("dc-prof",PROF);setNames()}
  for(const k in MINE)if((MINE[k]==="out")===((RS[k]||[]).includes(me)))delete MINE[k];store.set("dc-mine",MINE);rerender();if(sheetOpen&&sheetIx)openRsvp(sheetIx)};
 const sendAns=async k=>{if(!rsvpOn()||!me||!MINE[k])return;
  try{const r=await fetch(RSVP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({person:me,key:k,status:MINE[k],plans:allPlans(),people:people.map(p=>p.name)})});applyRS(await r.json())}catch(err){}};
@@ -1517,6 +1576,7 @@ const refreshRsvp=async(force)=>{if(!rsvpOn()||document.hidden||(!force&&Date.no
  const ver=typeof APP_VERSION==="string"?APP_VERSION:"";
  if(ver&&store.get("dc-plansync","")!==ver){try{const r=await fetch(RSVP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({plans:allPlans(),people:people.map(p=>p.name)})});applyRS(await r.json());store.set("dc-plansync",ver)}catch(err){}}
  for(const k of Object.keys(MINE))await sendAns(k);
+ for(const k of Object.keys(DINP))await sendDin(k);
  try{const r=await fetch(RSVP_URL+"?t="+Date.now());applyRS(await r.json())}catch(err){}};
 const answer=(ix,st)=>{const {x,e}=byIx(ix);if(!me){afterMe=()=>answer(ix,st);openWho();return}
  const k=evKey(x,e);MINE[k]=st;store.set("dc-mine",MINE);rerender();if(sheetOpen&&sheetIx)openRsvp(sheetIx);sendAns(k)};
@@ -1525,7 +1585,7 @@ const answer=(ix,st)=>{const {x,e}=byIx(ix);if(!me){afterMe=()=>answer(ix,st);op
 let sheetIx=null,afterMe=null;
 const showSheet=html=>{if(!sheetOpen)sheetFrom=document.activeElement;$("sheetBody").innerHTML=html;const sh=$("sheet");sh.classList.add("plain","on");sh.setAttribute("aria-hidden","false");
  $("sheetBg").classList.add("on");sheetOpen=true;document.documentElement.classList.add("lock");setBar(barMax(),true);const x=$("sheetX");if(x)x.onclick=()=>closeSheet()};
-const whoTile=p=>`<button type="button" class="who1${p.name===me?" sel":""}" data-me="${esc(p.name)}" aria-pressed="${p.name===me}">${av(p.name,52)}<span>${esc(p.name)}</span></button>`;
+const whoTile=p=>`<button type="button" class="who1${p.name===me?" sel":""}" data-me="${escA(p.name)}" aria-pressed="${p.name===me}">${av(p.name,52)}<span>${esc(p.name)}</span></button>`;
 const whoGrid=()=>[...stays,{place:"other",label:"Staying elsewhere"}].map(s=>{const ps=people.filter(p=>p.stay===s.place);return ps.length?`<p class="lbl2">${esc(s.label)}</p><div class="whog">${ps.map(whoTile).join("")}</div>`:""}).join("")+`<p class="lbl2">Not listed?</p><div class="whog"><button type="button" class="who1" data-join><span class="av add" style="width:52px;height:52px" aria-hidden="true">+</span><span>Add yourself</span></button></div>`;
 const STAYOPT=[["home","House"],["airbnb","Airbnb"],["hotel","Hotel"],["other","Elsewhere"]];
 let joinStay="";
@@ -1535,6 +1595,29 @@ const openJoin=()=>{sheetIx=null;joinStay="";showSheet(`<div class="pad" style="
  <p class="note" id="jnErr" role="alert" style="min-height:1.3em;margin-top:8px"></p>
  <div class="btns"><button type="button" class="btn" data-joinsave>Add Me</button><button type="button" class="btn sec" data-who>Back</button></div></div>`);setTimeout(()=>{const f=$("jnName");if(f)f.focus()},350)};
 const sendJoin=async st=>{if(!rsvpOn()||!me)return;try{const r=await fetch(RSVP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({person:me,join:{stay:st},people:people.map(p=>p.name),plans:allPlans()})});applyRS(await r.json())}catch(err){}};
+/* the dinner sheet: who's hosting, and for an open night whether it's cooking at the house or eating out */
+let DF=null;
+const openDinner=date=>{closeMenu();if(!me){afterMe=()=>openDinner(date);openWho();return}
+ const x=days.find(d=>d.date===date),e=x&&dinEv(x);if(!e)return;sheetIx=null;const cur=dinOf(date),mine=hhOf(me).join(" & ");
+ const hhs=households.map(h=>h.join(" & "));if(!hhs.includes(mine))hhs.push(mine);if(cur&&!hhs.includes(cur.host))hhs.push(cur.host);
+ DF={date,hhs,host:Math.max(0,hhs.indexOf(cur?cur.host:mine)),plan:cur&&cur.plan==="out"?"out":"home"};
+ const opts=x.options||[],what=cur&&cur.what||"",fixed=!!e.hostable;
+ const hostList=`<p class="q">Who's hosting?</p><ul class="list pick" role="radiogroup" aria-label="Who's hosting?">${hhs.map((h,i)=>`<li><button type="button" class="row" role="radio" aria-checked="${i===DF.host}" data-dhost="${i}"><span class="tx">${esc(listN(hostNames(h)))}</span><span class="ck" aria-hidden="true">✓</span></button></li>`).join("")}</ul>`;
+ showSheet(`<div class="pad" style="padding-top:28px"><p class="dk">${esc(dayLabel(x))}${fixed&&e.at?" · "+clock(e.at):""}</p><h2 class="fest dtitle" id="sheetT" style="font-size:1.7rem">${fixed?esc(e.label):cur?"Dinner plans":"Host dinner"}</h2>
+ <p class="note">${fixed?"Treat everyone to this dinner. The family sees who's hosting in the plan.":"Cook at the house or take everyone out. The family sees it in the plan."}</p>${hostList}
+ ${fixed?"":`<p class="q">Dinner</p><div class="seg" role="radiogroup" aria-label="Dinner"><button type="button" role="radio" aria-checked="${DF.plan==="home"}" data-dplan="home">Cook at the House</button><button type="button" role="radio" aria-checked="${DF.plan==="out"}" data-dplan="out">Eat Out</button></div>
+ <div id="dHome"${DF.plan==="out"?" hidden":""}><label class="q" for="dWhat" style="display:block">What's cooking? <span class="optl">Optional</span></label><input id="dWhat" class="fld" maxlength="40" autocapitalize="sentences" placeholder="Tacos, chili, lasagna…" value="${DF.plan==="home"?escA(what):""}"></div>
+ <div id="dOut"${DF.plan==="home"?" hidden":""}><label class="q" for="dWhere" style="display:block">Where? <span class="optl">Optional</span></label>${opts.length?`<div class="chips">${opts.map((o,i)=>`<button type="button" class="chip" aria-pressed="${o.label===what}" data-dwhere="${i}">${esc(o.label)}</button>`).join("")}</div>`:""}<input id="dWhere" class="fld" maxlength="40" autocapitalize="words" placeholder="Restaurant" value="${DF.plan==="out"?escA(what):""}"></div>
+ <label class="q" for="dAt" style="display:block">Time</label><input id="dAt" type="time" class="fld" step="900" value="${cur&&/^\d\d:\d\d$/.test(cur.at)?cur.at:"18:00"}">`}
+ <div class="btns" style="margin-top:20px"><button type="button" class="btn" data-dsave>${cur?"Save":fixed?"Host Dinner":"Host "+esc(x.d)+" Night"}</button><button type="button" class="btn sec" id="sheetX">Cancel</button></div>
+ ${cur?`<p style="text-align:center;margin-top:6px"><button type="button" class="lnk del" data-dclear>Stop Hosting</button></p>`:""}</div>`)};
+const sendDin=async date=>{const d=DINP[date];if(!d||!rsvpOn()||!me)return;
+ try{const r=await fetch(RSVP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({person:me,dinner:{date,...d},plans:allPlans(),people:people.map(p=>p.name)})});applyRS(await r.json())}catch(err){}};
+const saveDin=clear=>{if(!DF)return;const x=days.find(d=>d.date===DF.date),e=dinEv(x);let d;
+ if(clear)d={clear:1};
+ else if(e.hostable)d={host:DF.hhs[DF.host],plan:"out",what:(places[e.place]||{}).name||e.label,at:e.at||""};
+ else{const f=$(DF.plan==="home"?"dWhat":"dWhere");d={host:DF.hhs[DF.host],plan:DF.plan,what:(f.value||"").trim().replace(/\s+/g," ").slice(0,40),at:$("dAt").value||"18:00"}}
+ DINP[DF.date]=d;store.set("dc-dinp",DINP);const date=DF.date;DF=null;closeSheet();rerender();sendDin(date)};
 const saveJoin=()=>{const n=($("jnName").value||"").trim().replace(/\s+/g," "),err=t=>{$("jnErr").textContent=t};
  if(!n)return err("Add your name.");if(!/^[A-Za-z][A-Za-z .'-]{0,19}$/.test(n))return err("Use letters only, up to 20.");
  if(people.some(p=>p.name.toLowerCase()===n.toLowerCase()))return err("That name's already on the list. Tap Back and pick it.");
@@ -1547,13 +1630,14 @@ const openRsvp=ix=>{const {x,e}=byIx(ix);if(!me){afterMe=()=>openRsvp(ix);openWh
  const o=outOf(x,e),g=goingOf(x,e),imOut=o.includes(me),p=places[e.place],lv=leaveLine(x,e),away=people.map(q=>q.name).filter(n=>!here(x,e).includes(n));
  const ppl=(ns,dim)=>`<div class="ppl${dim?" dim":""}">${ns.map(n=>`<div class="p">${av(n,44)}<span>${esc(n===me?"You":dn(n))}</span></div>`).join("")}</div>`;
  const grp=!!e.grp,mem=membersOf(x,e);
- showSheet(`<div class="pad" style="padding-top:28px"><p class="dk">${esc(dayLabel(x))}${!grp&&e.at?" · "+clock(e.at):!grp&&e.when?" · "+esc(e.when):""}</p><h2 class="fest dtitle" id="sheetT" style="font-size:1.8rem">${esc(grp?grpName(e.grp):e.label)}</h2>${grp?`<ul class="gpl">${mem.map(i=>`<li><span>${i.at?clock(i.at):esc(i.when||"")}</span>${esc(i.label)}</li>`).join("")}</ul><p class="note" style="font-size:.84rem;margin-top:6px">One answer covers ${mem.length===2?"both":"all "+mem.length}.</p>`:p?`<p class="note">${esc(p.name)}${lv?" · "+esc(lv):""}</p>`:""}
+ showSheet(`<div class="pad" style="padding-top:28px"><p class="dk">${esc(dayLabel(x))}${!grp&&e.at?" · "+clock(e.at):!grp&&e.when?" · "+esc(e.when):""}</p><h2 class="fest dtitle" id="sheetT" style="font-size:1.8rem">${esc(grp?grpName(e.grp):e.show||e.label)}</h2>${e.host?`<p class="note">${esc(e.host)}${e.dinner&&e.note?" · "+esc(e.note):""}</p>`:""}${grp?`<ul class="gpl">${mem.map(i=>`<li><span>${i.at?clock(i.at):esc(i.when||"")}</span>${esc(i.label)}</li>`).join("")}</ul><p class="note" style="font-size:.84rem;margin-top:6px">One answer covers ${mem.length===2?"both":"all "+mem.length}.</p>`:p?`<p class="note">${esc(p.name)}${lv?" · "+esc(lv):""}</p>`:""}
  ${here(x,e).includes(me)?`<p class="q">Are you going?</p><div class="seg" role="radiogroup" aria-label="Are you going?"><button type="button" role="radio" aria-checked="${!imOut}" data-ans="in" data-ix="${ix}">Going</button><button type="button" role="radio" aria-checked="${imOut}" data-ans="out" data-ix="${ix}">Sitting out</button></div>`:`<p class="note" style="margin-top:14px">You land after this one.</p>`}
  <div class="hd"><h3>Going</h3><span>${g.length}</span></div>${g.length?ppl(g):`<p class="note" style="margin-top:6px">No one yet</p>`}
  ${!(PROF[me]&&PROF[me].photo)?`<p class="note" style="margin-top:10px;font-size:.86rem">Help everyone spot you here. <button type="button" class="lnk" data-prof style="min-height:0;padding:0;font-size:inherit">Add your photo</button></p>`:""}
  ${o.length?`<div class="hd"><h3>Sitting out</h3><span>${o.length}</span></div>${ppl(o,true)}`:""}
  ${away.filter(n=>n!==me).length?`<p class="note" style="margin-top:16px;font-size:.84rem">${esc(listN(away.filter(n=>n!==me)))} ${away.filter(n=>n!==me).length===1?"hasn't":"haven't"} arrived yet.</p>`:""}
- <div class="btns" style="margin-top:20px">${p&&!grp?`<a class="btn" href="${mapsUrl(e.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}<button type="button" class="btn sec" id="sheetX">Done</button></div></div>`)};
+ <div class="btns" style="margin-top:20px">${p&&!grp?`<a class="btn" href="${mapsUrl(e.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}<button type="button" class="btn sec" id="sheetX">Done</button></div>
+ ${(e.dinner||e.hostable)&&!dayPast(x)&&(iHost(x.date)||!dinOf(x.date))?`<p style="text-align:center;margin-top:6px"><button type="button" class="lnk" data-dclaim="${x.date}">${dinOf(x.date)?"Change Dinner Plans":"Host This Dinner"}</button></p>`:""}</div>`)};
 const TIPI='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 13.6c2.6.2 4.5 2.2 4.5 5"/></svg>';
 const photoTip=()=>me&&!(PROF[me]&&PROF[me].photo)&&!store.get("dc-pftipx",false)?`<div class="card tipk">${TIPI}<div><b>Add your photo</b><p>Your face shows up next to your name in Who's going, so the family can see who's in.</p><button type="button" class="chip" data-prof style="margin-top:10px">Add Photo</button></div><button type="button" class="x" data-pftipx aria-label="Close tip"><span>×</span></button></div>`:"";
 const tipCard=()=>rsvpOn()&&!store.get("dc-tipx",false)?`<div class="card tipk">${TIPI}<div><b>Everyone's counted in</b><p>Need a rest and want to sit out of an activity? Tap Going on any event and choose Sitting out to keep others in the loop.</p></div><button type="button" class="x" data-tipx aria-label="Close tip"><span>×</span></button></div>`:"";
@@ -1612,6 +1696,12 @@ document.addEventListener("click",ev=>{const t=ev.target;
  if(t.closest("[data-join]")){openJoin();return}
  const js=t.closest("[data-jstay]");if(js){joinStay=js.dataset.jstay;document.querySelectorAll("[data-jstay]").forEach(b=>b.setAttribute("aria-checked",b===js));$("jnErr").textContent="";return}
  if(t.closest("[data-joinsave]")){saveJoin();return}
+ const dc=t.closest("[data-dclaim]");if(dc){openDinner(dc.dataset.dclaim);return}
+ const dh=t.closest("[data-dhost]");if(dh&&DF){DF.host=+dh.dataset.dhost;document.querySelectorAll("[data-dhost]").forEach(b=>b.setAttribute("aria-checked",b===dh));return}
+ const dp=t.closest("[data-dplan]");if(dp&&DF){DF.plan=dp.dataset.dplan;document.querySelectorAll("[data-dplan]").forEach(b=>b.setAttribute("aria-checked",b===dp));$("dHome").hidden=DF.plan!=="home";$("dOut").hidden=DF.plan!=="out";return}
+ const dw=t.closest("[data-dwhere]");if(dw&&DF){const x=days.find(d=>d.date===DF.date),o=x.options[+dw.dataset.dwhere];$("dWhere").value=o.label;document.querySelectorAll("[data-dwhere]").forEach(b=>b.setAttribute("aria-pressed",b===dw));return}
+ if(t.closest("[data-dsave]")){saveDin(false);return}
+ if(t.closest("[data-dclear]")){saveDin(true);return}
  if(t.closest("[data-prof]")){openProfile();return}
  if(t.closest("[data-pfsave]")){saveProfile();return}
  if(t.closest("[data-pfskip]")){finishProfile();return}
@@ -1745,17 +1835,19 @@ const upCard=(u,now)=>{const {x,e,t}=u,p=places[e.place],b=BK[e.booking],mins=Ma
  let lv="";if(e.drive&&notMyPickup(x,e))lv=`<p class="uplv"><span>${pickupText(x,e)}</span></p>`;else if(e.drive){const L=leaveAt(x,e),dl=Math.round((L.t-now)/6e4);
   const head=u.tomorrow||dl>60?`${L.land?"Leave at":"Leave by"} ${tf(L.t)}`:dl>0?`Leave in ${dl} min`:"Leave now";
   lv=`<p class="uplv"><b${!u.tomorrow&&dl<=15?' class="soon"':""}>${head}</b><span class="${L.live?"livetag":""}">${L.land?"When the flight lands · ":""}${L.live?`${L.m} min in traffic now`:`About ${L.m} min drive`} from ${esc(fromName(origin(e)))}</span></p>`}
- return `<article class="card up"><div class="pad"><p class="dk">Up next · ${esc(when)}</p><h2 class="fest dtitle">${esc(e.label)}</h2>${p?`<p class="note">${esc(p.name)}${p.addr&&p.addr!==p.name?" · "+esc(p.addr):""}</p>`:""}${e.note?`<p class="note">${esc(e.note)}</p>`:""}${evLegs(x,e).length?`<p class="upfl">${legLines(x,e)}</p>`:""}${(()=>{const o=e.who&&e.at?x.ev.filter(q=>q!==e&&q.who&&q.at===e.at).map(q=>q.who):[];return o.length?`<p class="note">${esc(listN(o))} land${o.length===1&&!/ and /.test(o[0])?"s":""} at the same time</p>`:""})()}${lv}${upStrip(x,e)}<div class="btns">${p?`<a class="btn" href="${mapsUrl(e.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}${b&&b.link?`<a class="btn sec" href="${esc(b.link)}" target="_blank" rel="noopener">${b.linkLabel==="Tickets"?I.tix:I.res}${esc(b.linkLabel)}</a>`:""}${(()=>{const l=evLegs(x,e).find(g=>g.fn);return l?`<a class="btn sec" href="${gfl(l.fn)}" target="_blank" rel="noopener">${I.plane}Track flight</a>`:""})()}</div></div></article>`};
+ return `<article class="card up"><div class="pad"><p class="dk">Up next · ${esc(when)}</p><h2 class="fest dtitle">${esc(e.show||e.label)}</h2>${p?`<p class="note">${esc(p.name)}${p.addr&&p.addr!==p.name?" · "+esc(p.addr):""}</p>`:""}${e.note?`<p class="note">${esc(e.note)}</p>`:""}${e.host?`<p class="note">${esc(e.host)}</p>`:""}${evLegs(x,e).length?`<p class="upfl">${legLines(x,e)}</p>`:""}${(()=>{const o=e.who&&e.at?x.ev.filter(q=>q!==e&&q.who&&q.at===e.at).map(q=>q.who):[];return o.length?`<p class="note">${esc(listN(o))} land${o.length===1&&!/ and /.test(o[0])?"s":""} at the same time</p>`:""})()}${lv}${upStrip(x,e)}<div class="btns">${p?`<a class="btn" href="${mapsUrl(e.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}${b&&b.link?`<a class="btn sec" href="${esc(b.link)}" target="_blank" rel="noopener">${b.linkLabel==="Tickets"?I.tix:I.res}${esc(b.linkLabel)}</a>`:""}${(()=>{const l=evLegs(x,e).find(g=>g.fn);return l?`<a class="btn sec" href="${gfl(l.fn)}" target="_blank" rel="noopener">${I.plane}Track flight</a>`:""})()}</div></div></article>`};
 
 const lvSoon=(x,e)=>{const n=Date.now(),L=leaveAt(x,e),dl=(L.t-n)/6e4;return dl<=15&&n<+at(x.date,e.at)};
 /* one row style for everything in a day: a time (or a short slot label), what, where, and up to two actions */
-const evRow=(e,opts={})=>{const p=places[e.place],b=BK[e.booking];
- const bits=[];if(e.note)bits.push(esc(e.note));else if(p&&e.place!=="den"&&opts.dir!==false&&!e.label.toLowerCase().includes(p.name.toLowerCase())&&!p.name.toLowerCase().includes(e.label.toLowerCase()))bits.push(esc(p.name));
+const evRow=(e,opts={})=>{const p=places[e.place],b=BK[e.booking],L=e.show||e.label;
+ const bits=[];if(e.note)bits.push(esc(e.note));else if(p&&!e.dinner&&e.place!=="den"&&opts.dir!==false&&!L.toLowerCase().includes(p.name.toLowerCase())&&!p.name.toLowerCase().includes(L.toLowerCase()))bits.push(esc(p.name));
  const tags=b&&b.status==="booked"?`<span class="badge">Booked</span>`:b&&b.status==="todo"?`<span class="badge go">Unbooked</span>`:"";
  const lv=opts.x&&opts.cls!=="done"&&opts.cls!=="now"?leaveLine(opts.x,e):"";
  const fl=opts.x&&opts.cls!=="done"?legLines(opts.x,e,true):"",tb="";
  const rv=opts.x&&rsvpOn()&&canRsvp(opts.x,e),rix=rv?ixOf(opts.x,anchorOf(opts.x,e)):"";
- return `<li class="row ${opts.cls||""}"${rv?` data-rsvp="${rix}" tabindex="0" aria-label="${esc(e.label)}: who's going"`:""}><span class="tm${e.at?"":" slot"}">${e.at?clock(e.at):esc(e.when||"")}</span><span class="tx">${opts.dir&&e.place?`<span class="acts mini fl">${dirBtn(e.place)}</span>`:""}<b>${esc(e.label)}</b>${bits.length?`<small>${bits.join(" · ")}</small>`:""}${fl}${lv?`<small class="lv${lvSoon(opts.x,e)?" soon":""}">${esc(lv)}</small>`:""}${opts.x?rsvpLine(opts.x,e):""}</span></li>`};
+ return `<li class="row ${opts.cls||""}"${rv?` data-rsvp="${rix}" tabindex="0" aria-label="${esc(L)}: who's going"`:""}><span class="tm${e.at?"":" slot"}">${e.at?clock(e.at):esc(e.when||"")}</span><span class="tx">${opts.dir&&e.place?`<span class="acts mini fl">${dirBtn(e.place)}</span>`:""}<b>${esc(L)}</b>${bits.length?`<small>${bits.join(" · ")}</small>`:""}${e.host?`<small class="hostl">${esc(e.host)}</small>`:""}${fl}${lv?`<small class="lv${lvSoon(opts.x,e)?" soon":""}">${esc(lv)}</small>`:""}${opts.x?rsvpLine(opts.x,e):""}${opts.x?claimBtn(opts.x,e):""}</span></li>`};
+// an open dinner (an open night, or a planned dinner out with no host yet) gets a Claim button
+const claimBtn=(x,e)=>(e.dinner||e.hostable)&&!dinOf(x.date)&&!dayPast(x)&&rsvpOn()?`<span class="rsvpl"><button type="button" class="gopill" data-dclaim="${x.date}">${e.hostable?"Host This Dinner":"Claim Night"}</button></span>`:"";
 const optRow=o=>`<li class="row"><span class="tx">${o.place?`<span class="acts mini fl">${dirBtn(o.place)}</span>`:""}<b>${esc(o.label)}</b>${o.note?`<small>${esc(o.note)}</small>`:(o.place?`<small>${esc(places[o.place].addr)}</small>`:"")}</span></li>`;
 /* a day: schedule, then options, then anything else worth knowing. Shared by Today and Week. */
 const dayBody=(x,isToday,now)=>{
@@ -1844,11 +1936,15 @@ const renderPack=()=>{
 /* INFO */
 const renderInfo=()=>{
  let o=`<div class="sh"><h2>Profile</h2></div><div class="card"><ul class="list"><li class="row">${me?av(me,44):""}<span class="tx"><b>${me?esc(dn(me)):"Who are you?"}</b><small class="one">${me?(myStay?`Staying at ${esc(fromName(myStay))}`:"Staying elsewhere"):"Pick your name to get started"}</small></span><span class="acts"><button type="button" class="chip" ${me?"data-prof":"data-who"}>${me?"Edit":"Choose"}</button></span></li></ul></div>${pushSection()}<div class="sh"><h2>Where we're staying</h2></div><div class="card"><ul class="list">${stays.map(s=>{const p=places[s.place];return `<li class="row"><span class="tx"><b>${esc(s.label||p.name)}</b><small>${esc(s.who)}</small><small>${esc(p.addr)}</small></span><span class="acts mini">${dirBtn(s.place)}</span></li>`}).join("")}</ul></div>`;
+ {const nights=days.filter(x=>dinEv(x));if(nights.length&&rsvpOn())o+=`<div class="sh"><h2>Dinner rotation</h2><span>Host a night</span></div><div class="card"><ul class="list">${nights.map(x=>{const e=dinEv(x),d=dinOf(x.date),past=dayPast(x);
+  const t=e.hostable?e.label:d?e.show:"Open night",sub=[esc(`${x.d}, ${x.n}`)+(e.at?" · "+clock(e.at):""),d?esc(e.host)+(e.dinner&&e.note?" · "+esc(e.note):""):e.hostable?"No host yet":"Cook at the house or eat out"].join(" · ");
+  const btn=past?"":!d?`<button type="button" class="chip" data-dclaim="${x.date}">${e.hostable?"Host":"Claim"}</button>`:iHost(x.date)?`<button type="button" class="chip gray" data-dclaim="${x.date}">Edit</button>`:"";
+  return `<li class="row"><span class="tx"><b>${esc(t)}</b><small>${sub}</small></span>${btn?`<span class="acts">${btn}</span>`:""}</li>`}).join("")}</ul></div>`}
  o+=`<div class="sh"><h2>Flights</h2><span>Tap a flight to track it</span></div><div class="card"><ul class="list">${flights.map(f=>`<li class="row"><span class="tx"><b>${esc(f.who)}</b>${f.arrive?`<small>Lands ${esc(f.arrive)}${f.inFlight?" · "+flLink(f.inFlight):""}${f.pickup?" · "+esc(f.pickup==="Rental car"?"Rental car":"Pickup: "+f.pickup):""}</small>`:""}<small>Flies home ${esc(f.leave)}${f.outFlight?" · "+flLink(f.outFlight):""}</small></span></li>`).join("")}</ul><p class="foot">Christmas morning, everyone leaves for the airport at 7:15 AM.</p><p class="foot">Flying Southwest? Add your boarding pass to Apple Wallet, turn on its Live Activity, then share it with whoever's picking you up.</p></div>`;
  o+=`<div class="sh"><h2>Packing</h2></div><ul class="card list">${linkRow("#pack","Packing list",packN===packT?`All ${packT} packed`:`${packN} of ${packT} packed`)}</ul>`;
  o+=`<div class="sh"><h2>Good to know</h2></div><div class="card">${tips.map(a=>`<div class="tip"><h3>${esc(a.h)}</h3><p>${esc(a.p)}</p></div>`).join("")}</div>`;
  o+=`<div class="sh"><h2>Altitude 101</h2><span>We're a mile up</span></div><div class="card">${altitude.map(a=>`<div class="tip"><h3>${esc(a.h)}</h3><p>${esc(a.p)}</p></div>`).join("")}</div>`;
- o+=`<p class="note" style="text-align:center;margin:24px 20px 0">Questions, food allergies or a dinner to claim? Text Matt or Susan.</p>`;
+ o+=`<p class="note" style="text-align:center;margin:24px 20px 0">Questions or food allergies? Text Matt or Susan.</p>`;
  $("infoBody").innerHTML=o;
  $("infoBody").querySelectorAll("input[data-pushk]").forEach(cb=>cb.addEventListener("change",async()=>{PUSH.prefs={...pushPrefs(),[cb.dataset.pushk]:cb.checked};savePush();try{syncPush(await getSub(false))}catch(e){}}));
 };
@@ -1955,7 +2051,7 @@ const draw=()=>{
 /* tapping a stop on the map opens a sheet with that day's summary, right where you are */
 let sheetOpen=false,sheetFrom=null;
 const openSheet=i=>{const x=days[i];sheetFrom=document.activeElement;sheetIx=null;$("sheet").classList.remove("plain");
- const items=x.ev.slice(0,4).map(e=>`<li class="row"><span class="tm${e.at?"":" slot"}">${e.at?clock(e.at):esc(e.when||"")}</span><span class="tx"><b>${esc(e.label)}</b></span></li>`).join("");
+ const items=x.ev.slice(0,4).map(e=>`<li class="row"><span class="tm${e.at?"":" slot"}">${e.at?clock(e.at):esc(e.when||"")}</span><span class="tx"><b>${esc(e.show||e.label)}</b></span></li>`).join("");
  $("sheetBody").innerHTML=`<div class="sart">${art(x.art,"art",x.t)}</div><div class="pad" style="padding-bottom:4px"><p class="dk">${esc(dayLabel(x))}${i===todayIdx?" · Today":""}</p><h2 class="fest dtitle" id="sheetT">${esc(x.t)}</h2></div><ul class="list sched">${items}</ul>${x.ev.length>4?`<p class="note" style="padding:0 16px">And ${x.ev.length-4} more</p>`:""}<div class="btns pad" style="padding-top:6px"><a class="btn" href="#day-${x.date.slice(-2)}" id="sheetGo">See the full day</a><button class="btn sec" type="button" id="sheetX">Close</button></div>`;
  $("sheetBg").classList.add("on");$("sheet").classList.add("on");$("sheet").setAttribute("aria-hidden","false");sheetOpen=true;document.documentElement.classList.add("lock");setBar(barMax(),true);
  $("sheetX").onclick=closeSheet;$("sheetGo").onclick=()=>closeSheet(true);setTimeout(()=>$("sheetX").focus({preventScroll:true}),50)};
@@ -2030,7 +2126,7 @@ addEventListener("scroll",()=>{const y=clampY(),dy=y-lastY;lastY=y;if(sheetOpen|
 
 const tick=()=>{
  const {now,k}=state();
- if(k!==lastKey){lastKey=k;renderWeek(now);renderBookings();renderPack();renderInfo();firstDraw=true}
+ if(k!==lastKey){lastKey=k;applyDin();renderWeek(now);renderBookings();renderPack();renderInfo();firstDraw=true}
  renderToday(now);tickHeader(now);
  if(view==="today")placeSanta(now);
  refreshTraffic();refreshFlights();refreshWx();refreshRoads();estimateStay();refreshRsvp();checkPush();
@@ -2045,7 +2141,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.29-38";
+const APP_VERSION="2026.11.29-39";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>

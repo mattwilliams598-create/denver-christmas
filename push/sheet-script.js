@@ -1,7 +1,7 @@
 // Christmas RSVPs: the back end for the trip app's "Who's going".
 // Paste this whole file into Extensions > Apps Script of the "Christmas RSVPs" sheet, then deploy it as a web app
 // (Execute as: Me, Who has access: Anyone). The app reads who's sitting out and writes each person's answer here.
-const SHEET = "RSVPs", LOG = "Log", PROF = "Profiles";
+const SHEET = "RSVPs", LOG = "Log", PROF = "Profiles", DIN = "Dinners";
 
 function setup_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -12,7 +12,9 @@ function setup_() {
   let pr = ss.getSheetByName(PROF);
   if (!pr) { pr = ss.insertSheet(PROF); pr.appendRow(["Person", "Name", "Photo", "Updated", "Stay"]); pr.setFrozenRows(1); pr.getRange(1, 1, 1, 5).setFontWeight("bold"); }
   if (pr.getLastColumn() < 5) pr.getRange(1, 5).setValue("Stay").setFontWeight("bold");
-  return { sh, lg, pr };
+  let dn = ss.getSheetByName(DIN);
+  if (!dn) { dn = ss.insertSheet(DIN); dn.appendRow(["Date", "Host", "Plan", "What", "Time", "Updated"]); dn.setFrozenRows(1); dn.getRange(1, 1, 1, 6).setFontWeight("bold"); dn.getRange("A:A").setNumberFormat("@"); dn.getRange("E:E").setNumberFormat("@"); }
+  return { sh, lg, pr, dn };
 }
 
 // Display names and photos (small JPEGs, stored as text) that people set in the app.
@@ -104,18 +106,42 @@ function read_(sh) {
   return out;
 }
 
+// Dinner rotation: one row per claimed night. Plan is "home" (cooking at the house) or "out".
+function readDin_(dn) {
+  const v = dn.getDataRange().getValues(), o = {};
+  for (let r = 1; r < v.length; r++) if (v[r][0] && v[r][1]) o[String(v[r][0])] = { host: String(v[r][1]), plan: String(v[r][2] || "home"), what: String(v[r][3] || ""), at: String(v[r][4] || "") };
+  return o;
+}
+function saveDin_(dn, d) {
+  const date = String(d.date || "");
+  if (!/^2026-12-\d\d$/.test(date)) return;
+  const v = dn.getDataRange().getValues();
+  let r = -1;
+  for (let i = 1; i < v.length; i++) if (String(v[i][0]) === date) { r = i; break; }
+  if (d.clear) { if (r > 0) dn.deleteRow(r + 1); return; }
+  const host = String(d.host || "").slice(0, 60), plan = d.plan === "out" ? "out" : "home";
+  const what = String(d.what || "").slice(0, 40), at = /^\d\d:\d\d$/.test(d.at || "") ? d.at : "";
+  if (!/^[A-Za-z][A-Za-z .,'&-]*$/.test(host)) return;
+  const row = [date, host, plan, what, at, new Date()];
+  if (r < 0) dn.appendRow(row); else dn.getRange(r + 1, 1, 1, 6).setValues([row]);
+}
+
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
 function doGet() {
-  const { sh, pr } = setup_();
-  return json_({ v: 4, out: read_(sh), profiles: readProf_(pr), updated: new Date().toISOString() });
+  const { sh, pr, dn } = setup_();
+  return json_({ v: 5, out: read_(sh), profiles: readProf_(pr), dinners: readDin_(dn), updated: new Date().toISOString() });
 }
 
 function doPost(e) {
   const b = JSON.parse(e.postData.contents);
   const lock = LockService.getScriptLock(); lock.waitLock(15000);
   try {
-    const { sh, lg, pr } = setup_();
+    const { sh, lg, pr, dn } = setup_();
+    if (b.dinner && validPerson_(b.person)) {
+      saveDin_(dn, b.dinner);
+      lg.appendRow([new Date(), b.person, "Dinner · " + String(b.dinner.date || ""), b.dinner.clear ? "Stopped hosting" : "Host: " + String(b.dinner.host || "").slice(0, 60)]);
+    }
     if (b.join && validPerson_(b.person) && STAYS.indexOf(b.join.stay) >= 0) saveProf_(pr, b.person, null, b.join.stay);
     if (b.profile && (b.people || []).indexOf(b.person) >= 0) saveProf_(pr, b.person, b.profile);
     const head = ensure_(sh, b.people || [], b.plans || []);
@@ -129,6 +155,6 @@ function doPost(e) {
         lg.appendRow([new Date(), b.person, sh.getRange(r + 1, 2).getDisplayValue() + " · " + sh.getRange(r + 1, 3).getDisplayValue(), b.status === "out" ? "Sitting out" : "Going"]);
       }
     }
-    return json_({ v: 4, out: read_(sh), profiles: readProf_(pr), updated: new Date().toISOString() });
+    return json_({ v: 5, out: read_(sh), profiles: readProf_(pr), dinners: readDin_(dn), updated: new Date().toISOString() });
   } finally { lock.releaseLock(); }
 }
