@@ -1,7 +1,7 @@
 // Christmas RSVPs: the back end for the trip app's "Who's going".
 // Paste this whole file into Extensions > Apps Script of the "Christmas RSVPs" sheet, then deploy it as a web app
 // (Execute as: Me, Who has access: Anyone). The app reads who's sitting out and writes each person's answer here.
-const SHEET = "RSVPs", LOG = "Log", PROF = "Profiles", DIN = "Dinners";
+const SHEET = "RSVPs", LOG = "Log", PROF = "Profiles", DIN = "Dinners", IDEA = "Ideas";
 
 function setup_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -14,7 +14,28 @@ function setup_() {
   if (pr.getLastColumn() < 5) pr.getRange(1, 5).setValue("Stay").setFontWeight("bold");
   let dn = ss.getSheetByName(DIN);
   if (!dn) { dn = ss.insertSheet(DIN); dn.appendRow(["Date", "Host", "Plan", "What", "Time", "Updated"]); dn.setFrozenRows(1); dn.getRange(1, 1, 1, 6).setFontWeight("bold"); dn.getRange("A:A").setNumberFormat("@"); dn.getRange("E:E").setNumberFormat("@"); }
-  return { sh, lg, pr, dn };
+  let id = ss.getSheetByName(IDEA);
+  if (!id) { id = ss.insertSheet(IDEA); id.appendRow(["Id", "By", "Idea", "Note", "Link", "Added"]); id.setFrozenRows(1); id.getRange(1, 1, 1, 6).setFontWeight("bold"); id.getRange("A:A").setNumberFormat("@"); }
+  return { sh, lg, pr, dn, id };
+}
+
+// Ideas people add under "More to do": anyone can add one, and the person who added it can remove it.
+function readIdeas_(id) {
+  const v = id.getDataRange().getValues(), o = [];
+  for (let r = 1; r < v.length; r++) if (v[r][0] && v[r][2]) o.push({ id: String(v[r][0]), by: String(v[r][1]), title: String(v[r][2]), note: String(v[r][3] || ""), link: String(v[r][4] || "") });
+  return o;
+}
+function saveIdea_(id, person, d) {
+  if (d.remove) {
+    const v = id.getDataRange().getValues();
+    for (let r = v.length - 1; r >= 1; r--) if (String(v[r][0]) === String(d.remove) && String(v[r][1]) === person) id.deleteRow(r + 1);
+    return;
+  }
+  const title = String(d.title || "").replace(/\s+/g, " ").trim().slice(0, 60), note = String(d.note || "").replace(/\s+/g, " ").trim().slice(0, 140);
+  let link = String(d.link || "").trim().slice(0, 400);
+  if (link && !/^https:\/\/[^\s]+$/.test(link)) link = "";
+  if (!title) return;
+  id.appendRow([Utilities.getUuid().slice(0, 8), person, title, note, link, new Date()]);
 }
 
 // Display names and photos (small JPEGs, stored as text) that people set in the app.
@@ -129,15 +150,19 @@ function saveDin_(dn, d) {
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
 function doGet() {
-  const { sh, pr, dn } = setup_();
-  return json_({ v: 5, out: read_(sh), profiles: readProf_(pr), dinners: readDin_(dn), updated: new Date().toISOString() });
+  const { sh, pr, dn, id } = setup_();
+  return json_({ v: 6, out: read_(sh), profiles: readProf_(pr), dinners: readDin_(dn), ideas: readIdeas_(id), updated: new Date().toISOString() });
 }
 
 function doPost(e) {
   const b = JSON.parse(e.postData.contents);
   const lock = LockService.getScriptLock(); lock.waitLock(15000);
   try {
-    const { sh, lg, pr, dn } = setup_();
+    const { sh, lg, pr, dn, id } = setup_();
+    if (b.idea && validPerson_(b.person)) {
+      saveIdea_(id, b.person, b.idea);
+      lg.appendRow([new Date(), b.person, "Idea", b.idea.remove ? "Removed an idea" : "Added: " + String(b.idea.title || "").slice(0, 60)]);
+    }
     if (b.dinner && validPerson_(b.person)) {
       saveDin_(dn, b.dinner);
       lg.appendRow([new Date(), b.person, "Dinner · " + String(b.dinner.date || ""), b.dinner.clear ? "Stopped hosting" : "Host: " + String(b.dinner.host || "").slice(0, 60)]);
@@ -155,6 +180,6 @@ function doPost(e) {
         lg.appendRow([new Date(), b.person, sh.getRange(r + 1, 2).getDisplayValue() + " · " + sh.getRange(r + 1, 3).getDisplayValue(), b.status === "out" ? "Sitting out" : "Going"]);
       }
     }
-    return json_({ v: 5, out: read_(sh), profiles: readProf_(pr), dinners: readDin_(dn), updated: new Date().toISOString() });
+    return json_({ v: 6, out: read_(sh), profiles: readProf_(pr), dinners: readDin_(dn), ideas: readIdeas_(id), updated: new Date().toISOString() });
   } finally { lock.releaseLock(); }
 }
