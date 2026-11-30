@@ -2038,7 +2038,7 @@ const renderInfo=()=>{
  {const nights=days.filter(x=>dinEv(x)||x.ev.some(e=>e.allHands));if(nights.length&&rsvpOn())o+=`<div class="sh"><h2>Dinner rotation</h2><span>Claim a dinner</span></div><div class="card"><ul class="list">${nights.map(x=>{const ah=!dinEv(x)&&x.ev.find(e=>e.allHands);
   if(ah)return `<li class="row"><span class="tx"><b>${esc(ah.label)}</b><small>${esc(`${x.d}, ${x.n}`)}${ah.at?" · "+clock(ah.at):""}<span class="hostc">${HANDS}${esc(ah.allHands)}</span></small></span></li>`;
   const e=dinEv(x),d=dinOf(x.date),past=dayPast(x);
-  const t=e.hostable?e.label:d?e.show:x.dinTitle||"Open night",sub=[esc(`${x.d}, ${x.n}`)+(e.at?" · "+clock(e.at):""),d?`<span class="hostc">${CKM}${esc(e.host)}</span>`+(e.dinner&&e.note?" · "+esc(e.note):""):e.hostable?"No host yet":x.dinOpts?(a=>a.length<3?a.join(" or "):a.slice(0,-1).join(", ")+" or "+a[a.length-1])(x.dinOpts.map(o=>o.label)):"Cook at the house or eat out"].join(" · ").replace(' · <span class="hostc">','<span class="hostc">');
+  const t=e.hostable?e.label:d?e.show:x.dinTitle||"Open night",sub=[esc(`${x.d}, ${x.n}`)+(e.at?" · "+clock(e.at):""),d?`<span class="hostc">${CKM}${esc(e.host)}</span>`+(e.dinner&&e.note?" · "+esc(e.note):""):e.hostable?"No host yet":x.dinOpts?(a=>a.length<3?a.join(" or "):a.slice(0,-1).join(", ")+" or "+a[a.length-1])(x.dinOpts.map(o=>o.label)):"Cook or eat out"].join(" · ").replace(' · <span class="hostc">','<span class="hostc">');
   const btn=past?"":!d?`<button type="button" class="chip" data-dclaim="${x.date}">Claim</button>`:iHost(x.date)?`<button type="button" class="chip gray" data-dclaim="${x.date}">Edit</button>`:"";
   return `<li class="row"><span class="tx"><b>${esc(t)}</b><small>${sub}</small></span>${btn?`<span class="acts">${btn}</span>`:""}</li>`}).join("")}</ul></div>`}
  o+=`<div class="sh"><h2>Profile</h2></div><div class="card"><ul class="list"><li class="row">${me?av(me,44):""}<span class="tx"><b>${me?esc(dn(me)):"Who are you?"}</b><small class="one">${me?(myStay?`Staying at ${esc(fromName(myStay))}`:"Staying elsewhere"):"Pick your name to get started"}</small></span><span class="acts"><button type="button" class="chip" ${me?"data-prof":"data-who"}>${me?"Edit":"Choose"}</button></span></li></ul></div>${pushSection()}<div class="sh"><h2>Where we're staying</h2></div><div class="card"><ul class="list">${stays.map(s=>{const p=places[s.place];return `<li class="row"><span class="tx"><b>${esc(s.label||p.name)}</b><small>${esc(s.who)}</small><small>${esc(p.addr)}</small></span><span class="acts mini">${dirBtn(s.place)}</span></li>`}).join("")}</ul></div>`;
@@ -2245,7 +2245,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.30-54";
+const APP_VERSION="2026.11.30-55";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
