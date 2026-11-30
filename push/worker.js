@@ -127,7 +127,7 @@ export async function run(env, now) {
       if (din && din.host) {
         const h = listN(String(din.host).split(/\s*&\s*/).filter(Boolean)), t = /^\d\d:\d\d$/.test(din.at) ? " at " + clock(din.at) : "";
         if (x.ev.some(e => e.hostable)) dn = ` ${h} ${/ and /.test(h) ? "are" : "is"} hosting dinner.`;
-        else if (din.plan === "out") dn = din.what ? ` Dinner at ${din.what}${t}, hosted by ${h}.` : ` Dinner out${t}, hosted by ${h}.`;
+        else if (din.plan === "out") { const o = (x.dinOpts || []).find(o => o.label === din.what); dn = ` ${o && o.show ? o.show : din.what ? "Dinner at " + din.what : "Dinner out"}${t}, hosted by ${h}.`; }
         else dn = din.what ? ` Dinner at the house${t}: ${din.what}, cooked by ${h}.` : ` Dinner at the house${t}, cooked by ${h}.`;
         dn = await nm(dn);
       }
