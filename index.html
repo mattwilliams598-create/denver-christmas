@@ -777,7 +777,6 @@ button.btn{cursor:pointer}
     }
    ],
    "options": [],
-   "dinTitle": "Dinner",
    "dinOpts": [
     {
      "label": "Dinner in Boulder",
@@ -789,6 +788,11 @@ button.btn{cursor:pointer}
      "note": "Cook at the house",
      "plan": "home",
      "show": "Dinner at home"
+    },
+    {
+     "label": "Dealer's choice",
+     "note": "The hosts pick the spot",
+     "show": "Dinner (dealer's choice)"
     }
    ],
    "notes": [],
@@ -1827,9 +1831,14 @@ const tf=d=>tfm.format(d);
 const FROMNAME={home:"the house",casa:"Casa Bonita",airbnb:"the Airbnb",hotel:"the hotel",goldenmill:"the Golden Mill"};
 const fromName=pid=>FROMNAME[pid]||(places[pid]?places[pid].name:"");
 const LIVE_DRIVE={};
+// arrivals that share a pickup (same driver, same day, same starting place) are fetched in one trip,
+// leaving when the last of them lands
+const pickupGroup=(x,e)=>{const f=e.who&&flights.find(f=>f.who===e.who&&f.inDate===x.date);if(!f||!f.pickup)return [e];
+ return x.ev.filter(q=>q===e||(q.who&&q.at&&(q.from||"home")===(e.from||"home")&&flights.some(g=>g.who===q.who&&g.inDate===x.date&&g.pickup===f.pickup)))};
+const landOf=(x,q)=>evLegs(x,q).filter(g=>g.kind==="in").map(g=>legLive(g,x.date)).filter(v=>v&&v.est).map(v=>v.est).sort().pop()||q.at;
 const leaveAt=(x,e)=>{const l=LIVE_DRIVE[x.date+"|"+e.at+"|"+origin(e)],live=!!(l&&Date.now()-l.t<20*6e4),m=live?l.mins:estDrive(x,e);
  const ins=evLegs(x,e).filter(g=>g.kind==="in");
- if(ins.length){const est=ins.map(g=>legLive(g,x.date)).filter(v=>v&&v.est).map(v=>v.est).sort().pop();return {t:at(x.date,est||e.at),m,live,land:true}}
+ if(ins.length){const grp=pickupGroup(x,e),land=grp.map(q=>landOf(x,q)).sort().pop(),last=grp.find(q=>landOf(x,q)===land)||e;return {t:at(x.date,land),m,live,land:true,after:last!==e?last.who:""}}
  const t=new Date(Math.floor((+at(x.date,e.at)-(m+(e.buf||0))*6e4)/3e5)*3e5);return {t,m,live}};
 // who's picking up an arrival: a named person, or everyone staying where the pickup leaves from
 const pickupOf=(x,e)=>{if(!e.who)return null;const f=flights.find(f=>f.who===e.who&&f.inDate===x.date);if(!f||!f.pickup)return null;
@@ -1914,8 +1923,8 @@ const upCard=(u,now)=>{const {x,e,t}=u,p=places[e.place],b=BK[e.booking],mins=Ma
  const when=!e.at?(u.tomorrow?({Morning:"Tomorrow morning",Lunch:"Tomorrow at lunch",Afternoon:"Tomorrow afternoon",Evening:"Tomorrow evening"}[e.when]||"Tomorrow"):SLOTSAY[e.when]||"Today"):u.tomorrow?`Tomorrow · ${clock(e.at)}`:`In ${mins<60?mins+" min":Math.floor(mins/60)+" hr"+(mins%60?" "+mins%60+" min":"")} · ${clock(e.at)}`;
  let lv="";if(e.drive&&notMyPickup(x,e))lv=`<p class="uplv"><span>${pickupText(x,e)}</span></p>`;else if(e.drive){const L=leaveAt(x,e),dl=Math.round((L.t-now)/6e4);
   const head=u.tomorrow||dl>60?`${L.land?"Leave at":"Leave by"} ${tf(L.t)}`:dl>0?`Leave in ${dl} min`:"Leave now";
-  lv=`<p class="uplv"><b${!u.tomorrow&&dl<=15?' class="soon"':""}>${head}</b><span class="${L.live?"livetag":""}">${L.land?"When the flight lands · ":""}${L.live?`${L.m} min in traffic now`:`About ${L.m} min drive`} from ${esc(fromName(origin(e)))}</span></p>`}
- return `<article class="card up"><div class="pad"><p class="dk">Up next · ${esc(when)}</p><h2 class="fest dtitle">${esc(e.show||e.label)}</h2>${p?`<p class="note">${esc(p.name)}${p.addr&&p.addr!==p.name?" · "+esc(p.addr):""}</p>`:""}${e.note?`<p class="note">${esc(e.note)}</p>`:""}${e.host?`<p class="hostp">${hostTag(x,e,"span")}</p>`:""}${evLegs(x,e).length?`<p class="upfl">${legLines(x,e)}</p>`:""}${(()=>{const o=e.who&&e.at?x.ev.filter(q=>q!==e&&q.who&&q.at===e.at).map(q=>q.who):[];return o.length?`<p class="note">${esc(listN(o))} land${o.length===1&&!/ and /.test(o[0])?"s":""} at the same time</p>`:""})()}${lv}${upStrip(x,e)}<div class="btns">${p?`<a class="btn" href="${mapsUrl(e.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}${b&&b.link?`<a class="btn sec" href="${esc(b.link)}" target="_blank" rel="noopener">${b.linkLabel==="Tickets"?I.tix:I.res}${esc(b.linkLabel)}</a>`:""}${(()=>{const l=evLegs(x,e).find(g=>g.fn);return l?`<a class="btn sec" href="${gfl(l.fn)}" target="_blank" rel="noopener">${I.plane}Track flight</a>`:""})()}</div></div></article>`};
+  lv=`<p class="uplv"><b${!u.tomorrow&&dl<=15?' class="soon"':""}>${head}</b><span class="${L.live?"livetag":""}">${L.land?(L.after?`When ${esc(L.after)} land${/ and /.test(L.after)?"":"s"} · `:"When the flight lands · "):""}${L.live?`${L.m} min in traffic now`:`About ${L.m} min drive`} from ${esc(fromName(origin(e)))}</span></p>`}
+ return `<article class="card up"><div class="pad"><p class="dk">Up next · ${esc(when)}</p><h2 class="fest dtitle">${esc(e.show||e.label)}</h2>${p?`<p class="note">${esc(p.name)}${p.addr&&p.addr!==p.name?" · "+esc(p.addr):""}</p>`:""}${e.note?`<p class="note">${esc(e.note)}</p>`:""}${e.host?`<p class="hostp">${hostTag(x,e,"span")}</p>`:""}${evLegs(x,e).length?`<p class="upfl">${legLines(x,e)}</p>`:""}${(()=>{const o=e.who&&e.at?pickupGroup(x,e).filter(q=>q!==e):[];return o.map(q=>`<p class="note">${esc(q.who)} land${/ and /.test(q.who)?"":"s"} ${landOf(x,q)===landOf(x,e)?"at the same time":"at "+clock(landOf(x,q))}, same pickup</p>`).join("")})()}${lv}${upStrip(x,e)}<div class="btns">${p?`<a class="btn" href="${mapsUrl(e.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}${b&&b.link?`<a class="btn sec" href="${esc(b.link)}" target="_blank" rel="noopener">${b.linkLabel==="Tickets"?I.tix:I.res}${esc(b.linkLabel)}</a>`:""}${(()=>{const l=evLegs(x,e).find(g=>g.fn);return l?`<a class="btn sec" href="${gfl(l.fn)}" target="_blank" rel="noopener">${I.plane}Track flight</a>`:""})()}</div></div></article>`};
 
 const lvSoon=(x,e)=>{const n=Date.now(),L=leaveAt(x,e),dl=(L.t-n)/6e4;return dl<=15&&n<+at(x.date,e.at)};
 /* one row style for everything in a day: a time (or a short slot label), what, where, and up to two actions */
@@ -2230,7 +2239,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.30-50";
+const APP_VERSION="2026.11.30-51";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>

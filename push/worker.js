@@ -219,24 +219,27 @@ export async function run(env, now) {
       }
     }
 
-    // 3. airport pickups: leave when the flight lands (the app's rule)
+    // 3. airport pickups: one trip per driver, leaving when the last of their flights lands (the app's rule)
     const lv = await live();
     const pickups = {};
     for (const e of x.ev.filter(e => e.who && e.at && e.drive)) {
       const f = (T.flights || []).find(f => f.who === e.who && f.inDate === x.date) || {};
       const v = f.inFlight ? (lv.flights || {})[f.inFlight + "@" + x.date] : null;
       const land = v && v.est ? v.est : e.at;
-      const k = x.date + "|" + land + "|" + e.from;
-      (pickups[k] = pickups[k] || { land, e, who: [], fns: [], f }).who.push(e.who);
-      if (f.inFlight) pickups[k].fns.push(f.inFlight);
+      const k = x.date + "|" + (f.pickup || e.who) + "|" + e.from;
+      const pk = pickups[k] = pickups[k] || { land, e, who: [], lands: [], fns: [], f };
+      pk.who.push(e.who); pk.lands.push([land, e.who]);
+      if (land > pk.land) { pk.land = land; pk.e = e; pk.f = f; }
+      if (f.inFlight) pk.fns.push(f.inFlight);
     }
     for (const [k, pk] of Object.entries(pickups)) {
       const lt = at(x.date, pk.land), id = "pk|" + k;
       if (st.sent[id] || now < lt - 12 * 6e4 || now >= lt + 4 * 6e4) continue;
       const names = pickupNames(T, x, pk.f, pk.e).filter(n => hereAt(x.date, pk.land).includes(n));
-      const ppl = pk.who.flatMap(w => w.split(" and ")), who = await nm(listN(ppl));
-      const left = Math.round((lt - now) / 6e4);
-      msgs.push({ id, pref: "leave", names, title: "Airport pickup", body: `${who} land${ppl.length > 1 ? "" : "s"} at ${clock(pk.land)}. ${left >= 2 ? `Head to DEN in ${left} min` : "Head to DEN now"}. It's about ${dur(pk.e.drive)} away.`, tag: "pk", url: SITE + "#today", ttl: 1800, urgency: "high" });
+      const ppl = pk.who.flatMap(w => w.split(" and ")), left = Math.round((lt - now) / 6e4);
+      const ls = pk.lands.sort((a, b) => a[0] < b[0] ? -1 : 1), many = new Set(ls.map(l => l[0])).size > 1;
+      const who = await nm(many ? ls.map(([t, w], i) => `${w} ${i ? "at" : (/ and /.test(w) ? "land at" : "lands at")} ${clock(t)}`).join(", ") : `${listN(ppl)} land${ppl.length > 1 ? "" : "s"} at ${clock(pk.land)}`);
+      msgs.push({ id, pref: "leave", names, title: "Airport pickup", body: `${who}. ${left >= 2 ? `Head to DEN in ${left} min` : "Head to DEN now"}. It's about ${dur(pk.e.drive)} away.`, tag: "pk", url: SITE + "#today", ttl: 1800, urgency: "high" });
     }
 
     // 4. flight updates for the people doing pickups
