@@ -5,8 +5,9 @@
 // Its signing key is made on first use and kept in that KV namespace, so this file holds no secrets.
 // It also serves GET /roads: live mountain-road conditions from COtrip for the app. That needs the
 // COtrip API key as a Worker secret named COTRIP_KEY (Settings > Variables and Secrets > Add > Secret).
-// And GET /flights: live status of the trip's Southwest flights from AeroDataBox (through RapidAPI), in the
-// same shape live.json used to have. That needs the RapidAPI key as a secret named AERODATABOX_KEY.
+// And GET /flights: live status of the trip's Southwest flights, in the same shape live.json used to have.
+// From FlightAware AeroAPI when a secret named FLIGHTAWARE_KEY is set, otherwise from AeroDataBox
+// (through RapidAPI, secret AERODATABOX_KEY).
 
 const SITE = "https://mattwilliams598-create.github.io/denver-christmas/";
 const RSVP_URL = "https://script.google.com/macros/s/AKfycbxwMKe7Qhvc-3MqJR046qWYwgOtqQbgtmv_6n8-wYcq1lmCBJhzxiZnEWnCdQ1sNZb9/exec";
@@ -105,7 +106,12 @@ export async function run(env, now) {
   const x = (T.days || []).find(d => d.date === L.date);
   const lazy = {};
   const rsvp = async () => lazy.rs || (lazy.rs = fetch(RSVP_URL + "?t=" + now).then(r => r.json()).catch(() => ({})));
-  const live = async () => lazy.live || (lazy.live = flightsReport(env, now, T).catch(() => ({ flights: {} })));
+  // live flight status: the flight API first, with live.json (the hourly backup) filling any flight it hasn't got
+  const live = async () => lazy.live || (lazy.live = (async () => {
+    const a = await flightsReport(env, now, T).catch(() => ({ flights: {} }));
+    const b = await fetch(SITE + "live.json?t=" + now).then(r => r.json()).catch(() => ({}));
+    return { ...a, flights: { ...((b && b.flights) || {}), ...(a.flights || {}) } };
+  })());
   const nm = async s => { const j = await rsvp(), pr = j.profiles || {}; return String(s).replace(/\b([A-Z][a-z]+)\b/g, w => (pr[w] && pr[w].name) || w); };
   const withGuests = async () => {   // people who added themselves in the app (stored with their profile, with a stay)
     if (lazy.g) return; lazy.g = 1;
@@ -292,12 +298,21 @@ const paceFor = (saved, legsLeft) => {
   return PACE.find(p => p[2] <= each) || PACE[PACE.length - 1];
 };
 const flightEvery = (now, t, p) => (now >= t - 60 * 6e4 ? p[1] : p[0]) * 6e4;
+// FlightAware AeroAPI (Personal): $0.005 a lookup with $5 free a month, so the Worker keeps itself to
+// FA_BUDGET lookups a calendar month (Denver time) and never goes past the free allowance.
+const FA = "https://aeroapi.flightaware.com/aeroapi/flights/", FA_BUDGET = 800;
 export async function flightsReport(env, now, T) {
   const kv = env.PUSH;
   let saved = { updated: "", flights: {}, seen: {}, used: 0, quota: {} };
   try { saved = { ...saved, ...JSON.parse((kv && await kv.get("flights:live")) || "{}") }; } catch (e) {}
-  const pub = () => ({ updated: saved.updated, flights: saved.flights });
-  if (!env.AERODATABOX_KEY || !kv) return pub();
+  const pub = () => ({ updated: saved.updated, flights: saved.flights, source: saved.source || "" });
+  const fa = !!env.FLIGHTAWARE_KEY;
+  if ((!fa && !env.AERODATABOX_KEY) || !kv) return pub();
+  if (fa) {   // the allowance is this month's budget less what's been used
+    const m = local(now).date.slice(0, 7);
+    if (!saved.fa || saved.fa.month !== m) saved.fa = { month: m, used: 0 };
+    saved.quota = { left: FA_BUDGET - saved.fa.used, limit: FA_BUDGET, cost: 1 };
+  }
   T = T || await tripData();
   if (!T) return pub();
   const legs = {};
@@ -314,9 +329,10 @@ export async function flightsReport(env, now, T) {
     const open = !isDone(v) && now >= sched - 3 * 36e5 && now <= Math.max(sched, est) + 3 * 36e5;
     const q = saved.quota || {};
     if (!open || now - (saved.seen[key] || 0) < flightEvery(now, Math.max(sched, est), pace) - 5e3) continue;
-    if (saved.used >= FLIGHT_CAP || (q.left != null && q.left - (q.cost || 2) < FLIGHT_RESERVE)) continue;
+    if ((!fa && saved.used >= FLIGHT_CAP) || (q.left != null && q.left - (q.cost || 2) < FLIGHT_RESERVE)) continue;
     saved.seen[key] = now; saved.used++; changed = true;
-    try { const got = await lookUp(env, l, false, saved); if (got) saved.flights[key] = got; } catch (e) {}
+    if (fa) { saved.fa.used++; saved.quota.left--; }
+    try { const got = fa ? await lookUpFA(env, l, false) : await lookUp(env, l, false, saved); if (got) { saved.flights[key] = got; saved.source = fa ? "FlightAware" : "AeroDataBox"; } } catch (e) {}
   }
   if (changed) { saved.updated = new Date(now - 7 * 36e5).toISOString().slice(0, 19) + "-07:00"; await kv.put("flights:live", JSON.stringify(saved)); }
   return pub();
@@ -347,14 +363,17 @@ async function lookUp(env, l, raw, saved) {
   const f = list.sort((a, b) => Math.abs(tOf(end(a), "scheduled") - want) - Math.abs(tOf(end(b), "scheduled") - want))[0];
   const e = end(f), dep = f.departure || {}, s = String(f.status || "");
   const hm = t => t ? local(t).hm : "";
+  // AeroDataBox fills "runway" with a forecast before it happens, so only a runway time already past counts
+  const nowT = Date.now(), past = t => t && t <= nowT + 6e4 ? t : 0;
+  const rwyE = past(tOf(e, "runway")), rwyD = past(tOf(dep, "runway"));
   const sched = hm(tOf(e, "scheduled"));
-  const est = hm(tOf(e, "revised") || tOf(e, "predicted") || tOf(e, "runway") || tOf(e, "scheduled"));
+  const est = hm(tOf(e, "revised") || tOf(e, "predicted") || rwyE || tOf(e, "scheduled"));
   const late = sched && est ? mins(est) - mins(sched) : 0;
   let status;
   if (/cancel/i.test(s)) status = "Cancelled";
   else if (/divert/i.test(s)) status = "Diverted";
-  else if (l.dir === "in" && (/arrived/i.test(s) || tOf(e, "runway"))) status = "Landed";
-  else if (l.dir === "out" && (/departed|enroute|approaching|arrived/i.test(s) || tOf(e, "runway"))) status = "Departed";
+  else if (l.dir === "in" && (/arrived|landed/i.test(s) || (rwyE && /departed|enroute|approaching/i.test(s)))) status = "Landed";
+  else if (l.dir === "out" && (/departed|enroute|approaching|arrived|landed/i.test(s) || (rwyD && !/expected|unknown|checkin|boarding|gateclosed/i.test(s)))) status = "Departed";
   else if (late >= 15) status = "Delayed";
   else if (l.dir === "in" && /departed|enroute|approaching/i.test(s)) status = "En route";
   else status = "On time";
@@ -362,19 +381,60 @@ async function lookUp(env, l, raw, saved) {
   if (l.dir === "in" && /departed|enroute|approaching/i.test(s)) {
     const city = (dep.airport && (dep.airport.municipalityName || dep.airport.shortName || dep.airport.name)) || "";
     // late leaving the gate: the revised gate time, or takeoff less about 15 minutes of taxiing
-    const ds = tOf(dep, "scheduled"), rv = tOf(dep, "revised"), rw = tOf(dep, "runway");
+    const ds = tOf(dep, "scheduled"), rv = tOf(dep, "revised"), rw = rwyD;
     const dl = ds ? Math.max(rv ? Math.round((rv - ds) / 6e4) : 0, rw ? Math.round((rw - ds) / 6e4) - 15 : 0) : 0;
     if (city) note = dl >= 10 ? `Left ${city} ${dl} min late` : `Left ${city} on time`;
   }
   const out = { status, sched, est, note };
   return raw ? { ...out, quota: q, aerodatabox: { number: f.number, status: f.status, from: dep.airport && dep.airport.iata, to: f.arrival && f.arrival.airport && f.arrival.airport.iata, departure: pickTimes(dep), arrival: pickTimes(f.arrival || {}) } } : out;
 }
+// one flight on one day from FlightAware: GET /flights/SWA2931?start=..&end=.. (start and end bound its scheduled
+// departure). Times come as ISO UTC: scheduled_/estimated_/actual_ + out (gate), off (takeoff), on (landing), in (gate).
+async function lookUpFA(env, l, raw) {
+  const num = String(l.fn).replace(/^[A-Z]{2}/, ""), want = at(l.date, l.hm || "12:00");
+  const iso = t => new Date(t).toISOString().slice(0, 19) + "Z";
+  const url = `${FA}SWA${num}?ident_type=designator&start=${iso(want - 14 * 36e5)}&end=${iso(want + 6 * 36e5)}`;
+  const r = await fetch(url, { headers: { "x-apikey": env.FLIGHTAWARE_KEY, Accept: "application/json" } });
+  if (!r.ok) { const t = await r.text().catch(() => ""); if (raw) return { error: "FlightAware answered " + r.status + " " + t.slice(0, 200) }; throw new Error("fa " + r.status); }
+  const T = v => v ? Date.parse(v) : 0, hm = t => t ? local(t).hm : "";
+  const list = ((await r.json()).flights || []).filter(f => (l.dir === "in" ? f.destination : f.origin) && /^(DEN|KDEN)$/.test((l.dir === "in" ? f.destination : f.origin).code_iata || (l.dir === "in" ? f.destination : f.origin).code || ""));
+  if (!list.length) return raw ? { error: "SWA" + num + " has no " + (l.dir === "in" ? "arrival at" : "departure from") + " DEN then" } : null;
+  const gate = f => l.dir === "in" ? T(f.scheduled_in || f.scheduled_on) : T(f.scheduled_out || f.scheduled_off);
+  const f = list.sort((a, b) => Math.abs(gate(a) - want) - Math.abs(gate(b) - want))[0];
+  const nowT = Date.now(), past = v => { const t = T(v); return t && t <= nowT + 6e4 ? t : 0; };
+  let status, sched, est;
+  if (l.dir === "in") {
+    sched = hm(T(f.scheduled_in || f.scheduled_on));
+    const landed = past(f.actual_on) || past(f.actual_in);
+    est = hm(past(f.actual_in) || T(f.estimated_in) || past(f.actual_on) || T(f.estimated_on) || T(f.scheduled_in));
+    status = f.cancelled ? "Cancelled" : f.diverted ? "Diverted" : landed ? "Landed" : null;
+    if (!status) { const late = sched && est ? mins(est) - mins(sched) : 0; status = late >= 15 ? "Delayed" : past(f.actual_off) || past(f.actual_out) ? "En route" : "On time"; }
+  } else {
+    sched = hm(T(f.scheduled_out || f.scheduled_off));
+    est = hm(past(f.actual_out) || T(f.estimated_out) || T(f.scheduled_out));
+    const late = sched && est ? mins(est) - mins(sched) : 0;
+    status = f.cancelled ? "Cancelled" : past(f.actual_out) || past(f.actual_off) ? "Departed" : late >= 15 ? "Delayed" : "On time";
+  }
+  let note = "";
+  if (l.dir === "in" && !f.cancelled && (past(f.actual_off) || past(f.actual_out)) && !(past(f.actual_on) || past(f.actual_in))) {
+    const city = (f.origin && f.origin.city) || "", so = T(f.scheduled_out), ao = past(f.actual_out);
+    const dl = so && ao ? Math.round((ao - so) / 6e4) : Math.round((f.departure_delay || 0) / 60);
+    if (city) note = dl >= 10 ? `Left ${city} ${dl} min late` : `Left ${city} on time`;
+  }
+  const out = { status, sched, est, note };
+  return raw ? { ...out, flightaware: { ident: f.ident, status: f.status, from: f.origin && f.origin.code_iata, to: f.destination && f.destination.code_iata, out: [f.scheduled_out, f.estimated_out, f.actual_out], off: [f.scheduled_off, f.estimated_off, f.actual_off], on: [f.scheduled_on, f.estimated_on, f.actual_on], in: [f.scheduled_in, f.estimated_in, f.actual_in] } } : out;
+}
 // AeroDataBox times: {scheduledTime: {utc: "2026-12-18 02:30Z", local: ...}} (or the older scheduledTimeUtc)
 const tOf = (e, kind) => { if (!e) return 0; const v = (e[kind + "Time"] && e[kind + "Time"].utc) || e[kind + "TimeUtc"]; const t = v ? Date.parse(String(v).replace(" ", "T")) : 0; return isNaN(t) ? 0 : t; };
 const pickTimes = e => Object.fromEntries(["scheduled", "revised", "predicted", "runway"].map(k => [k, (e[k + "Time"] && e[k + "Time"].utc) || e[k + "TimeUtc"] || null]));
 // GET /flights?test=WN2931&date=2026-11-29&dir=in: look up any Southwest flight once, to check the key works
 async function flightTest(env, fn, date, dir) {
-  if (!env.AERODATABOX_KEY) return { ok: false, error: "AERODATABOX_KEY secret is not set" };
+  if (env.FLIGHTAWARE_KEY) {   // FlightAware only answers for flights from 10 days back to 2 days ahead
+    if (!/^(WN)?\d{1,4}$/i.test(fn || "") || !/^\d{4}-\d{2}-\d{2}$/.test(date || "")) return { ok: false, error: "use ?test=WN2931&date=2026-12-17&dir=in" };
+    try { const r = await lookUpFA(env, { fn: "WN" + fn.replace(/^WN/i, ""), date, hm: "12:00", dir: dir === "out" ? "out" : "in" }, true); return { ok: !r.error, source: "FlightAware", flight: "WN" + fn.replace(/^WN/i, ""), date, ...r }; }
+    catch (e) { return { ok: false, error: String(e.message || e) }; }
+  }
+  if (!env.AERODATABOX_KEY) return { ok: false, error: "No flight data key is set (FLIGHTAWARE_KEY or AERODATABOX_KEY)" };
   if (!/^(WN)?\d{1,4}$/i.test(fn || "") || !/^\d{4}-\d{2}-\d{2}$/.test(date || "")) return { ok: false, error: "use ?test=WN2931&date=2026-11-29&dir=in (dir: in = lands at DEN, out = leaves DEN)" };
   try { const r = await lookUp(env, { fn: "WN" + fn.replace(/^WN/i, ""), date, hm: "12:00", dir: dir === "out" ? "out" : "in" }, true); return { ok: !r.error, flight: "WN" + fn.replace(/^WN/i, ""), date, ...r }; }
   catch (e) { return { ok: false, error: String(e.message || e) }; }
