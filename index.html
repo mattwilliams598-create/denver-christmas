@@ -1697,8 +1697,11 @@ const applyRS=j=>{if(!j||!j.out)return;RS=j.out;store.set("dc-rs",RS);
  for(const k in MINE)if((MINE[k]==="out")===((RS[k]||[]).includes(me)))delete MINE[k];store.set("dc-mine",MINE);rerender();if(sheetOpen&&sheetIx)openRsvp(sheetIx)};
 const sendAns=async k=>{if(!rsvpOn()||!me||!MINE[k])return;
  try{const r=await fetch(RSVP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({person:me,key:k,status:MINE[k],plans:allPlans(),people:people.map(p=>p.name)})});applyRS(await r.json())}catch(err){}};
-let rsT=0;
-const refreshRsvp=async(force)=>{if(!rsvpOn()||document.hidden||(!force&&Date.now()-rsT<2*6e4))return;rsT=Date.now();
+let rsT=0,rsBusy=false,rsAgain=false;
+// everyone's RSVPs, dinners, ideas and photos: checked every 45 seconds while the app is open, and right away when it comes back to the front
+const refreshRsvp=async(force)=>{if(!rsvpOn()||document.hidden)return;if(rsBusy){if(force)rsAgain=true;return}if(!force&&Date.now()-rsT<45e3)return;
+ rsT=Date.now();rsBusy=true;try{await syncRsvp()}finally{rsBusy=false}if(rsAgain){rsAgain=false;refreshRsvp(true)}};
+const syncRsvp=async()=>{
  // once per app version, tell the sheet the current list of plans so its rows match the app (it drops rows for plans that are gone)
  const ver=typeof APP_VERSION==="string"?APP_VERSION:"";
  if(ver&&store.get("dc-plansync","")!==ver){try{const r=await fetch(RSVP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({plans:allPlans(),people:people.map(p=>p.name)})});applyRS(await r.json());store.set("dc-plansync",ver)}catch(err){}}
@@ -2340,12 +2343,14 @@ tick();show();draw();
 if(isStandalone()&&!me&&!store.get("dc-whoasked",false)){store.set("dc-whoasked",true);setTimeout(openWho,500)}
 setInterval(tick,30000);
 setInterval(()=>{const n=new Date();if(view==="today"&&n>=tSanta&&n<tSantaEnd)placeSanta(n)},1000);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshRsvp(true);tick()}});
+addEventListener("pageshow",e=>{if(e.persisted)refreshRsvp(true)});addEventListener("online",()=>refreshRsvp(true));
+setInterval(()=>refreshRsvp(),15000);
 }
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.12.02-74";
+const APP_VERSION="2026.12.02-75";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
