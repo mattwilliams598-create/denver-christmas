@@ -2002,7 +2002,7 @@ const TRAIL='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColo
 const LINKI='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>';
 const linkBtn=(u,name,hike)=>u?`<a class="ib" href="${escA(u)}" target="_blank" rel="noopener" aria-label="${esc(hike?"Trail details for "+name:"Link for "+name)}">${hike?TRAIL:LINKI}</a>`:"";
 const ideaRow=d=>`<li class="row"><span class="tx">${d.place||d.link?`<span class="acts mini fl">${d.place?dirBtn(d.place):""}${linkBtn(d.link,d.name,/alltrails/i.test(d.link||""))}</span>`:""}<b>${esc(d.name)}</b><small>${esc(`About ${d.drive} away · ${d.text}`)}</small></span></li>`;
-const userIdea=d=>`<li class="row"><span class="tx">${d.link?`<span class="acts mini fl">${linkBtn(d.link,d.title,/alltrails/i.test(d.link))}</span>`:""}<b>${esc(d.title)}</b>${d.note?`<small>${esc(d.note)}</small>`:""}<small class="by">Added by ${esc(d.by===me?"you":dn(d.by))}${d.pending?" · Saving…":""}</small>${d.by===me&&!d.pending?`<span class="ilink"><button type="button" class="chip gray" data-idel="${escA(d.id)}">Remove</button></span>`:""}</span></li>`;
+const userIdea=d=>{const mine=d.by===me&&!d.pending;return `<li class="row"><span class="tx">${d.link&&!mine?`<span class="acts mini fl">${linkBtn(d.link,d.title,/alltrails/i.test(d.link))}</span>`:""}<b>${esc(d.title)}</b>${d.note?`<small>${esc(d.note)}</small>`:""}<small class="by">Added by ${esc(d.by===me?"you":dn(d.by))}${d.pending?" · Saving…":""}</small></span>${mine?`<span class="acts">${d.link?linkBtn(d.link,d.title,/alltrails/i.test(d.link)):""}<button type="button" class="chip gray" data-idel="${escA(d.id)}">Remove</button></span>`:""}</li>`};
 const optRow=o=>`<li class="row"><span class="tx">${o.place?`<span class="acts mini fl">${dirBtn(o.place)}</span>`:""}<b>${esc(o.label)}</b>${o.note?`<small>${esc(o.note)}</small>`:(o.place?`<small>${esc(places[o.place].addr)}</small>`:"")}</span></li>`;
 /* a day: schedule, then options, then anything else worth knowing. Shared by Today and Week. */
 const dayBody=(x,isToday,now)=>{
@@ -2306,7 +2306,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.12.02-71";
+const APP_VERSION="2026.12.02-72";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
