@@ -113,6 +113,7 @@ h1,h2,h3,p{margin:0}
 .av{display:inline-grid;place-items:center;flex:none;border-radius:50%;background:linear-gradient(#aab0ba,#868b95);color:#fff;font-weight:600;box-shadow:0 0 0 2px var(--card);line-height:1}
 img.av{object-fit:cover;padding:0}
 .pfrow{display:flex;align-items:center;gap:16px;margin:16px 0 6px}
+.sq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 6px;padding:18px 10px;text-align:center}.sq img.av{display:block;margin:0 auto;object-fit:cover}.sq span.av{display:grid;place-items:center;margin:0 auto}.sq b{display:block;margin-top:7px;font-size:.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .crop{position:relative;width:min(100%,300px);aspect-ratio:1;margin:14px auto 0;border-radius:14px;overflow:hidden;background:#111;touch-action:none;cursor:grab}
 .crop img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
 .cpring{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 400px rgba(0,0,0,.55);border:1.5px solid rgba(255,255,255,.85);pointer-events:none}
@@ -2128,6 +2129,7 @@ const renderPack=()=>{
 const renderInfo=()=>{
  let o="";
  o+=`<div class="sh"><h2>Profile</h2></div><div class="card"><ul class="list"><li class="row">${me?av(me,44):""}<span class="tx"><b>${me?esc(dn(me)):"Who are you?"}</b><small class="one">${me?(myStay?`Staying at ${esc(fromName(myStay))}`:"Staying elsewhere"):"Pick your name to get started"}</small></span><span class="acts"><button type="button" class="chip" ${me?"data-prof":"data-who"}>${me?"Edit":"Choose"}</button></span></li></ul></div>`;
+ o+=`<div class="sh"><h2>The squad</h2></div><div class="card sq">${people.map(p=>`<div>${av(p.name,64)}<b>${esc(dn(p.name))}</b></div>`).join("")}</div>`;
  {const gs=people.filter(p=>p.guest),gn=Object.keys(PROF).filter(n=>PROF[n]&&PROF[n].stay==="gone"&&!people.some(p=>p.name===n));if(me==="Matt"&&(gs.length||gn.length)&&rsvpOn())o+=`<div class="sh"><h2>Added guests</h2></div><p class="secsub">People who added themselves. Only you see this.</p><div class="card"><ul class="list">${gs.map(p=>`<li class="row">${av(p.name,36)}<span class="tx"><b>${esc(dn(p.name))}</b><small>Staying at ${esc(fromName(p.stay)||"another place")}</small></span><span class="acts"><button type="button" class="chip gray" data-gdel="${escA(p.name)}">Remove</button></span></li>`).join("")}${gn.map(n=>`<li class="row gone">${av(n,36)}<span class="tx"><b>${esc(dn(n))}</b><small>Removed</small></span><span class="acts"><button type="button" class="chip" data-gback="${escA(n)}">Add back</button></span></li>`).join("")}</ul></div>`}
  {const nights=days.filter(x=>dinEv(x)||x.ev.some(e=>e.allHands));if(nights.length&&rsvpOn())o+=`<div class="sh"><h2>Dinner rotation</h2></div><p class="secsub">Each household claims a night to cook or take everyone out.</p><div class="card"><ul class="list">${nights.map(x=>{const ah=!dinEv(x)&&x.ev.find(e=>e.allHands);
   if(ah)return `<li class="row"><span class="tx"><b>${esc(ah.label)}</b><small>${esc(`${x.d}, ${x.n}`)}${ah.at?" · "+clock(ah.at):""}<span class="hostc">${HANDS}${esc(ah.allHands)}</span></small></span></li>`;
@@ -2354,7 +2356,7 @@ setInterval(()=>refreshRsvp(),2500);
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.12.02-76";
+const APP_VERSION="2026.12.02-77";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
