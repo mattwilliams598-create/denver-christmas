@@ -1612,6 +1612,7 @@ const shortList=a=>a.length>3?listN([...a.slice(0,2),`${a.length-2} more`]):list
 const you=a=>{const i=a.indexOf(me);return i<0?a:["you",...a.filter(n=>n!==me)]};
 applyDin();
 /* PROFILES: each person can set the name the family sees and a photo. Both live in the same Google Sheet. */
+let PSIG=store.get("dc-psig",""),SPH=store.get("dc-sph",{});   // the sheet's photo fingerprint and its photos as last sent
 let PROF=store.get("dc-prof",{}),pfPhoto,PROFP=store.get("dc-profp",null);if(PROFP&&!PROFP.who)PROFP=null;   // PROFP: my profile edit the sheet hasn't confirmed
 const setNames=()=>{const map={};people.forEach(p=>{const d=PROF[p.name]&&PROF[p.name].name;if(d&&d!==p.name)map[p.name]=d});const ks=Object.keys(map);NAMES=ks.length?{map,rx:new RegExp("\\b("+ks.join("|")+")\\b","g")}:null};
 setNames();
@@ -1689,6 +1690,9 @@ const allPlans=()=>days.flatMap(x=>x.ev.filter(e=>canRsvp(x,e)&&anchorOf(x,e)===
 const applyRS=j=>{if(!j||!j.out)return;RS=j.out;store.set("dc-rs",RS);
  if(Array.isArray(j.ideas)){IDEAS=j.ideas;store.set("dc-ideas",IDEAS);mergeIdeas()}
  if(j.dinners){DIN=j.dinners;store.set("dc-din",DIN);for(const k in DINP){const q=DINP[k],v=DIN[k];if(q.clear?!v:v&&v.host===q.host&&v.plan===q.plan&&v.what===q.what&&v.at===q.at)delete DINP[k]}store.set("dc-dinp",DINP)}if(j.profiles){const mine=me&&PROF[me];PROF={...j.profiles};
+  if(j.psame)for(const n in PROF)PROF[n]={...PROF[n],photo:SPH[n]||""};   // photos unchanged since last time: use the ones the sheet sent then
+  else{SPH={};for(const n in PROF)if(PROF[n]&&PROF[n].photo)SPH[n]=PROF[n].photo;store.set("dc-sph",SPH)}
+  PSIG=j.psig||"";store.set("dc-psig",PSIG);
   for(const n in PROF)if(PROF[n]&&PROF[n].photo&&!PHOTO_OK.test(PROF[n].photo))PROF[n]={...PROF[n],photo:""};
   if(me&&PROF[me]&&PROF[me].stay==="gone"){store.set("dc-removed",me);me="";store.set("dc-me","");PROFP=null;store.set("dc-profp",null);dropPush()}   // Matt took this name off the trip
   else{if(PROFP&&PROFP.who!==me){PROFP=null;store.set("dc-profp",null)}if(PROFP){const sv=PROF[me]||{};if((sv.name||"")===(PROFP.name||"")&&(sv.photo||"")===(PROFP.photo||"")){PROFP=null;store.set("dc-profp",null)}else PROF[me]={...sv,name:PROFP.name||"",photo:PROFP.photo||""}}
@@ -1698,8 +1702,8 @@ const applyRS=j=>{if(!j||!j.out)return;RS=j.out;store.set("dc-rs",RS);
 const sendAns=async k=>{if(!rsvpOn()||!me||!MINE[k])return;
  try{const r=await fetch(RSVP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({person:me,key:k,status:MINE[k],plans:allPlans(),people:people.map(p=>p.name)})});applyRS(await r.json())}catch(err){}};
 let rsT=0,rsBusy=false,rsAgain=false;
-// everyone's RSVPs, dinners, ideas and photos: checked every 45 seconds while the app is open, and right away when it comes back to the front
-const refreshRsvp=async(force)=>{if(!rsvpOn()||document.hidden)return;if(rsBusy){if(force)rsAgain=true;return}if(!force&&Date.now()-rsT<45e3)return;
+// everyone's RSVPs, dinners, ideas and photos: checked every 10 seconds while the app is open, and right away when it comes back to the front
+const refreshRsvp=async(force)=>{if(!rsvpOn()||document.hidden)return;if(rsBusy){if(force)rsAgain=true;return}if(!force&&Date.now()-rsT<9e3)return;
  rsT=Date.now();rsBusy=true;try{await syncRsvp()}finally{rsBusy=false}if(rsAgain){rsAgain=false;refreshRsvp(true)}};
 const syncRsvp=async()=>{
  // once per app version, tell the sheet the current list of plans so its rows match the app (it drops rows for plans that are gone)
@@ -1709,7 +1713,7 @@ const syncRsvp=async()=>{
  for(const k of Object.keys(DINP))await sendDin(k);
  await sendIdeas();
  if(PROFP&&PROFP.who===me)await sendProfile(PROFP);
- try{const r=await fetch(RSVP_URL+"?t="+Date.now());applyRS(await r.json())}catch(err){}};
+ try{const r=await fetch(RSVP_URL+"?t="+Date.now()+(PSIG?"&ph="+encodeURIComponent(PSIG):""));applyRS(await r.json())}catch(err){}};
 const answer=(ix,st)=>{const {x,e}=byIx(ix);if(!me){afterMe=()=>answer(ix,st);openWho();return}
  const k=evKey(x,e);MINE[k]=st;store.set("dc-mine",MINE);rerender();if(sheetOpen&&sheetIx)openRsvp(sheetIx);sendAns(k)};
 
@@ -2345,12 +2349,12 @@ setInterval(tick,30000);
 setInterval(()=>{const n=new Date();if(view==="today"&&n>=tSanta&&n<tSantaEnd)placeSanta(n)},1000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshRsvp(true);tick()}});
 addEventListener("pageshow",e=>{if(e.persisted)refreshRsvp(true)});addEventListener("online",()=>refreshRsvp(true));
-setInterval(()=>refreshRsvp(),15000);
+setInterval(()=>refreshRsvp(),2500);
 }
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.12.02-75";
+const APP_VERSION="2026.12.02-76";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>

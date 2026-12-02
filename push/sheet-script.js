@@ -193,9 +193,24 @@ function saveDin_(dn, d) {
 
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
-function doGet() {
+// A fingerprint of everyone's photos. Phones send back the one they have, and when nothing has changed the
+// photos are left out of the answer, so checking every few seconds costs almost no data.
+function photoSig_(prof) {
+  const s = Object.keys(prof).sort().map(n => n + "|" + (prof[n].photo || "")).join("\n");
+  return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, s, Utilities.Charset.UTF_8)).slice(0, 16);
+}
+function profOut_(prof, ph) {
+  const sig = photoSig_(prof);
+  if (ph !== sig) return { profiles: prof, psig: sig };
+  const lite = {};
+  for (const n in prof) { lite[n] = Object.assign({}, prof[n]); delete lite[n].photo; }
+  return { profiles: lite, psig: sig, psame: true };
+}
+
+function doGet(e) {
   const { sh, pr, dn, id } = setup_();
-  return json_({ v: 9, out: read_(sh), profiles: readProf_(pr), dinners: readDin_(dn), ideas: readIdeas_(id), updated: new Date().toISOString() });
+  const ph = e && e.parameter ? String(e.parameter.ph || "") : "";
+  return json_(Object.assign({ v: 10, out: read_(sh), dinners: readDin_(dn), ideas: readIdeas_(id), updated: new Date().toISOString() }, profOut_(readProf_(pr), ph)));
 }
 
 function doPost(e) {
@@ -232,6 +247,6 @@ function doPost(e) {
         lg.appendRow([new Date(), b.person, sh.getRange(r + 1, 2).getDisplayValue() + " · " + sh.getRange(r + 1, 3).getDisplayValue(), b.status === "out" ? "Sitting out" : "Going"]);
       }
     }
-    return json_({ v: 9, out: read_(sh), profiles: readProf_(pr), dinners: readDin_(dn), ideas: readIdeas_(id), updated: new Date().toISOString() });
+    return json_(Object.assign({ v: 10, out: read_(sh), dinners: readDin_(dn), ideas: readIdeas_(id), updated: new Date().toISOString() }, profOut_(readProf_(pr), "")));
   } finally { lock.releaseLock(); }
 }
