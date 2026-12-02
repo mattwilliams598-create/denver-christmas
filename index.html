@@ -234,7 +234,7 @@ li.row[data-rsvp]{cursor:pointer}
 .sched .row .tx{min-width:0}
 .row .tx small.fln{color:var(--soft);font-weight:500}
 .acts.mini.fl{display:block;float:right;margin:-3px -4px 2px 10px}
-.acts.mini.fl .ib{width:28px;height:28px}.acts.mini.fl .ib svg{width:15px;height:15px}
+.acts.mini.fl .ib{width:28px;height:28px}.acts.mini.fl .ib svg{width:15px;height:15px}.ib svg.trl{width:21px;height:21px}.acts.mini.fl .ib svg.trl{width:19px;height:19px}
 small.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sched .row .tx>b+small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sched .rsvpl{margin-top:8px}
@@ -2025,7 +2025,7 @@ const hostTag=(x,e,tag)=>{if(!e.host)return "";const d=dinOf(x.date);
 const claimBtn=(x,e)=>(e.dinner||e.hostable)&&!dinOf(x.date)&&!dayPast(x)&&rsvpOn()?`<span class="rsvpl"><button type="button" class="gopill" data-dclaim="${x.date}">Claim dinner</button></span>`:"";
 // "More to do": the trip's own ideas, then ideas people added in the app (stored in the sheet's Ideas tab)
 // a link sits as a small round icon under the directions button: a trail for hikes, a chain link otherwise
-const TRAIL='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 19.5 8.6 9.2l3.6 5.4 2.3-3.4 7.5 8.3z"/><circle fill="currentColor" cx="17" cy="5.5" r="2"/></svg>';
+const TRAIL='<svg class="trl" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M1 19.5 8.6 4.5l3.8 7.6 2.4-4.4 8.2 11.8z"/></svg>';
 const LINKI='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>';
 const linkBtn=(u,name,hike)=>u?`<a class="ib" href="${escA(u)}" target="_blank" rel="noopener" aria-label="${esc(hike?"Trail details for "+name:"Link for "+name)}">${hike?TRAIL:LINKI}</a>`:"";
 const ideaRow=d=>`<li class="row"><span class="tx">${d.place||d.link?`<span class="acts mini fl">${d.place?dirBtn(d.place):""}${linkBtn(d.link,d.name,/alltrails/i.test(d.link||""))}</span>`:""}<b>${esc(d.name)}</b><small>${esc(`About ${d.drive} away · ${d.text}`)}</small></span></li>`;
@@ -2345,7 +2345,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.12.02-73";
+const APP_VERSION="2026.12.02-74";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
