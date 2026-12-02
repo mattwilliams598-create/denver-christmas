@@ -112,7 +112,12 @@ h1,h2,h3,p{margin:0}
 .stay h3{font-size:1.05rem;font-weight:700}
 .av{display:inline-grid;place-items:center;flex:none;border-radius:50%;background:linear-gradient(#aab0ba,#868b95);color:#fff;font-weight:600;box-shadow:0 0 0 2px var(--card);line-height:1}
 img.av{object-fit:cover;padding:0}
-.pfrow{display:flex;align-items:center;gap:16px;margin:16px 0 6px}.pfbtns{display:flex;flex-wrap:wrap;gap:8px}
+.pfrow{display:flex;align-items:center;gap:16px;margin:16px 0 6px}
+.crop{position:relative;width:min(100%,300px);aspect-ratio:1;margin:14px auto 0;border-radius:14px;overflow:hidden;background:#111;touch-action:none;cursor:grab}
+.crop img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.cpring{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 400px rgba(0,0,0,.55);border:1.5px solid rgba(255,255,255,.85);pointer-events:none}
+.cpzoom{display:flex;align-items:center;gap:12px;width:min(100%,300px);margin:14px auto 0;color:var(--soft)}
+.cpzoom input{flex:1;accent-color:var(--tint)}.cpzoom .big svg{width:22px;height:22px}.pfbtns{display:flex;flex-wrap:wrap;gap:8px}
 .chip.gray{background:rgba(118,118,128,.14);color:var(--ink)}
 label.chip{display:inline-flex;align-items:center}
 .fld{display:block;width:100%;margin-top:6px;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:rgba(118,118,128,.12);font:inherit;font-size:1rem;color:var(--ink)}
@@ -1613,16 +1618,38 @@ setNames();
 const dn=n=>n;
 const PHOTO_OK=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/;   // a photo is only ever a plain JPEG; anything else is ignored
 const av=(n,s)=>{const ph=PROF[n]&&PROF[n].photo;return ph&&PHOTO_OK.test(ph)?`<img class="av" src="${ph}" alt="" style="width:${s}px;height:${s}px">`:`<span class="av" style="width:${s}px;height:${s}px;font-size:${Math.round(s*.42)}px" aria-hidden="true">${esc(((NAMES&&NAMES.map[n])||n)[0])}</span>`};
+const PHOTO_S=`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/></svg>`;
 const squarePhoto=file=>new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const z=Math.min(img.naturalWidth,img.naturalHeight),c=document.createElement("canvas");c.width=c.height=160;
  c.getContext("2d").drawImage(img,(img.naturalWidth-z)/2,(img.naturalHeight-z)/2,z,z,0,0,160,160);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",.8))};img.onerror=rej;img.src=u});
 const openProfile=()=>{if(!me){openWho();return}sheetIx=null;pfPhoto=undefined;const has=!!(PROF[me]&&PROF[me].photo);
- showSheet(`<div class="pad" style="padding-top:28px"><h2 class="fest dtitle" id="sheetT" style="font-size:1.7rem">Your profile</h2>
+ showSheet(`<div class="pad" style="padding-top:28px"><div id="pfMain"><h2 class="fest dtitle" id="sheetT" style="font-size:1.7rem">Your profile</h2>
  <div class="pfrow"><span class="pfav" id="pfAv">${av(me,84)}</span><span class="pfbtns"><label class="chip">Choose photo<input type="file" accept="image/*" id="pfFile" hidden></label>${has?`<button type="button" class="chip gray" data-pfrm>Remove</button>`:""}</span></div>
+ <p class="note derr" id="pfErr" role="alert"></p>
  <label class="q" for="pfName">Name</label><input id="pfName" class="fld" maxlength="20" autocomplete="nickname" value="${esc(dn(me))}" placeholder="${esc(me)}">
  <p class="note" style="font-size:.84rem;margin-top:6px">This is how the family sees you in Who's going.</p>
  <div class="btns" style="margin-top:18px"><button type="button" class="btn" data-pfsave>Save</button><button type="button" class="btn sec" id="sheetX">Cancel</button></div>
- <p style="text-align:center;margin-top:14px"><button type="button" class="lnk" data-who>Not ${esc(me)}? Switch person</button></p></div>`);
- $("pfFile").onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{pfPhoto=await squarePhoto(f);$("pfAv").innerHTML=`<img class="av" src="${pfPhoto}" alt="" style="width:84px;height:84px">`}catch(err){}}};
+ <p style="text-align:center;margin-top:14px"><button type="button" class="lnk" data-who>Not ${esc(me)}? Switch person</button></p></div>
+ <div id="pfCrop" hidden><h2 class="fest dtitle" style="font-size:1.7rem">Move and scale</h2><p class="note" style="margin-top:4px">Drag to move. Pinch or use the slider to zoom.</p>
+ <div class="crop" id="cpStage"><img id="cpImg" alt=""><span class="cpring" aria-hidden="true"></span></div>
+ <div class="cpzoom"><span aria-hidden="true">${PHOTO_S}</span><input type="range" id="cpZoom" min="1" max="4" step="0.01" value="1" aria-label="Zoom"><span aria-hidden="true" class="big">${PHOTO_S}</span></div>
+ <div class="btns" style="margin-top:14px"><button type="button" class="btn" data-cpok>Choose</button><button type="button" class="btn sec" data-cpx>Cancel</button></div></div></div>`);
+ $("pfFile").onchange=ev=>{const f=ev.target.files[0];ev.target.value="";if(f)startCrop(f)}};
+/* move and scale: drag to move, pinch (or the slider) to zoom, then the circle becomes the photo */
+let CP=null;
+const startCrop=file=>{const img=$("cpImg"),u=URL.createObjectURL(file);img.onload=()=>{URL.revokeObjectURL(u);
+  $("pfMain").hidden=true;$("pfCrop").hidden=false;const S=$("cpStage").clientWidth;
+  CP={S,w:img.naturalWidth,h:img.naturalHeight,base:S/Math.min(img.naturalWidth,img.naturalHeight),z:1,x:0,y:0,pts:new Map()};
+  CP.x=(S-CP.w*CP.base)/2;CP.y=(S-CP.h*CP.base)/2;$("cpZoom").value="1";cpDraw()};
+ img.onerror=()=>{URL.revokeObjectURL(u);$("pfErr").textContent=/hei[cf]/i.test(file.type+file.name)?"This browser can't open HEIC photos. Pick it on your iPhone, or choose a JPEG or PNG.":"Couldn't open that photo. Try another one."};
+ $("pfErr").textContent="";img.src=u};
+const cpClamp=()=>{const k=CP.base*CP.z;CP.x=Math.min(0,Math.max(CP.S-CP.w*k,CP.x));CP.y=Math.min(0,Math.max(CP.S-CP.h*k,CP.y))};
+const cpDraw=()=>{cpClamp();$("cpImg").style.transform=`translate(${CP.x}px,${CP.y}px) scale(${CP.base*CP.z})`};
+const cpZoomTo=(z,fx,fy)=>{z=Math.min(4,Math.max(1,z));const k0=CP.base*CP.z,k1=CP.base*z;   // keep the point under (fx,fy) still
+ CP.x=fx-(fx-CP.x)*k1/k0;CP.y=fy-(fy-CP.y)*k1/k0;CP.z=z;$("cpZoom").value=String(z);cpDraw()};
+const cpDone=ok=>{if(ok&&CP){const k=CP.base*CP.z,c=document.createElement("canvas");c.width=c.height=160;
+  c.getContext("2d").drawImage($("cpImg"),-CP.x/k,-CP.y/k,CP.S/k,CP.S/k,0,0,160,160);pfPhoto=c.toDataURL("image/jpeg",.8);
+  $("pfAv").innerHTML=`<img class="av" src="${pfPhoto}" alt="" style="width:84px;height:84px">`}
+ CP=null;$("pfCrop").hidden=true;$("pfMain").hidden=false;$("cpImg").removeAttribute("src")};
 const sendProfile=async next=>{if(!rsvpOn()||!me||!next||(next.who&&next.who!==me))return;try{const r=await fetch(RSVP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({person:me,profile:{name:next.name||"",photo:next.photo||""},people:people.map(p=>p.name)})});applyRS(await r.json())}catch(err){}};
 const saveProfile=async()=>{const nm=($("pfName").value||"").trim().slice(0,20),cur=PROF[me]||{};
  const next={name:nm&&nm!==me?nm:"",photo:pfPhoto===undefined?(cur.photo||""):pfPhoto};
@@ -2225,6 +2252,18 @@ $("sheetBg").addEventListener("click",()=>closeSheet());
 addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet()});
 /* drag the sheet down to close; the page underneath never moves */
 // Each touch is either a scroll or a drag, decided once the finger has moved 8px and never switched mid-gesture:
+{const st=()=>$("cpStage");
+ document.addEventListener("pointerdown",e=>{if(!CP||!e.target.closest("#cpStage"))return;const r=st().getBoundingClientRect();CP.pts.set(e.pointerId,{x:e.clientX-r.left,y:e.clientY-r.top});st().setPointerCapture(e.pointerId)});
+ document.addEventListener("pointermove",e=>{if(!CP||!CP.pts.has(e.pointerId))return;const r=st().getBoundingClientRect(),p={x:e.clientX-r.left,y:e.clientY-r.top};
+  if(CP.pts.size===1){const q=CP.pts.get(e.pointerId);CP.x+=p.x-q.x;CP.y+=p.y-q.y;CP.pts.set(e.pointerId,p);cpDraw();return}
+  const [a,b]=[...CP.pts.values()],d0=Math.hypot(a.x-b.x,a.y-b.y),m0={x:(a.x+b.x)/2,y:(a.y+b.y)/2};CP.pts.set(e.pointerId,p);
+  const [c,d]=[...CP.pts.values()],d1=Math.hypot(c.x-d.x,c.y-d.y),m1={x:(c.x+d.x)/2,y:(c.y+d.y)/2};
+  CP.x+=m1.x-m0.x;CP.y+=m1.y-m0.y;if(d0>0)cpZoomTo(CP.z*d1/d0,m1.x,m1.y);else cpDraw()});
+ const up=e=>{if(CP)CP.pts.delete(e.pointerId)};document.addEventListener("pointerup",up);document.addEventListener("pointercancel",up);
+ document.addEventListener("input",e=>{if(CP&&e.target.id==="cpZoom")cpZoomTo(+e.target.value,CP.S/2,CP.S/2)});
+ document.addEventListener("wheel",e=>{if(!CP||!e.target.closest("#cpStage"))return;e.preventDefault();const r=st().getBoundingClientRect();cpZoomTo(CP.z*Math.exp(-e.deltaY/300),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+ for(const ev of["touchstart","touchmove"])document.addEventListener(ev,e=>{if(CP&&e.target.closest("#cpStage")){e.stopPropagation();if(ev==="touchmove"&&e.cancelable)e.preventDefault()}},{capture:true,passive:false});
+ document.addEventListener("click",e=>{if(e.target.closest("[data-cpok]"))cpDone(true);else if(e.target.closest("[data-cpx]"))cpDone(false)})}
 // a drag only when the sheet was already at its top and the first move is downward. Inputs and pickers just scroll.
 {let y0=null,d=0,mode="",top0=0;const sh=$("sheet"),bg=$("sheetBg");
  const stop=e=>{if(e.cancelable)e.preventDefault()};
@@ -2306,7 +2345,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.12.02-72";
+const APP_VERSION="2026.12.02-73";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
