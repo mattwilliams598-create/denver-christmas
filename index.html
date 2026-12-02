@@ -1707,9 +1707,10 @@ const openIdea=()=>{closeMenu();if(!me){afterMe=openIdea;openWho();return}sheetI
  <label class="q" for="iLink" style="display:block">Link <span class="optl">Optional</span></label><input id="iLink" class="fld" type="url" inputmode="url" autocapitalize="off" maxlength="400" placeholder="https://">
  <p class="note derr" id="iErr" role="alert"></p>
  <div class="btns"><button type="button" class="btn" data-ideasave>Add Idea</button><button type="button" class="btn sec" id="sheetX">Cancel</button></div></div>`)};
-const sendIdeas=async()=>{if(!IDEAP.length||!rsvpOn()||!me)return;const q=IDEAP[0];
+let IDEAB=false;   // one idea upload at a time, so a retry can't post the same idea twice
+const sendIdeas=async()=>{if(IDEAB||!IDEAP.length||!rsvpOn()||!me)return;IDEAB=true;let ok=false;const q=IDEAP[0];
  try{const r=await fetch(RSVP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({person:me,idea:q.remove?{remove:q.remove}:{title:q.title,note:q.note,link:q.link},plans:allPlans(),people:people.map(p=>p.name)})});const j=await r.json();
-  if(j&&Array.isArray(j.ideas)){IDEAP=IDEAP.slice(1);store.set("dc-ideap",IDEAP);applyRS(j);if(IDEAP.length)sendIdeas()}}catch(err){}};
+  if(j&&Array.isArray(j.ideas)){IDEAP=IDEAP.slice(1);store.set("dc-ideap",IDEAP);applyRS(j);ok=true}}catch(err){}IDEAB=false;if(ok&&IDEAP.length)sendIdeas()};
 const saveIdea=()=>{const t=($("iTitle").value||"").trim().replace(/\s+/g," "),n=($("iNote").value||"").trim().replace(/\s+/g," ");let l=($("iLink").value||"").trim();
  if(!t){$("iErr").textContent="Add the idea first.";$("iTitle").focus();return}
  if(l&&!/^https?:\/\//i.test(l))l="https://"+l;if(l&&!/^https:\/\/\S+\.\S+/.test(l)){$("iErr").textContent="That link doesn't look right.";return}
@@ -2305,7 +2306,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.11.30-70";
+const APP_VERSION="2026.12.02-71";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
