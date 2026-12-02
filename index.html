@@ -1334,7 +1334,8 @@ button.btn{cursor:pointer}
  "people": [
   {
    "name": "Matt",
-   "stay": "home"
+   "stay": "home",
+   "full": "Matt Williams"
   },
   {
    "name": "Susan",
@@ -1675,7 +1676,7 @@ const openPerson=n=>{const p=people.find(q=>q.name===n);if(!p)return;sheetIx=nul
  if(hosting.length)rows+=row("Hosting",hosting.map(h=>`<b>${esc(h)}</b>`).join(""));
  if(out.length)rows+=row("Sitting out",out.map(h=>`<small class="dk2">${esc(h)}</small>`).join(""));
  if(mine.length)rows+=row("Ideas",mine.map(h=>`<small class="dk2">${esc(h)}</small>`).join(""));
- showSheet(`<div class="pad pp"><div class="ppav">${av(n,104)}</div><h2 class="fest dtitle" id="sheetT">${esc(dn(n))}</h2>${NAMES&&NAMES.map[n]?`<p class="note">${n.replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";")}</p>`:""}${hh.length?`<p class="note">With ${esc(hh.map(dn).join(" and "))}</p>`:""}
+ showSheet(`<div class="pad pp"><div class="ppav">${av(n,104)}</div><h2 class="fest dtitle" id="sheetT">${esc(dn(n))}</h2>${p.full||(NAMES&&NAMES.map[n])?`<p class="note">${String(p.full||n).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";")}</p>`:""}${hh.length?`<p class="note">With ${esc(hh.map(dn).join(" and "))}</p>`:""}
   ${rows?`<ul class="list card pcard">${rows}</ul>`:""}
   <div class="btns" style="margin-top:16px">${n===me?`<button type="button" class="btn" data-prof>Edit profile</button>`:""}<button type="button" class="btn sec" id="sheetX">Done</button></div></div>`)};
 const stack=(ns,s=22)=>`<span class="stack" aria-hidden="true">${ns.slice(0,3).map(n=>av(n,s)).join("")}</span>`;
@@ -2378,7 +2379,7 @@ setInterval(()=>refreshRsvp(),2500);
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.12.02-79";
+const APP_VERSION="2026.12.02-80";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
