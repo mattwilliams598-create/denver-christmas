@@ -1577,7 +1577,8 @@ const editsOf=(pre,base,keys,P)=>{const out=[],gone=[];
 // (bookings stays the same array, so everything that reads it, like the Booked tag on a plan, sees the change)
 const applyEdits=()=>{const P=effPlans(),b=editsOf("bk|",BK0,BKKEYS,P);bookings.length=0;bookings.push(...b.out);BKGONE=b.gone;
  for(const k in BK)delete BK[k];for(const x of bookings)BK[x.id]=x;const st=editsOf("st|",ST0,STKEYS,P);SHOWST=st.out;STGONE=st.gone;
- for(const x of days)for(const e of x.ev){const o=e.booking&&P["bk|"+e.booking],own=P[e.id];
+ for(const x of days)for(const e of x.ev){const bk=e.booking&&BK[e.booking];if(bk){bk.date=x.date;if(e.at)bk.at=e.at}   // the plan owns a reservation's day and time
+  const o=e.booking&&P["bk|"+e.booking],own=P[e.id];
   if(o&&!o.del&&"dir" in o&&!(own&&("dir" in own||"place" in own))){if(e.rsvp==null)e.rsvp=canRsvp(x,e);e.place=o.place||null;e.dir=o.dir||""}   // a reservation's new address goes to its plan, unless the plan has its own
   if(!e.place&&e.dir){if(!e.from){const pv=x.ev.slice(0,x.ev.indexOf(e)).reverse().find(q=>(q.place&&q.place!=="den")||q.dir);e.from=pv?pv.place||pv.dir:"home"}   // a plan someone added leaves from the plan before it
    const m=DRVD[drvdKey(x,e)];if(m!=null)e.drive=m;else delete e.drive}}   // the old drive time no longer fits
@@ -1761,7 +1762,10 @@ const applyDin=()=>{for(const x of days){const e=dinEv(x);if(!e)continue;const d
   if(/^\d\d:\d\d$/.test(d.at))e.at=d.at;
   if(d.dir)e.dir=d.dir;   // the host's own directions (an address or Maps link) win over the trip's
   if(d.plan==="out"){const o=(x.dinOpts||[]).find(o=>o.label===d.what);e.show=o&&o.show||(d.what?`Dinner at ${d.what}`:"Dinner out");if(o&&o.place)e.place=o.place;e.host=`${who} ${are} hosting`}
-  else{const oh=(x.dinOpts||[]).find(o=>o.plan==="home");e.show=oh&&oh.show||"Dinner at the house";if(myStay!=="home")e.place="home";e.host=`${who} ${are} cooking`;if(d.what)e.note=d.what}}};
+  else{const oh=(x.dinOpts||[]).find(o=>o.plan==="home");e.show=d.dir?"Dinner":oh&&oh.show||"Dinner at the house";if(myStay!=="home"&&!d.dir)e.place="home";/* a host who gave directions isn't at the house */e.host=`${who} ${are} cooking`;if(d.what)e.note=d.what}}for(const x of days)timeSort(x)};
+// plans with a set time run in time order (a claimed dinner's time, or an added plan whose saved spot no longer fits);
+// plans without one keep their places between them
+const timeSort=x=>{const ix=[],tm=[];x.ev.forEach((e,i)=>{if(e.at){ix.push(i);tm.push(e)}});tm.sort((a,b)=>a.at<b.at?-1:a.at>b.at?1:0);ix.forEach((i,k)=>{x.ev[i]=tm[k]})};
 const rsvpOn=()=>!!RSVP_URL&&people.length>0;
 // plans that go together (same grp) share one answer, kept on the group's first plan
 const grpName=g=>(T.groups||{})[g]||g;
@@ -1841,8 +1845,9 @@ const openPerson=n=>{const p=people.find(q=>q.name===n);if(!p)return;sheetIx=nul
   ${rows?`<ul class="list card pcard">${rows}</ul>`:""}
   <div class="btns" style="margin-top:16px">${n===me?`<button type="button" class="btn" data-prof>Edit profile</button>`:""}<button type="button" class="btn sec" id="sheetX">Done</button></div></div>`)};
 const stack=(ns,s=22)=>`<span class="stack" aria-hidden="true">${ns.slice(0,3).map(n=>av(n,s)).join("")}</span>`;
-const ixOf=(x,e)=>`${days.indexOf(x)}:${x.ev.indexOf(e)}`;
-const byIx=v=>{const [d,i]=String(v).split(":").map(Number);return {x:days[d],e:days[d].ev[i]}};
+// a plan is found by its id, never its place in the day: syncs add, move and delete plans while a sheet is open
+const ixOf=(x,e)=>escA(e.id);
+const byIx=v=>findPlan(String(v))||{};
 const rsvpRest=(x,e)=>{const o=outOf(x,e),g=goingOf(x,e),others=o.filter(n=>n!==me);
  if(!o.length)return "Everyone's going";if(!g.length)return "No one's going";
  return others.length<=g.length?(others.length?`${g.length} going · ${shortList(others.map(dn))} out`:`${g.length} going`):`${g.length} going: ${shortList(g.includes(me)?[...g.filter(n=>n!==me).map(dn),"you"]:g.map(dn))}`};
@@ -1862,10 +1867,10 @@ const upStrip=(x,e)=>{if(!rsvpOn()||!canRsvp(x,e))return "";const a=anchorOf(x,e
  return `<div class="upr"><button type="button" class="upw" data-open="${ix}">${stack(goingOf(x,e))}<span class="t">${esc(rsvpRest(x,e))}</span></button>${canAns?`<button type="button" class="gopill${out?" out":""}" data-pill="${ix}" aria-haspopup="menu" aria-expanded="false">${pillLabel(x,e)}${CHEVD}</button>`:""}</div>`};
 let menuFor=null;
 const closeMenu=()=>{const m=$("pmenu");if(m)m.remove();if(menuFor){menuFor.setAttribute("aria-expanded","false");menuFor=null}};
-const openMenu=btn=>{closeMenu();const ix=btn.dataset.pill,{x,e}=byIx(ix);if(!me){afterMe=()=>openRsvp(ix);openWho();return}
+const openMenu=btn=>{closeMenu();const ix=btn.dataset.pill,{x,e}=byIx(ix);if(!e)return;if(!me){afterMe=()=>openRsvp(ix);openWho();return}
  const out=outOf(x,e).includes(me),n=membersOf(x,e).length,r=btn.getBoundingClientRect();
  const m=document.createElement("div");m.id="pmenu";m.setAttribute("role","menu");
- m.innerHTML=`${[["in","Going",!out],["out","Sitting out",out]].map(([v,l,on])=>`<button type="button" role="menuitemradio" aria-checked="${on}" data-ans="${v}" data-ix="${ix}"><span class="ck">${on?"✓":""}</span>${l}</button>`).join("")}${n>1?`<p>Covers ${n===2?"both plans":"all "+n+" plans"}</p>`:""}<button type="button" class="mi2" data-open="${ix}">See who's going</button>`;
+ m.innerHTML=`${[["in","Going",!out],["out","Sitting out",out]].map(([v,l,on])=>`<button type="button" role="menuitemradio" aria-checked="${on}" data-ans="${v}" data-ix="${escA(ix)}"><span class="ck">${on?"✓":""}</span>${l}</button>`).join("")}${n>1?`<p>Covers ${n===2?"both plans":"all "+n+" plans"}</p>`:""}<button type="button" class="mi2" data-open="${ix}">See who's going</button>`;
  document.body.appendChild(m);const mw=m.offsetWidth,mh=m.offsetHeight;
  m.style.left=Math.max(12,Math.min(innerWidth-mw-12,r.left))+"px";m.style.top=(r.bottom+6+mh>innerHeight-90?r.top-6-mh:r.bottom+6)+"px";
  btn.setAttribute("aria-expanded","true");menuFor=btn;m.querySelector("button").focus({preventScroll:true})};
@@ -1898,7 +1903,7 @@ const syncRsvp=async()=>{
  await sendIdeas();
  if(PROFP&&PROFP.who===me)await sendProfile(PROFP);
  try{const r=await fetch(RSVP_URL+"?t="+Date.now()+(PSIG?"&ph="+encodeURIComponent(PSIG):""));applyRS(await r.json())}catch(err){}};
-const answer=(ix,st)=>{const {x,e}=byIx(ix);if(!me){afterMe=()=>answer(ix,st);openWho();return}
+const answer=(ix,st)=>{const {x,e}=byIx(ix);if(!e)return;if(!me){afterMe=()=>answer(ix,st);openWho();return}
  const k=evKey(x,e);MINE[k]=st;store.set("dc-mine",MINE);rerender();if(sheetOpen&&sheetIx)openRsvp(sheetIx);sendAns(k)};
 
 /* sheets that aren't a day: who are you, and who's going to a plan */
@@ -2078,7 +2083,9 @@ const saveRes=()=>{if(!BF)return;const err=t=>{$("bErr").textContent=t},v=i=>($(
  let wh=v("bWhere");if(!wh&&MAPLINK.test(d.link)){wh=d.link;d.link=""}
  if(!dirInto(d,b,wh)){err("That directions link is too long.");return}
  if(b&&fieldsSame(d,b,BKKEYS)){closeSheet();BF=null;return}   // nothing changed
- closeSheet();BF=null;planOp(key,d)};
+ const lk=b&&linkedPlan(b.id);closeSheet();BF=null;planOp(key,d);
+ if(lk&&(d.date!==lk.x.date||(d.at&&d.at!==lk.e.at)))planOp(lk.e.id,{...(effPlans()[lk.e.id]||{}),date:d.date,...(d.at?{at:d.at}:{})})};   // a new day or time moves its plan too
+const linkedPlan=id=>{for(const x of days){const e=x.ev.find(q=>q.booking===id);if(e)return {x,e}}return null};
 const openStay=id=>{closeMenu();if(!me){afterMe=()=>openStay(id);openWho();return}sheetIx=null;
  const x=id?SHOWST.find(q=>q.id===id):null;if(id&&!x)return;SF={id};const w=x&&whereOf(x),v=k=>escA(x&&x[k]||"");
  showSheet(`<div class="pad dsheet isheet">${x?`<p class="dk" id="sheetT">Where we're staying</p>`:`<p class="dk">Where we're staying</p><h2 class="fest dtitle" id="sheetT">Add a place to stay</h2>`}
@@ -2163,17 +2170,18 @@ const saveJoin=()=>{const n=($("jnName").value||"").trim().replace(/\s+/g," "),e
  me=n;store.set("dc-me",me);setStay(joinStay==="other"?"":joinStay);sendJoin(joinStay);
  const f=afterMe;afterMe=null;rerender();checkPush();if(f)f();else closeSheet()};
 const openWho=()=>{sheetIx=null;showSheet(`<div class="pad" style="padding-top:28px"><h2 class="fest dtitle" id="sheetT" style="font-size:1.7rem">Who are you?</h2>${(()=>{const r=store.get("dc-removed","");return r&&!people.some(p=>p.name===r)?`<p class="note gonen" role="status">Matt took ${esc(dn(r))} off the trip. If that's a mistake, ask him to add you back.</p>`:""})()}<p class="note">Your leave-by times start from where you're staying${rsvpOn()?", and you can sit out plans":""}.</p>${whoGrid()}<div class="btns" style="margin-top:16px"><button type="button" class="btn sec" id="sheetX">Cancel</button></div></div>`)};
-const openRsvp=ix=>{const {x,e}=byIx(ix);if(!me){afterMe=()=>openRsvp(ix);openWho();return}sheetIx=ix;
- const o=outOf(x,e),g=goingOf(x,e),imOut=o.includes(me),p=places[e.place],lv=leaveLine(x,e),away=people.map(q=>q.name).filter(n=>!here(x,e).includes(n));
+const openRsvp=ix=>{const {x,e}=byIx(ix);if(!e){if(sheetOpen&&sheetIx===ix){sheetIx=null;closeSheet()}return}   // (deleted while its sheet was open)
+ if(!me){afterMe=()=>openRsvp(ix);openWho();return}sheetIx=ix;
+ const o=outOf(x,e),g=goingOf(x,e),imOut=o.includes(me),p=e.dir?null:places[e.place],w=whereOf(e),lv=leaveLine(x,e),away=people.map(q=>q.name).filter(n=>!here(x,e).includes(n));
  const ppl=(ns,dim)=>`<div class="ppl${dim?" dim":""}">${ns.map(n=>`<div class="p">${av(n,44)}<span>${esc(n===me?"You":dn(n))}</span></div>`).join("")}</div>`;
  const grp=!!e.grp,mem=membersOf(x,e);
- showSheet(`<div class="pad" style="padding-top:28px"><p class="dk">${esc(dayLabel(x))}${!grp&&e.at?" · "+clock(e.at):!grp&&e.when?" · "+esc(e.when):""}</p><h2 class="fest dtitle" id="sheetT" style="font-size:1.8rem">${esc(grp?grpName(e.grp):e.show||e.label)}</h2>${e.host?`<p class="hostp">${hostTag(x,e,"span")}${e.dinner&&e.note?` <span class="note">${esc(e.note)}</span>`:""}</p>`:""}${grp?`<ul class="gpl">${mem.map(i=>`<li><span>${i.at?clock(i.at):esc(i.when||"")}</span>${esc(i.label)}</li>`).join("")}</ul><p class="note" style="font-size:.84rem;margin-top:6px">One answer covers ${mem.length===2?"both":"all "+mem.length}.</p>`:p?`<p class="note">${esc(p.name)}${lv?" · "+esc(lv):""}</p>`:""}
- ${here(x,e).includes(me)?`<p class="q">Are you going?</p><div class="seg" role="radiogroup" aria-label="Are you going?"><button type="button" role="radio" aria-checked="${!imOut}" data-ans="in" data-ix="${ix}">Going</button><button type="button" role="radio" aria-checked="${imOut}" data-ans="out" data-ix="${ix}">Sitting out</button></div>`:`<p class="note" style="margin-top:14px">You land after this one.</p>`}
+ showSheet(`<div class="pad" style="padding-top:28px"><p class="dk">${esc(dayLabel(x))}${!grp&&e.at?" · "+clock(e.at):!grp&&e.when?" · "+esc(e.when):""}</p><h2 class="fest dtitle" id="sheetT" style="font-size:1.8rem">${esc(grp?grpName(e.grp):e.show||e.label)}</h2>${e.host?`<p class="hostp">${hostTag(x,e,"span")}${e.dinner&&e.note?` <span class="note">${esc(e.note)}</span>`:""}</p>`:""}${grp?`<ul class="gpl">${mem.map(i=>`<li><span>${i.at?clock(i.at):esc(i.when||"")}</span>${esc(i.label)}</li>`).join("")}</ul><p class="note" style="font-size:.84rem;margin-top:6px">One answer covers ${mem.length===2?"both":"all "+mem.length}.</p>`:p||(w&&w.addr)?`<p class="note">${esc(p?p.name:w.addr)}${lv?" · "+esc(lv):""}</p>`:""}
+ ${here(x,e).includes(me)?`<p class="q">Are you going?</p><div class="seg" role="radiogroup" aria-label="Are you going?"><button type="button" role="radio" aria-checked="${!imOut}" data-ans="in" data-ix="${escA(ix)}">Going</button><button type="button" role="radio" aria-checked="${imOut}" data-ans="out" data-ix="${escA(ix)}">Sitting out</button></div>`:`<p class="note" style="margin-top:14px">You land after this one.</p>`}
  <div class="hd"><h3>Going</h3><span>${g.length}</span></div>${g.length?ppl(g):`<p class="note" style="margin-top:6px">No one yet</p>`}
  ${!(PROF[me]&&PROF[me].photo)?`<p class="note" style="margin-top:10px;font-size:.86rem">Help everyone spot you here. <button type="button" class="lnk" data-prof style="min-height:0;padding:0;font-size:inherit">Add your photo</button></p>`:""}
  ${o.length?`<div class="hd"><h3>Sitting out</h3><span>${o.length}</span></div>${ppl(o,true)}`:""}
  ${away.filter(n=>n!==me).length?`<p class="note" style="margin-top:16px;font-size:.84rem">${esc(listN(away.filter(n=>n!==me)))} ${away.filter(n=>n!==me).length===1?"hasn't":"haven't"} arrived yet.</p>`:""}
- <div class="btns" style="margin-top:20px">${p&&!grp?`<a class="btn" href="${mapsUrl(e.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}<button type="button" class="btn sec" id="sheetX">Done</button></div>
+ <div class="btns" style="margin-top:20px">${w&&!grp?`<a class="btn" href="${escA(w.url)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}<button type="button" class="btn sec" id="sheetX">Done</button></div>
  ${(e.dinner||e.hostable)&&!dayPast(x)&&(iHost(x.date)||!dinOf(x.date))?`<p style="text-align:center;margin-top:6px"><button type="button" class="lnk" data-dclaim="${x.date}">${dinOf(x.date)?"Change dinner plans":"Claim dinner"}</button></p>`:""}</div>`)};
 const TIPI='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 13.6c2.6.2 4.5 2.2 4.5 5"/></svg>';
 const photoTip=()=>me&&!(PROF[me]&&PROF[me].photo)&&!store.get("dc-pftipx",false)?`<div class="card tipk">${TIPI}<div><b>Add your photo</b><p>Your face shows up next to your name in Who's going, so the family can see who's in.</p><button type="button" class="chip" data-prof style="margin-top:10px">Add Photo</button></div><button type="button" class="x" data-pftipx aria-label="Close tip"><span>×</span></button></div>`:"";
@@ -2391,7 +2399,8 @@ const LIVE_DRIVE={};
 const pickupGroup=(x,e)=>{const f=e.who&&flights.find(f=>f.who===e.who&&f.inDate===x.date);if(!f||!f.pickup)return [e];
  return x.ev.filter(q=>q===e||(q.who&&q.at&&(q.from||"home")===(e.from||"home")&&flights.some(g=>g.who===q.who&&g.inDate===x.date&&g.pickup===f.pickup)))};
 const landOf=(x,q)=>evLegs(x,q).filter(g=>g.kind==="in").map(g=>legLive(g,x.date)).filter(v=>v&&v.est).map(v=>v.est).sort().pop()||q.at;
-const leaveAt=(x,e)=>{const l=LIVE_DRIVE[x.date+"|"+e.at+"|"+origin(e)],live=!!(l&&Date.now()-l.t<20*6e4),m=live?l.mins:estDrive(x,e);
+const liveKey=(x,e,o)=>x.date+"|"+e.at+"|"+stRef(o)+"|"+destOf(e);
+const leaveAt=(x,e)=>{const l=LIVE_DRIVE[liveKey(x,e,origin(e))],live=!!(l&&Date.now()-l.t<20*6e4),m=live?l.mins:estDrive(x,e);
  const ins=evLegs(x,e).filter(g=>g.kind==="in");
  if(ins.length){const grp=pickupGroup(x,e),land=grp.map(q=>landOf(x,q)).sort().pop(),last=grp.find(q=>landOf(x,q)===land)||e;return {t:at(x.date,land),m,live,land:true,after:last!==e?last.who:""}}
  const t=new Date(Math.floor((+at(x.date,e.at)-(m+(e.buf||0))*6e4)/3e5)*3e5);return {t,m,live}};
@@ -2420,13 +2429,16 @@ const fillDrives=async()=>{if(drvdBusy||!PUSH_URL)return;drvdBusy=true;let got=f
  try{for(const x of days){if(dayPast(x))continue;for(const e of x.ev){if(e.place||!e.dir||!e.at)continue;const k=drvdKey(x,e);if(DRVD[k]!=null||MISS[k]>Date.now())continue;
   const t=+at(x.date,e.at)-30*6e4,dep=t>Date.now()+10*6e4?new Date(t-7*36e5).toISOString().slice(0,19)+"-07:00":"";
   try{DRVD[k]=Math.max(1,Math.round(await routeMins(e.from,e.dir,dep)));got=true}catch(err){MISS[k]=Date.now()+30*6e4}}}}
- finally{drvdBusy=false;if(got){store.set("dc-drvd",DRVD);rerender()}}};
-let driveT=0;const driveWork=()=>{clearTimeout(driveT);driveT=setTimeout(async()=>{await fillDrives();estimateStay();trafficT=0;refreshTraffic()},400)};
+ finally{drvdBusy=false;if(got){store.set("dc-drvd",DRVD);rerender()}}return got};
+// after a redraw: fill in what's missing. Live traffic keeps its 5-minute pace, unless where people start or go changed.
+let driveT=0,driveSig="";const driveWork=()=>{clearTimeout(driveT);driveT=setTimeout(async()=>{await fillDrives();estimateStay();
+ const sig=SHOWST.map(q=>stRef(q.id)).join()+"/"+(todayIdx>=0&&days[todayIdx]?days[todayIdx].ev.map(e=>e.at+destOf(e)).join():"");
+ if(sig!==driveSig){const first=!driveSig;driveSig=sig;if(!first){trafficT=0;refreshTraffic()}}},400)};
 let trafficT=0;
 const refreshTraffic=async()=>{if(!PUSH_URL||todayIdx<0||document.hidden||Date.now()-trafficT<5*6e4)return;trafficT=Date.now();
  const x=days[todayIdx],now=Date.now();let got=false;
  for(const e of x.ev.filter(e=>e.drive&&e.from&&destOf(e)&&e.at&&now<+at(x.date,effHM(x,e))&&now>+at(x.date,effHM(x,e))-4*36e5).slice(0,2)){
-  try{const o=origin(e);LIVE_DRIVE[x.date+"|"+e.at+"|"+o]={mins:Math.max(1,Math.round(await routeMins(stRef(o),destOf(e)))),t:Date.now()};got=true}catch(err){}}
+  try{const o=origin(e);LIVE_DRIVE[liveKey(x,e,o)]={mins:Math.max(1,Math.round(await routeMins(stRef(o),destOf(e)))),t:Date.now()};got=true}catch(err){}}
  if(got&&view==="today")renderToday(new Date())};
 
 /* ROADS: live mountain-road conditions from COtrip, through the Worker (it holds the COtrip key) */
@@ -2442,7 +2454,7 @@ const roadSev=t=>/clos/i.test(t)?"bad":/chain|traction|avalanche|snow|ice|icy|pa
 // the live line for a day's road: only today or tomorrow, and only when the last check is under 45 minutes old
 const liveRoad=(r,date)=>{const v=ROADS.r[roadId(r.route)];if(!v||!v.status||Date.now()-ROADS.t>45*6e4)return null;
  if(date<ymd(new Date())||date>ymd(new Date(Date.now()+864e5)))return null;
- const t=new Date(v.reported||ROADS.t),same=ymd(t)===ymd(new Date());
+ const t0=new Date(v.reported||ROADS.t),t=isNaN(t0)?new Date(ROADS.t):t0,same=ymd(t)===ymd(new Date());   // (a report time that can't be read is taken as when we fetched it)
  return {status:v.status,when:(same?"":new Intl.DateTimeFormat("en-US",{timeZone:"America/Denver",month:"short",day:"numeric"}).format(t)+", ")+tf(t)}};
 
 /* FLIGHTS: live status from the Worker (FlightAware or AeroDataBox, up to every minute near landing), with live.json (the hourly backup) filling any flight it hasn't got */
@@ -2480,14 +2492,16 @@ const roughAt=(x,e)=>{if(e.at)return e.at;if(SLOT[e.when])return SLOT[e.when];co
 // drivers have had time to get there; everything else runs on its planned time
 const effHM=(x,e)=>e.who&&e.at&&e.place==="den"?pickupGroup(x,e).map(q=>landOf(x,q)).sort().pop()||e.at:e.at;
 const effEnd=(x,e)=>{const t=+at(x.date,effHM(x,e));return e.who&&e.place==="den"?t+((e.drive||35)+20)*6e4:t};
-const upNext=now=>{for(let i=todayIdx;i>=0&&i<days.length&&i<=todayIdx+1;i++){const x=days[i];for(const e of x.ev){if(!e.place&&!e.rsvp)continue;
-  if(e.at?effEnd(x,e)>now:+at(x.date,roughAt(x,e))+60*6e4>now){const hm=e.who&&e.at?landOf(x,e):e.at||roughAt(x,e);return {x,e,t:at(x.date,hm),hm,tomorrow:i>todayIdx}}}}return null};
-const upCard=(u,now)=>{const {x,e,t}=u,p=places[e.place],b=BK[e.booking],mins=Math.round((t-now)/6e4);
+// the earliest plan still ahead (or under way) today, else tomorrow's first
+const upNext=now=>{for(let i=todayIdx;i>=0&&i<days.length&&i<=todayIdx+1;i++){const x=days[i];let best=null;for(const e of x.ev){if(!e.place&&!e.dir&&!e.rsvp)continue;
+  if(e.at?effEnd(x,e)>now:+at(x.date,roughAt(x,e))+60*6e4>now){const hm=e.who&&e.at?landOf(x,e):e.at||roughAt(x,e),t=at(x.date,hm);if(!best||+t<+best.t)best={x,e,t,hm,tomorrow:i>todayIdx}}}
+  if(best)return best}return null};
+const upCard=(u,now)=>{const {x,e,t}=u,p=e.dir?null:places[e.place],w=whereOf(e),b=BK[e.booking],mins=Math.round((t-now)/6e4);
  const when=!e.at?(u.tomorrow?({Morning:"Tomorrow morning",Lunch:"Tomorrow at lunch",Afternoon:"Tomorrow afternoon",Evening:"Tomorrow evening"}[e.when]||"Tomorrow"):SLOTSAY[e.when]||"Today"):u.tomorrow?`Tomorrow · ${clock(u.hm||e.at)}`:mins<=0?`Now · ${clock(u.hm||e.at)}`:`In ${mins<60?mins+" min":Math.floor(mins/60)+" hr"+(mins%60?" "+mins%60+" min":"")} · ${clock(u.hm||e.at)}`;
  let lv="";if(e.drive&&notMyPickup(x,e))lv=`<p class="uplv"><span>${pickupText(x,e)}</span></p>`;else if(e.drive){const L=leaveAt(x,e),dl=Math.round((L.t-now)/6e4);
   const head=u.tomorrow||dl>60?`${L.land?"Leave at":"Leave by"} ${tf(L.t)}`:dl>0?`Leave in ${dl} min`:"Leave now";
   lv=`<p class="uplv"><b${!u.tomorrow&&dl<=15?' class="soon"':""}>${head}</b><span class="${L.live?"livetag":""}">${L.land?(L.after?`When ${esc(L.after)} land${/ and /.test(L.after)?"":"s"} · `:"When the flight lands · "):""}${L.live?`${L.m} min in traffic now`:`About ${L.m} min drive`} from ${esc(fromName(origin(e)))}</span></p>`}
- return `<article class="card up"><div class="pad"><p class="dk">Up next · ${esc(when)}</p><h2 class="fest dtitle">${esc(e.show||e.label)}</h2>${p?`<p class="note">${esc(p.name)}${p.addr&&p.addr!==p.name?" · "+esc(p.addr):""}</p>`:e.dir&&dirText(e.dir)!==e.dir?`<p class="note">${esc(dirText(e.dir))}</p>`:""}${e.note?`<p class="note">${esc(e.note)}</p>`:""}${e.host?`<p class="hostp">${hostTag(x,e,"span")}</p>`:""}${e.allHands?`<p class="hostp"><span class="hostl on">${HANDS}<span>${esc(e.allHands)}</span></span></p>`:""}${evLegs(x,e).length?`<p class="upfl">${legLines(x,e)}</p>`:""}${(()=>{const o=e.who&&e.at?pickupGroup(x,e).filter(q=>q!==e):[];return o.map(q=>`<p class="note">${esc(q.who)} land${/ and /.test(q.who)?"":"s"} ${landOf(x,q)===landOf(x,e)?"at the same time":"at "+clock(landOf(x,q))}, same pickup</p>`).join("")})()}${lv}${upStrip(x,e)}<div class="btns">${p?`<a class="btn" href="${mapsUrl(e.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}${b&&b.link?`<a class="btn sec" href="${esc(b.link)}" target="_blank" rel="noopener">${b.linkLabel==="Tickets"?I.tix:I.res}${esc(b.linkLabel)}</a>`:""}${(()=>{const l=evLegs(x,e).find(g=>g.fn);return l?`<a class="btn sec" href="${gfl(l.fn)}" target="_blank" rel="noopener">${I.plane}Track flight</a>`:""})()}</div></div></article>`};
+ return `<article class="card up"><div class="pad"><p class="dk">Up next · ${esc(when)}</p><h2 class="fest dtitle">${esc(e.show||e.label)}</h2>${p?`<p class="note">${esc(p.name)}${p.addr&&p.addr!==p.name?" · "+esc(p.addr):""}</p>`:e.dir&&dirText(e.dir)!==e.dir?`<p class="note">${esc(dirText(e.dir))}</p>`:""}${e.note?`<p class="note">${esc(e.note)}</p>`:""}${e.host?`<p class="hostp">${hostTag(x,e,"span")}</p>`:""}${e.allHands?`<p class="hostp"><span class="hostl on">${HANDS}<span>${esc(e.allHands)}</span></span></p>`:""}${evLegs(x,e).length?`<p class="upfl">${legLines(x,e)}</p>`:""}${(()=>{const o=e.who&&e.at?pickupGroup(x,e).filter(q=>q!==e):[];return o.map(q=>`<p class="note">${esc(q.who)} land${/ and /.test(q.who)?"":"s"} ${landOf(x,q)===landOf(x,e)?"at the same time":"at "+clock(landOf(x,q))}, same pickup</p>`).join("")})()}${lv}${upStrip(x,e)}<div class="btns">${w?`<a class="btn" href="${escA(w.url)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}${b&&b.link?`<a class="btn sec" href="${esc(b.link)}" target="_blank" rel="noopener">${b.linkLabel==="Tickets"?I.tix:I.res}${esc(b.linkLabel)}</a>`:""}${(()=>{const l=evLegs(x,e).find(g=>g.fn);return l?`<a class="btn sec" href="${gfl(l.fn)}" target="_blank" rel="noopener">${I.plane}Track flight</a>`:""})()}</div></div></article>`};
 
 const lvSoon=(x,e)=>{const n=Date.now(),L=leaveAt(x,e),dl=(L.t-n)/6e4;return dl<=15&&n<+at(x.date,e.at)};
 /* one row style for everything in a day: a time (or a short slot label), what, where, and up to two actions */
@@ -2851,7 +2865,7 @@ setInterval(()=>refreshRsvp(),2500);
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.12.02-106";
+const APP_VERSION="2026.12.03-107";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
