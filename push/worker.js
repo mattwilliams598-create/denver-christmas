@@ -16,6 +16,7 @@ const SITE = "https://mattwilliams598-create.github.io/denver-christmas/";
 const RSVP_URL = "https://script.google.com/macros/s/AKfycbzHJJpLed4af94M4jEPokvlTRLcG9bkQ0WvDm3Oo4ehmNacaoVkaye5cB8xs4wseo7O/exec";
 // TomTom (traffic): its key is a Worker secret named TOMTOM_KEY, never in this file, since this file is public
 let TT_KEY = "";
+const ttKey = env => String(env.TOMTOM_KEY || "").trim().replace(/^["']|["']$/g, "");
 
 const PLAN_CHANGES = false;          // switch to true to send plan-change notifications
 const MORNING = "07:30", MORNING_LAST_DAY = "06:30";
@@ -49,7 +50,7 @@ const roadId = route => /US-?\s?40/i.test(route || "") ? "us40-berthoud" : /US-?
 
 export default {
   async fetch(req, env) {
-    TT_KEY = env.TOMTOM_KEY || "";
+    TT_KEY = ttKey(env);
     const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET,POST,OPTIONS", "Access-Control-Allow-Headers": "Content-Type" };
     const out = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
@@ -97,7 +98,7 @@ export default {
     }
     return out({ ok: false }, 404);
   },
-  async scheduled(evt, env, ctx) { TT_KEY = env.TOMTOM_KEY || ""; ctx.waitUntil(run(env, evt && evt.scheduledTime ? evt.scheduledTime : Date.now())); }
+  async scheduled(evt, env, ctx) { TT_KEY = ttKey(env); ctx.waitUntil(run(env, evt && evt.scheduledTime ? evt.scheduledTime : Date.now())); }
 };
 
 /* ---------- new ideas under "More to do": a heads-up for Matt only ---------- */
@@ -658,6 +659,7 @@ const tripCached = async () => { if (!TRIP || Date.now() - TRIP_T > 10 * 6e4) { 
 const GEO = {}, DRIVE = {};
 export async function driveReport(env, a, b, depart, fetchFn = fetch) {
   if (!env.TOMTOM_KEY) return { ok: false, error: "TOMTOM_KEY secret is not set", status: 503 };
+  const key = String(env.TOMTOM_KEY).trim().replace(/^["']|["']$/g, "");   // a pasted key sometimes brings a space or quotes
   if (depart && !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[-+]\d\d:\d\d$/.test(depart)) return { ok: false, error: "depart should look like 2026-12-18T10:15:00-07:00", status: 400 };
   const T = await tripCached();
   if (!T) return { ok: false, error: "Couldn't read the trip", status: 502 };
@@ -668,16 +670,18 @@ export async function driveReport(env, a, b, depart, fetchFn = fetch) {
     const q = T.places[pid].q;
     if (GEO[q]) return GEO[q];
     if (env.PUSH) try { const v = JSON.parse((await env.PUSH.get("geo:" + q)) || "null"); if (v) return (GEO[q] = v); } catch (e) {}
-    const p = ((await (await fetchFn(`https://api.tomtom.com/search/2/geocode/${encodeURIComponent(q)}.json?key=${encodeURIComponent(env.TOMTOM_KEY)}&limit=1&countrySet=US`)).json()).results || [])[0];
-    if (!p) throw new Error("geocode " + pid);
+    const g = await fetchFn(`https://api.tomtom.com/search/2/geocode/${encodeURIComponent(q)}.json?key=${encodeURIComponent(key)}&limit=1&countrySet=US`);
+    if (!g.ok) throw new Error(`TomTom search ${g.status}: ${(await g.text()).replace(key, "…").slice(0, 160)}`);   // e.g. a key without the Search API
+    const p = ((await g.json()).results || [])[0];
+    if (!p) throw new Error("TomTom found no place for " + pid);
     GEO[q] = p.position;
     if (env.PUSH) try { await env.PUSH.put("geo:" + q, JSON.stringify(p.position)); } catch (e) {}   // a place is looked up once, ever
     return p.position;
   };
   try {
     const [A, B] = await Promise.all([geo(a), geo(b)]);
-    const r = await fetchFn(`https://api.tomtom.com/routing/1/calculateRoute/${A.lat},${A.lon}:${B.lat},${B.lon}/json?key=${encodeURIComponent(env.TOMTOM_KEY)}&traffic=true&travelMode=car&routeType=fastest${depart ? "&departAt=" + encodeURIComponent(depart) : ""}`);
-    if (!r.ok) return { ok: false, error: "TomTom " + r.status, status: 502 };
+    const r = await fetchFn(`https://api.tomtom.com/routing/1/calculateRoute/${A.lat},${A.lon}:${B.lat},${B.lon}/json?key=${encodeURIComponent(key)}&traffic=true&travelMode=car&routeType=fastest${depart ? "&departAt=" + encodeURIComponent(depart) : ""}`);
+    if (!r.ok) return { ok: false, error: `TomTom routing ${r.status}: ${(await r.text()).replace(key, "…").slice(0, 160)}`, status: 502 };
     const mins = (await r.json()).routes[0].summary.travelTimeInSeconds / 60;
     DRIVE[k] = { mins, t: Date.now() };
     return { ok: true, mins };
