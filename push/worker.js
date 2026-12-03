@@ -812,7 +812,7 @@ export async function wxReport(env, { fetchFn = fetch, noCache = false, T = null
 // THE SCHEDULE AS THE FAMILY EDITS IT. Each day keeps the trip's own plans (base). The sheet's Plans tab can change or
 // delete any of them (keyed "date|label" as first written) and add new ones (keyed u + random letters). A plan keeps its
 // who's-going key (rk) through edits. The Worker runs this same code, so its reminders follow the edited schedule.
-const PLAN_KEYS=["label","at","when","note","place","dir","pos","rsvp"];
+const PLAN_KEYS=["label","at","when","note","place","dir","link","pos","rsvp"];
 const planBase=days=>{for(const x of days){if(x.base)continue;const seen={};x.base=x.ev.map(e=>{let id=x.date+"|"+e.label;seen[id]=(seen[id]||0)+1;if(seen[id]>1)id+="#"+seen[id];return {...e,id,rk:e.grp?undefined:x.date+"|"+e.label}})}};
 export const mergePlans=(days,PL)=>{planBase(days);const by={};for(const x of days){by[x.date]=x;x.ev=[];x.gone=[]}
  for(const x of days)x.base.forEach((b,i)=>{const o=PL[b.id];if(o&&o.del){x.gone.push(b);return}

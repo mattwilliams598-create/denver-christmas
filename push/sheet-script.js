@@ -13,7 +13,8 @@ function setup_() {
   if (!pr) { pr = ss.insertSheet(PROF); pr.appendRow(["Person", "Name", "Photo", "Updated", "Stay"]); pr.setFrozenRows(1); pr.getRange(1, 1, 1, 5).setFontWeight("bold"); }
   if (pr.getLastColumn() < 5) pr.getRange(1, 5).setValue("Stay").setFontWeight("bold");
   let dn = ss.getSheetByName(DIN);
-  if (!dn) { dn = ss.insertSheet(DIN); dn.appendRow(["Date", "Host", "Plan", "What", "Time", "Updated"]); dn.setFrozenRows(1); dn.getRange(1, 1, 1, 6).setFontWeight("bold"); dn.getRange("A:A").setNumberFormat("@"); dn.getRange("E:E").setNumberFormat("@"); }
+  if (!dn) { dn = ss.insertSheet(DIN); dn.appendRow(["Date", "Host", "Plan", "What", "Time", "Updated", "Directions"]); dn.setFrozenRows(1); dn.getRange(1, 1, 1, 7).setFontWeight("bold"); dn.getRange("A:A").setNumberFormat("@"); dn.getRange("E:E").setNumberFormat("@"); }
+  else if (dn.getRange(1, 7).getValue() !== "Directions") dn.getRange(1, 7).setValue("Directions").setFontWeight("bold");   // v13 added this column
   let id = ss.getSheetByName(IDEA);
   if (!id) { id = ss.insertSheet(IDEA); id.appendRow(["Id", "By", "Idea", "Note", "Link", "Added", "Directions"]); id.setFrozenRows(1); id.getRange(1, 1, 1, 7).setFontWeight("bold"); id.getRange("A:A").setNumberFormat("@"); }
   else if (id.getRange(1, 7).getValue() !== "Directions") id.getRange(1, 7).setValue("Directions").setFontWeight("bold");   // v11 added this column
@@ -39,7 +40,7 @@ function savePlan_(pl, person, d) {
   if (d.clear) { if (row) pl.deleteRow(row); return "Restored or removed"; }
   const s = d.data || {}, o = {};
   const str = (k, n) => { if (k in s) o[k] = String(s[k] == null ? "" : s[k]).replace(/\s+/g, " ").trim().slice(0, n); };
-  str("label", 60); str("note", 140); str("when", 20); str("dir", 400);
+  str("label", 60); str("note", 140); str("when", 20); str("dir", 400); str("link", 400);
   if ("at" in s) o.at = /^([01]\d|2[0-3]):[0-5]\d$/.test(String(s.at)) ? String(s.at) : "";
   if ("date" in s && /^2026-12-\d\d$/.test(String(s.date))) o.date = String(s.date);
   if ("place" in s) o.place = s.place ? String(s.place).slice(0, 30) : null;
@@ -48,6 +49,7 @@ function savePlan_(pl, person, d) {
   if (s.del) o.del = 1;
   if (s.u) o.u = 1;
   if (o.dir && !/^https:\/\/\S+$/.test(o.dir)) o.dir = "";
+  if (o.link && !/^https:\/\/\S+$/.test(o.link)) o.link = "";
   if (o.u && (!o.label || !o.date)) return "";
   const vals = [id, JSON.stringify(o), new Date(), person];
   if (row) pl.getRange(row, 1, 1, 4).setValues([vals]); else pl.appendRow(vals);
@@ -222,7 +224,7 @@ function readDin_(dn) {
   const rg = dn.getDataRange(), v = rg.getValues(), w = rg.getDisplayValues(), o = {};
   for (let r = 1; r < v.length; r++) {
     const date = dinKey_(v[r][0]);
-    if (/^2026-12-\d\d$/.test(date) && v[r][1]) o[date] = { host: String(v[r][1]), plan: String(v[r][2] || "home"), what: String(v[r][3] || ""), at: dinTime_(v[r][4], w[r][4]) };
+    if (/^2026-12-\d\d$/.test(date) && v[r][1]) o[date] = { host: String(v[r][1]), plan: String(v[r][2] || "home"), what: String(v[r][3] || ""), at: dinTime_(v[r][4], w[r][4]), dir: String(v[r][6] || "") };
   }
   return o;
 }
@@ -235,9 +237,11 @@ function saveDin_(dn, d) {
   const host = String(d.host || "").slice(0, 60), plan = d.plan === "out" ? "out" : "home";
   const what = String(d.what || "").slice(0, 40), at = /^\d\d:\d\d$/.test(d.at || "") ? d.at : "";
   if (!/^[A-Za-z][A-Za-z .,'&-]*$/.test(host)) return;
-  const r = dn.getLastRow() + 1, cells = dn.getRange(r, 1, 1, 6);
+  let dir = String(d.dir || "").trim().slice(0, 400);   // the host's directions (an address turned Maps link, or a pasted one)
+  if (dir && !/^https:\/\/\S+$/.test(dir)) dir = "";
+  const r = dn.getLastRow() + 1, cells = dn.getRange(r, 1, 1, 7);
   cells.setNumberFormat("@");
-  cells.setValues([[date, host, plan, what, at, new Date().toISOString()]]);
+  cells.setValues([[date, host, plan, what, at, new Date().toISOString(), dir]]);
 }
 
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
