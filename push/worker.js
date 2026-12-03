@@ -9,10 +9,13 @@
 // From FlightAware AeroAPI when a secret named FLIGHTAWARE_KEY is set, otherwise from AeroDataBox
 // (through RapidAPI, secret AERODATABOX_KEY).
 // And GET /wx: the National Weather Service forecast and alerts for each place on the trip (no key needed).
+// And GET /drive: drive times between trip places from TomTom, for the app's "Leave by" times. Needs the TomTom key
+// as a Worker secret named TOMTOM_KEY.
 
 const SITE = "https://mattwilliams598-create.github.io/denver-christmas/";
 const RSVP_URL = "https://script.google.com/macros/s/AKfycbzHJJpLed4af94M4jEPokvlTRLcG9bkQ0WvDm3Oo4ehmNacaoVkaye5cB8xs4wseo7O/exec";
-const TOMTOM_KEY = "5DKWApabDEYXNEbeJil2Ysak2Eiw3Z5Q";
+// TomTom (traffic): its key is a Worker secret named TOMTOM_KEY, never in this file, since this file is public
+let TT_KEY = "";
 
 const PLAN_CHANGES = false;          // switch to true to send plan-change notifications
 const MORNING = "07:30", MORNING_LAST_DAY = "06:30";
@@ -46,6 +49,7 @@ const roadId = route => /US-?\s?40/i.test(route || "") ? "us40-berthoud" : /US-?
 
 export default {
   async fetch(req, env) {
+    TT_KEY = env.TOMTOM_KEY || "";
     const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET,POST,OPTIONS", "Access-Control-Allow-Headers": "Content-Type" };
     const out = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
@@ -54,6 +58,10 @@ export default {
       const q = new URL(req.url).searchParams;
       if (q.has("test")) return out(await flightTest(env, q.get("test"), q.get("date"), q.get("dir")));   // e.g. ?test=WN2931&date=2026-11-29&dir=in
       return out(await flightsReport(env, Date.now()));
+    }
+    if (req.method === "GET" && path.endsWith("/drive")) {   // e.g. ?a=home&b=casa or ?a=airbnb&b=casa&depart=2026-12-18T10:15:00-07:00
+      const q = new URL(req.url).searchParams, r = await driveReport(env, q.get("a"), q.get("b"), q.get("depart"));
+      return out(r, r.status || 200);
     }
     if (req.method === "GET" && path.endsWith("/wx")) return out(await wxReport(env, { noCache: new URL(req.url).searchParams.has("fresh") }));
     if (req.method === "GET" && path.endsWith("/roads")) {
@@ -89,7 +97,7 @@ export default {
     }
     return out({ ok: false }, 404);
   },
-  async scheduled(evt, env, ctx) { ctx.waitUntil(run(env, evt && evt.scheduledTime ? evt.scheduledTime : Date.now())); }
+  async scheduled(evt, env, ctx) { TT_KEY = env.TOMTOM_KEY || ""; ctx.waitUntil(run(env, evt && evt.scheduledTime ? evt.scheduledTime : Date.now())); }
 };
 
 /* ---------- new ideas under "More to do": a heads-up for Matt only ---------- */
@@ -642,6 +650,40 @@ const shorten = t => {
   return o || t.slice(0, 57).replace(/\s+\S*$/, "") + "…";
 };
 
+/* ---------- drive times, from TomTom ---------- */
+// GET /drive: minutes from one trip place to another, in traffic now, or (with depart) TomTom's usual traffic at that
+// hour. Only the trip's own places, so the key can't be used for anything else. Answers are kept a few minutes in memory.
+let TRIP = null, TRIP_T = 0;
+const tripCached = async () => { if (!TRIP || Date.now() - TRIP_T > 10 * 6e4) { const t = await tripData(); if (t) { TRIP = t; TRIP_T = Date.now(); } } return TRIP; };
+const GEO = {}, DRIVE = {};
+export async function driveReport(env, a, b, depart, fetchFn = fetch) {
+  if (!env.TOMTOM_KEY) return { ok: false, error: "TOMTOM_KEY secret is not set", status: 503 };
+  if (depart && !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[-+]\d\d:\d\d$/.test(depart)) return { ok: false, error: "depart should look like 2026-12-18T10:15:00-07:00", status: 400 };
+  const T = await tripCached();
+  if (!T) return { ok: false, error: "Couldn't read the trip", status: 502 };
+  if (!a || !b || !T.places[a] || !T.places[b]) return { ok: false, error: "Unknown place", status: 400 };
+  const k = a + "|" + b + "|" + (depart || ""), hit = DRIVE[k];
+  if (hit && Date.now() - hit.t < (depart ? 6 * 36e5 : 3 * 6e4)) return { ok: true, mins: hit.mins, cached: true };
+  const geo = async pid => {
+    const q = T.places[pid].q;
+    if (GEO[q]) return GEO[q];
+    if (env.PUSH) try { const v = JSON.parse((await env.PUSH.get("geo:" + q)) || "null"); if (v) return (GEO[q] = v); } catch (e) {}
+    const p = ((await (await fetchFn(`https://api.tomtom.com/search/2/geocode/${encodeURIComponent(q)}.json?key=${encodeURIComponent(env.TOMTOM_KEY)}&limit=1&countrySet=US`)).json()).results || [])[0];
+    if (!p) throw new Error("geocode " + pid);
+    GEO[q] = p.position;
+    if (env.PUSH) try { await env.PUSH.put("geo:" + q, JSON.stringify(p.position)); } catch (e) {}   // a place is looked up once, ever
+    return p.position;
+  };
+  try {
+    const [A, B] = await Promise.all([geo(a), geo(b)]);
+    const r = await fetchFn(`https://api.tomtom.com/routing/1/calculateRoute/${A.lat},${A.lon}:${B.lat},${B.lon}/json?key=${encodeURIComponent(env.TOMTOM_KEY)}&traffic=true&travelMode=car&routeType=fastest${depart ? "&departAt=" + encodeURIComponent(depart) : ""}`);
+    if (!r.ok) return { ok: false, error: "TomTom " + r.status, status: 502 };
+    const mins = (await r.json()).routes[0].summary.travelTimeInSeconds / 60;
+    DRIVE[k] = { mins, t: Date.now() };
+    return { ok: true, mins };
+  } catch (e) { return { ok: false, error: String(e.message || e), status: 502 }; }
+}
+
 /* ---------- weather, from the National Weather Service ---------- */
 // GET /wx: the NWS forecast for each place on the trip (written by the forecasters at NWS Boulder, the
 // same forecast as weather.gov), plus any watch, warning or advisory there. Free, no key; NWS asks
@@ -776,13 +818,14 @@ function fromName(T, o) { return FROMNAME[o] || ((T.places || {})[o] || {}).name
 async function geocode(T, st, pid) {
   const q = T.places[pid].q;
   if (st.geo[q]) return st.geo[q];
-  const p = ((await (await fetch(`https://api.tomtom.com/search/2/geocode/${encodeURIComponent(q)}.json?key=${TOMTOM_KEY}&limit=1&countrySet=US`)).json()).results || [])[0];
+  const p = ((await (await fetch(`https://api.tomtom.com/search/2/geocode/${encodeURIComponent(q)}.json?key=${encodeURIComponent(TT_KEY)}&limit=1&countrySet=US`)).json()).results || [])[0];
   if (!p) throw new Error("geocode");
   return (st.geo[q] = p.position);
 }
 async function routeMins(T, st, a, b) {
+  if (!TT_KEY) throw new Error("TOMTOM_KEY secret is not set");
   const A = await geocode(T, st, a), B = await geocode(T, st, b);
-  const r = await fetch(`https://api.tomtom.com/routing/1/calculateRoute/${A.lat},${A.lon}:${B.lat},${B.lon}/json?key=${TOMTOM_KEY}&traffic=true&travelMode=car&routeType=fastest`);
+  const r = await fetch(`https://api.tomtom.com/routing/1/calculateRoute/${A.lat},${A.lon}:${B.lat},${B.lon}/json?key=${encodeURIComponent(TT_KEY)}&traffic=true&travelMode=car&routeType=fastest`);
   if (!r.ok) throw new Error("route");
   return (await r.json()).routes[0].summary.travelTimeInSeconds / 60;
 }

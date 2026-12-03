@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>try{if(window.self!==window.top){document.querySelector('meta[name=viewport]').setAttribute("content","width=device-width, initial-scale=1");document.documentElement.className="framed"}}catch(e){}</script>
 <title>Denver Christmas</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Denver Christmas">
+<meta property="og:title" content="Denver Christmas">
+<meta property="og:description" content="Our connected hub for the holidays, Dec 17–25">
+<meta property="og:url" content="https://mattwilliams598-create.github.io/denver-christmas/">
+<meta property="og:image" content="https://mattwilliams598-create.github.io/denver-christmas/og.jpg?v=1">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Denver Christmas app icon, a star over snowy mountains">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0d2a22">
 <meta name="description" content="Denver Christmas 2026: today's plan, directions, reservations, packing list and Santa tracker">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1975,7 +1985,6 @@ const openAlert=id=>{const a=NW.alerts.find(a=>a.id===id);if(!a)return;sheetIx=n
 const wxGlance=x=>{const v=WX.d[x.date];return v&&x.date>=ymd(new Date())?`<span class="wxs" aria-label="${esc(WXW[v.code]||"")}, high ${v.hi}°">${WXI[wxKind(v.code)]}${v.hi}°</span>`:""};
 
 /* LEAVE-BY: typical drive (from the data) until a live-traffic number comes in on the day */
-const TOMTOM_KEY="5DKWApabDEYXNEbeJil2Ysak2Eiw3Z5Q";   // free key from developer.tomtom.com turns on live traffic
 const tfm=new Intl.DateTimeFormat("en-US",{timeZone:"America/Denver",hour:"numeric",minute:"2-digit"});
 const tf=d=>tfm.format(d);
 const FROMNAME={home:"the house",casa:"Casa Bonita",airbnb:"the Airbnb",hotel:"the hotel",goldenmill:"the Golden Mill"};
@@ -1997,16 +2006,12 @@ const pickupOf=(x,e)=>{if(!e.who)return null;const f=flights.find(f=>f.who===e.w
 const notMyPickup=(x,e)=>{const pk=pickupOf(x,e);return !!(pk&&me&&!pk.names.includes(me))};
 const pickupText=(x,e)=>{const pk=pickupOf(x,e);return pk?(pk.rental?"Picking up a rental car":pk.label?`${esc(pk.label)} pick ${/ and /.test(e.who)?"them":"her"} up`:`${esc(listN(pk.names.map(n=>n===me?"You":dn(n))))} ${pk.names.length>1?"are":"is"} picking ${/ and /.test(e.who)?"them":"her"} up`):""};
 const leaveLine=(x,e)=>{if(!e.drive||!e.at)return "";if(notMyPickup(x,e))return pickupText(x,e);const L=leaveAt(x,e);return L.land?`Leave at landing, ${tf(L.t)}`:`Leave by ${tf(L.t)}`};
-const geoCache=store.get("dc-geo",{});
-const geocode=async pid=>{const gk=places[pid].q;if(geoCache[gk])return geoCache[gk];
- const r=await fetch(`https://api.tomtom.com/search/2/geocode/${encodeURIComponent(places[pid].q)}.json?key=${TOMTOM_KEY}&limit=1&countrySet=US`);
- const p=((await r.json()).results||[])[0];if(!p)throw new Error("geocode");geoCache[gk]=p.position;store.set("dc-geo",geoCache);return p.position};
-const routeMins=async(a,b,departAt)=>{const A=await geocode(a),B=await geocode(b);
- const r=await fetch(`https://api.tomtom.com/routing/1/calculateRoute/${A.lat},${A.lon}:${B.lat},${B.lon}/json?key=${TOMTOM_KEY}&traffic=true&travelMode=car&routeType=fastest${departAt?"&departAt="+encodeURIComponent(departAt):""}`);
- if(!r.ok)throw new Error("route");return (await r.json()).routes[0].summary.travelTimeInSeconds/60};
+// drive minutes from TomTom, through the Worker (it holds the TomTom key): in traffic now, or with departAt the usual traffic at that hour
+const routeMins=async(a,b,departAt)=>{const r=await fetch(`${PUSH_URL.replace(/\/+$/,"")}/drive?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}${departAt?"&depart="+encodeURIComponent(departAt):""}`);
+ const j=r.ok?await r.json():null;if(!j||!j.ok||typeof j.mins!=="number")throw new Error("route");return j.mins};
 // for a stay other than the house: same trip, same hour (TomTom's typical traffic), from both places; keep the difference
 let estBusy=false;
-const estimateStay=async()=>{const o=myStay;if(estBusy||!o||o==="home"||!TOMTOM_KEY)return;estBusy=true;let got=false;
+const estimateStay=async()=>{const o=myStay;if(estBusy||!o||o==="home"||!PUSH_URL)return;estBusy=true;let got=false;
  try{for(const x of days)for(const e of x.ev){if(o!==myStay)return;
   if(e.from!=="home"||!e.drive||!e.at||!e.place)continue;const k=o+"|"+x.date+"|"+e.at;if(DRV[k]!=null)continue;
   const t=+at(x.date,e.at)-(e.drive+(e.buf||0))*6e4;if(t<Date.now()+10*6e4)continue;
@@ -2014,7 +2019,7 @@ const estimateStay=async()=>{const o=myStay;if(estBusy||!o||o==="home"||!TOMTOM_
   try{const [h,m]=await Promise.all([routeMins("home",e.place,dep),routeMins(o,e.place,dep)]);DRV[k]=Math.round(m-h);got=true}catch(err){}}}
  finally{estBusy=false;if(got){store.set("dc-drv",DRV);rerender()}}};
 let trafficT=0;
-const refreshTraffic=async()=>{if(!TOMTOM_KEY||todayIdx<0||document.hidden||Date.now()-trafficT<5*6e4)return;trafficT=Date.now();
+const refreshTraffic=async()=>{if(!PUSH_URL||todayIdx<0||document.hidden||Date.now()-trafficT<5*6e4)return;trafficT=Date.now();
  const x=days[todayIdx],now=Date.now();let got=false;
  for(const e of x.ev.filter(e=>e.drive&&e.from&&e.place&&e.at&&now<+at(x.date,effHM(x,e))&&now>+at(x.date,effHM(x,e))-4*36e5).slice(0,2)){
   try{const o=origin(e);LIVE_DRIVE[x.date+"|"+e.at+"|"+o]={mins:Math.max(1,Math.round(await routeMins(o,e.place))),t:Date.now()};got=true}catch(err){}}
@@ -2422,7 +2427,7 @@ setInterval(()=>refreshRsvp(),2500);
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.12.02-85";
+const APP_VERSION="2026.12.02-86";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
