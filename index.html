@@ -2196,20 +2196,28 @@ const refreshWx=async()=>{refreshNws();refreshWxLong();if(wxBusy||document.hidde
 /* LONG RANGE (an add-on): for trip days past the 15-day forecast, ECMWF's 46-day outlook (EC46, the average of its 51 runs,
    free through Open-Meteo). It runs colder or warmer than our forecast in some places, so each place's numbers are nudged by
    how far apart the two are over the days both cover. A day switches to the regular forecast as soon as it's in range. */
-let WXL=store.get("dc-wxl",{t:0,d:{}}),wxlBusy=false;
+let WXL=store.get("dc-wxl2",{t:0,d:{}}),wxlBusy=false;
 const OMS="https://seasonal-api.open-meteo.com/v1/seasonal?models=ecmwf_ec46_ensemble_mean&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=America%2FDenver";
 const refreshWxLong=async()=>{if(wxlBusy||document.hidden||Date.now()-WXL.t<6*36e5)return;
  const today=ymd(new Date()),fEnd=ymd(new Date(Date.now()+15*864e5)),want=days.filter(x=>x.wx&&x.date>fEnd);if(!want.length)return;
  wxlBusy=true;try{const pts=[...new Set(want.map(x=>x.wx.lat+","+x.wx.lon))],la=pts.map(p=>p.split(",")[0]).join(","),lo=pts.map(p=>p.split(",")[1]).join(",");
-  const [er,fr]=await Promise.all([fetch(`${OMS}&latitude=${la}&longitude=${lo}&start_date=${today}&end_date=${want[want.length-1].date}`),fetch(`${OM}&latitude=${la}&longitude=${lo}&start_date=${today}&end_date=${fEnd}`).catch(()=>null)]);
-  if(!er.ok)throw new Error("wxl");let E=await er.json(),F=fr&&fr.ok?await fr.json():[];if(!Array.isArray(E))E=[E];if(!Array.isArray(F))F=[F];
-  const d={};pts.forEach((p,i)=>{const e=E[i]&&E[i].daily,f=F[i];if(!e)return;
+  // the 51 runs one by one, to count how many bring snow or rain each day
+  const OMM=`https://seasonal-api.open-meteo.com/v1/seasonal?models=ecmwf_ec46&daily=precipitation_sum,snowfall_sum&precipitation_unit=inch&timezone=America%2FDenver&latitude=${la}&longitude=${lo}&start_date=${want[0].date}&end_date=${want[want.length-1].date}`;
+  const [er,fr,mr]=await Promise.all([fetch(`${OMS}&latitude=${la}&longitude=${lo}&start_date=${today}&end_date=${want[want.length-1].date}`),fetch(`${OM}&latitude=${la}&longitude=${lo}&start_date=${today}&end_date=${fEnd}`).catch(()=>null),fetch(OMM).catch(()=>null)]);
+  if(!er.ok)throw new Error("wxl");let E=await er.json(),F=fr&&fr.ok?await fr.json():[],M=mr&&mr.ok?await mr.json():[];if(!Array.isArray(E))E=[E];if(!Array.isArray(F))F=[F];if(!Array.isArray(M))M=[M];
+  const d={};pts.forEach((p,i)=>{const e=E[i]&&E[i].daily,f=F[i],m=M[i]&&M[i].daily;if(!e)return;
+   const runs=v=>m?Object.keys(m).filter(k=>k===v||k.startsWith(v+"_member")):[];const PR=runs("precipitation_sum"),SN=runs("snowfall_sum");
    let bh=0,bl=0,n=0;e.time.forEach((t,k)=>{if(t>fEnd)return;const v=omPick(f,t);if(!v||e.temperature_2m_max[k]==null||e.temperature_2m_min[k]==null)return;bh+=v.hi-e.temperature_2m_max[k];bl+=v.lo-e.temperature_2m_min[k];n++});
    if(n<5)bh=bl=0;else{bh/=n;bl/=n}
    for(const x of want){if(x.wx.lat+","+x.wx.lon!==p)continue;const k=e.time.indexOf(x.date);if(k<0||e.temperature_2m_max[k]==null||e.temperature_2m_min[k]==null)continue;
-    const hi=Math.round(e.temperature_2m_max[k]+bh),lo=Math.round(e.temperature_2m_min[k]+bl),sn=e.snowfall_sum[k]||0,pr=e.precipitation_sum[k]||0;
-    d[x.date]={hi,lo:Math.min(lo,hi),code:sn>=0.4?73:pr>=0.1?(hi<=34?71:61):null,snow:sn}}});
-  WXL={t:Date.now(),d};store.set("dc-wxl",WXL);rerender()}catch(err){}finally{wxlBusy=false}};
+    const hi=Math.round(e.temperature_2m_max[k]+bh),lo=Math.round(e.temperature_2m_min[k]+bl);
+    // chance of rain or snow: the share of the 51 runs with measurable precipitation (0.02 in) or snow (0.1 in) that day
+    const mk=m?m.time.indexOf(x.date):-1,val=(ks,j)=>ks.map(q=>m[q][j]).filter(v=>v!=null);
+    let pop=0,sp=0,snow=0;if(mk>=0){const P=val(PR,mk),S=val(SN,mk);if(P.length){pop=Math.round(100*P.filter(v=>v>=0.02).length/P.length)}
+     if(S.length){sp=Math.round(100*S.filter(v=>v>=0.1).length/S.length);const so=[...S].sort((a,b)=>a-b);snow=so[Math.floor(so.length/2)]}}   // snow: the middle of the 51
+    const isSnow=sp>=pop/2||hi<=34;
+    d[x.date]={hi,lo:Math.min(lo,hi),pop:Math.max(pop,sp),snowy:isSnow,code:Math.max(pop,sp)>=40?(isSnow?73:61):null,snow:sp>=50?snow:0}}});
+  WXL={t:Date.now(),d};store.set("dc-wxl2",WXL);rerender()}catch(err){}finally{wxlBusy=false}};
 const nwsOf=(w,date)=>{const p=w&&NW.points[w.lat+","+w.lon],v=p&&p.days[date];return v&&v.hi!=null&&Date.now()-NW.t<12*36e5?v:null};
 // watches, warnings and advisories for a day's place that are in effect some time that day
 const alertsFor=x=>{const p=x.wx&&NW.points[x.wx.lat+","+x.wx.lon];if(!p||Date.now()-NW.t>3*36e5)return [];
@@ -2232,7 +2240,9 @@ const wxLine=x=>{const w=x.wx;if(!w)return "";const n=nwsOf(w,x.date),v=WX.d[x.d
   else if(v.wind>=25)bits.push(`wind to ${v.wind} mph`);
   const r=bits.join(" · ");return row(WXI[k],`${v.hi}° / ${v.lo}°`,r.charAt(0).toUpperCase()+r.slice(1))+al}
  const lr=x.date>ymd(new Date(Date.now()+15*864e5))&&WXL.d[x.date];   // the long-range outlook, only past the forecast
- if(lr){const k=wxKind(lr.code),sky=WXW[lr.code];return row(WXI[k],`${lr.hi}° / ${lr.lo}°`,(sky?`${sky} in ${w.n}`:w.n)+(lr.snow>=0.5?` · ${lr.snow<1?"under 1":Math.round(lr.snow)} in of snow`:""))+al}
+ if(lr){const k=wxKind(lr.code),bits=[w.n];
+  if(lr.snow>=1)bits.push(`about ${Math.round(lr.snow)} in of snow`);else if(lr.pop>=20)bits.push(`${lr.pop}% chance of ${lr.snowy?"snow":"rain"}`);
+  return row(WXI[k],`${lr.hi}° / ${lr.lo}°`,bits.join(" · "))+al}
  if(f)return row(WXI.therm,wxText(f),f.mtn||w.n)+al;
  return (w.typ?row(WXI.therm,`${w.typ[0]}° / ${w.typ[1]}°`,`Typical for ${w.n}`):"")+al};
 const openAlert=id=>{const a=NW.alerts.find(a=>a.id===id);if(!a)return;sheetIx=null;
@@ -2695,7 +2705,7 @@ setInterval(()=>refreshRsvp(),2500);
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.12.02-100";
+const APP_VERSION="2026.12.02-101";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
