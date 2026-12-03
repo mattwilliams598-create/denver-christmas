@@ -2258,7 +2258,7 @@ const openAlert=id=>{const a=NW.alerts.find(a=>a.id===id);if(!a)return;sheetIx=n
   ${a.what?`<p class="note">${para(a.what)}</p>`:""}${a.todo?`<p class="note"><b>What to do:</b> ${esc(a.todo.replace(/\n/g," "))}</p>`:""}
   <p class="note" style="color:var(--soft)">From the National Weather Service${a.from?` (${esc(a.from.replace(/^NWS /,""))})`:""}</p>
   <div class="btns" style="margin-top:16px"><button type="button" class="btn sec" id="sheetX">Done</button></div></div>`)};
-const wxGlance=x=>{const v=WX.d[x.date]||(WXL.d&&WXL.d[x.date]);return v&&x.date>=ymd(new Date())?`<span class="wxs" aria-label="${esc(WXW[v.code]||"")}, high ${v.hi}°">${WXI[wxKind(v.code)]}${v.hi}°</span>`:""};
+const wxGlance=x=>{const v=WX.d[x.date]||(WXL.d&&WXL.d[x.date]);return v&&x.date>=ymd(new Date())?`<span class="wxs" aria-label="${esc(WXW[v.code]?WXW[v.code]+", high ":"High ")}${v.hi}°">${v.hi}°</span>`:""};
 
 /* LEAVE-BY: typical drive (from the data) until a live-traffic number comes in on the day */
 const tfm=new Intl.DateTimeFormat("en-US",{timeZone:"America/Denver",hour:"numeric",minute:"2-digit"});
@@ -2447,7 +2447,7 @@ const renderWeek=now=>{
  $("weekBody").innerHTML=(me?tipCard().replace("tipk","tipk wk"):"")+days.map((x,i)=>{
   const past=phase==="after"||(phase==="during"&&i<todayIdx),isT=i===todayIdx;
   const nb=x.ev.filter(e=>BK[e.booking]&&BK[e.booking].status==="booked").length;
-  return `<details class="day${past?" past":""}" id="day-${x.date.slice(-2)}"${isT?" open":""}><summary><span class="thumb">${art(x.art,"",x.t)}</span><span class="tx"><small>${esc(dayLabel(x))}${isT?`<span class="tag">Today</span>`:""}</small><b>${esc(x.t)}</b></span>${wxGlance(x)}${canEditPlans()&&!dayPast(x)?editBtn(x):""}${I.chev}</summary>${dayBody(x,isT,now,true)}</details>`}).join("");
+  return `<details class="day${past?" past":""}" id="day-${x.date.slice(-2)}"${isT?" open":""}><summary><span class="thumb">${art(x.art,"",x.t)}</span><span class="tx"><small>${esc(dayLabel(x))}${isT?`<span class="tag">Today</span>`:""}</small><b>${esc(x.t)}</b></span>${canEditPlans()&&!dayPast(x)?editBtn(x):""}${I.chev}</summary>${dayBody(x,isT,now,true)}</details>`}).join("");
  for(const id in was){const d=$(id);if(d)d.open=was[id]}
 };
 
@@ -2712,7 +2712,7 @@ setInterval(()=>refreshRsvp(),2500);
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.12.02-102";
+const APP_VERSION="2026.12.02-103";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
