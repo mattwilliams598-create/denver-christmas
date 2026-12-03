@@ -652,7 +652,8 @@ const shorten = t => {
 };
 
 /* ---------- drive times, from TomTom ---------- */
-// GET /drive: minutes from one trip place to another, in traffic now, or (with depart) TomTom's usual traffic at that
+// GET /drive: minutes from one trip place to another (by the coordinates in the trip data; new TomTom keys can't use
+// its old address search, so that's only a fallback), in traffic now, or (with depart) TomTom's usual traffic at that
 // hour. Only the trip's own places, so the key can't be used for anything else. Answers are kept a few minutes in memory.
 let TRIP = null, TRIP_T = 0;
 const tripCached = async () => { if (!TRIP || Date.now() - TRIP_T > 10 * 6e4) { const t = await tripData(); if (t) { TRIP = t; TRIP_T = Date.now(); } } return TRIP; };
@@ -667,6 +668,8 @@ export async function driveReport(env, a, b, depart, fetchFn = fetch) {
   const k = a + "|" + b + "|" + (depart || ""), hit = DRIVE[k];
   if (hit && Date.now() - hit.t < (depart ? 6 * 36e5 : 3 * 6e4)) return { ok: true, mins: hit.mins, cached: true };
   const geo = async pid => {
+    const ll = T.places[pid].ll;
+    if (ll) return { lat: ll[0], lon: ll[1] };   // the trip's places carry checked coordinates; TomTom search is only a fallback
     const q = T.places[pid].q;
     if (GEO[q]) return GEO[q];
     if (env.PUSH) try { const v = JSON.parse((await env.PUSH.get("geo:" + q)) || "null"); if (v) return (GEO[q] = v); } catch (e) {}
@@ -820,6 +823,8 @@ function pickupNames(T, x, f, e) {
 const FROMNAME = { home: "the house", airbnb: "the Airbnb", hotel: "the hotel", casa: "Casa Bonita", goldenmill: "the Golden Mill", acreage: "Acreage" };
 function fromName(T, o) { return FROMNAME[o] || ((T.places || {})[o] || {}).name || o; }
 async function geocode(T, st, pid) {
+  const ll = T.places[pid].ll;
+  if (ll) return { lat: ll[0], lon: ll[1] };
   const q = T.places[pid].q;
   if (st.geo[q]) return st.geo[q];
   const p = ((await (await fetch(`https://api.tomtom.com/search/2/geocode/${encodeURIComponent(q)}.json?key=${encodeURIComponent(TT_KEY)}&limit=1&countrySet=US`)).json()).results || [])[0];

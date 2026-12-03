@@ -443,19 +443,31 @@ button.btn{cursor:pointer}
    "name": "Denver International Airport",
    "addr": "8500 Peña Blvd, Denver",
    "q": "Denver International Airport",
-   "note": ""
+   "note": "",
+   "ll": [
+    39.84978,
+    -104.673821
+   ]
   },
   "casa": {
    "name": "Casa Bonita",
    "addr": "6715 W Colfax Ave, Lakewood",
    "q": "Casa Bonita, 6715 W Colfax Ave, Lakewood, CO 80214",
-   "note": "Cliff divers and unlimited sopapillas."
+   "note": "Cliff divers and unlimited sopapillas.",
+   "ll": [
+    39.741898,
+    -105.070681
+   ]
   },
   "gondola": {
    "name": "Winter Park Resort gondola",
    "addr": "200 Nystrom Ln, Winter Park",
    "q": "200 Nystrom Ln, Winter Park, CO 80482",
-   "note": "Free evening rides from 4 PM; last ride up 7 PM. The Lodge at Sunspot is at 10,700 ft."
+   "note": "Free evening rides from 4 PM; last ride up 7 PM. The Lodge at Sunspot is at 10,700 ft.",
+   "ll": [
+    39.884352,
+    -105.762408
+   ]
   },
   "hernandos": {
    "name": "Hernando's Pizza Pub",
@@ -491,37 +503,61 @@ button.btn{cursor:pointer}
    "name": "Denver Christkindlmarket",
    "addr": "Tivoli Quad, 1000 Larimer St, Denver",
    "q": "Tivoli Quad, 1000 Larimer St, Denver, CO 80204",
-   "note": "Free entry. Mile High Tree light shows nightly 5 to 10 PM."
+   "note": "Free entry. Mile High Tree light shows nightly 5 to 10 PM.",
+   "ll": [
+    39.745857,
+    -105.004688
+   ]
   },
   "rmpc": {
    "name": "Rocky Mountain Presbyterian Church",
    "addr": "4097 Main St, Westminster",
    "q": "Rocky Mountain Presbyterian Church, 4097 Main St, Westminster, CO 80031",
-   "note": ""
+   "note": "",
+   "ll": [
+    39.913157,
+    -105.040075
+   ]
   },
   "goldenmill": {
    "name": "The Golden Mill",
    "addr": "1012 Ford St, Golden",
    "q": "The Golden Mill, 1012 Ford St, Golden, CO 80401",
-   "note": "Food hall with several kitchens and a self-pour tap wall. Opens at 11 AM."
+   "note": "Food hall with several kitchens and a self-pour tap wall. Opens at 11 AM.",
+   "ll": [
+    39.757816,
+    -105.220847
+   ]
   },
   "home": {
    "name": "Our house",
    "addr": "3875 W 118th Pl, Westminster",
    "q": "3875 W 118th Pl, Westminster, CO 80031",
-   "note": ""
+   "note": "",
+   "ll": [
+    39.911766,
+    -105.037708
+   ]
   },
   "hotel": {
    "name": "Keith and Sandy's hotel",
    "addr": "10600 Westminster Blvd, Westminster",
    "q": "10600 Westminster Blvd, Westminster, CO 80020",
-   "note": ""
+   "note": "",
+   "ll": [
+    39.890486,
+    -105.068123
+   ]
   },
   "airbnb": {
    "name": "The Airbnb",
    "addr": "11832 Newton St, Unit B, Westminster",
    "q": "11832 Newton St Unit B, Westminster, CO",
-   "note": ""
+   "note": "",
+   "ll": [
+    39.911055,
+    -105.036975
+   ]
   },
   "golden": {
    "name": "Downtown Golden",
@@ -533,7 +569,11 @@ button.btn{cursor:pointer}
    "name": "Coors Brewery Tour",
    "addr": "502 14th St, Golden",
    "q": "Coors Brewery Tour, 502 14th St, Golden, CO 80401",
-   "note": "Guided tour with samples, 1.5 hours. No refund inside 24 hours."
+   "note": "Guided tour with samples, 1.5 hours. No refund inside 24 hours.",
+   "ll": [
+    39.755931,
+    -105.217727
+   ]
   },
   "redrocks": {
    "name": "Red Rocks Amphitheatre",
@@ -545,13 +585,21 @@ button.btn{cursor:pointer}
    "name": "Acreage Cidery",
    "addr": "1380 Horizon Ave, Lafayette",
    "q": "Acreage, 1380 Horizon Ave, Lafayette, CO 80026",
-   "note": "Early dinner timed for the sunset over the Front Range."
+   "note": "Early dinner timed for the sunset over the Front Range.",
+   "ll": [
+    39.981419,
+    -105.063955
+   ]
   },
   "adg": {
    "name": "Adventure Golf & Raceway",
    "addr": "9650 N Sheridan Blvd, Westminster",
    "q": "Adventure Golf & Raceway, 9650 N Sheridan Blvd, Westminster, CO 80031",
-   "note": "Holiday Lights Mini Golf: three courses and 100,000+ lights. Hot cocoa and s'mores on site."
+   "note": "Holiday Lights Mini Golf: three courses and 100,000+ lights. Hot cocoa and s'mores on site.",
+   "ll": [
+    39.871423,
+    -105.05255
+   ]
   },
   "cherry": {
    "name": "Colorado Cherry Company",
@@ -2427,7 +2475,7 @@ setInterval(()=>refreshRsvp(),2500);
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.12.02-86";
+const APP_VERSION="2026.12.02-87";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
