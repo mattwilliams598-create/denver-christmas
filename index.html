@@ -114,7 +114,7 @@ h1,h2,h3,p{margin:0}
 img.av{object-fit:cover;padding:0}
 .pfrow{display:flex;align-items:center;gap:16px;margin:16px 0 6px}
 .sq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 6px;padding:18px 10px;text-align:center}.sq img.av{display:block;margin:0 auto;object-fit:cover}.sq span.av{display:grid;place-items:center;margin:0 auto}.sq button{border:0;background:none;padding:4px 0;font:inherit;color:inherit;cursor:pointer;border-radius:14px;min-width:0}.sq button:active{background:rgba(0,0,0,.05)}
-.pp{text-align:center;padding-top:26px}.ppav{display:flex;justify-content:center;margin-bottom:10px}.ppav .av{display:grid;place-items:center;object-fit:cover}.pp .dtitle{font-size:1.7rem}.pp .note{margin-top:2px}.pcard{text-align:left;margin-top:16px}.pcard .k{text-transform:uppercase;letter-spacing:.06em;font-size:.72rem;font-weight:700;color:var(--soft);margin-bottom:2px}.pcard .dk2{color:var(--ink);font-size:.92rem}
+.pp{text-align:center;padding-top:26px}.ppav{display:flex;justify-content:center;margin-bottom:10px}.ppav .av{display:grid;place-items:center;object-fit:cover}.pp .dtitle{font-size:1.7rem}.pp .note{margin-top:2px}.pp .card.pcard{text-align:left;margin:16px 0 0;background:var(--bg)}.pcard .row{padding:11px 16px}.pcard .k{text-transform:uppercase;letter-spacing:.06em;font-size:.72rem;font-weight:700;color:var(--soft);margin-bottom:2px}.pcard .dk2{color:var(--ink);font-size:.92rem}
 .sq b{display:block;margin-top:7px;font-size:.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .crop{position:relative;width:min(100%,300px);aspect-ratio:1;margin:14px auto 0;border-radius:14px;overflow:hidden;background:#111;touch-action:none;cursor:grab}
 .crop img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
@@ -1339,47 +1339,55 @@ button.btn{cursor:pointer}
   },
   {
    "name": "Susan",
-   "stay": "home"
+   "stay": "home",
+   "full": "Susan Williams"
   },
   {
    "name": "Jennifer",
    "stay": "home",
+   "full": "Jennifer Williams",
    "inDate": "2026-12-18",
    "inAt": "07:10"
   },
   {
    "name": "Jared",
    "stay": "airbnb",
+   "full": "Jared Williams",
    "inDate": "2026-12-17",
    "inAt": "19:30"
   },
   {
    "name": "Nikki",
    "stay": "airbnb",
+   "full": "Nikki Williams",
    "inDate": "2026-12-17",
    "inAt": "19:30"
   },
   {
    "name": "Will",
    "stay": "airbnb",
+   "full": "Will Worsley",
    "inDate": "2026-12-17",
    "inAt": "19:55"
   },
   {
    "name": "Emily",
    "stay": "airbnb",
+   "full": "Emily Worsley",
    "inDate": "2026-12-17",
    "inAt": "19:55"
   },
   {
    "name": "Keith",
    "stay": "hotel",
+   "full": "Keith Williams",
    "inDate": "2026-12-19",
    "inAt": "15:00"
   },
   {
    "name": "Sandy",
    "stay": "hotel",
+   "full": "Sandy Williams",
    "inDate": "2026-12-19",
    "inAt": "15:00"
   }
@@ -1663,20 +1671,19 @@ const finishProfile=()=>closeSheet();
 /* a person's page from The squad: where they're staying, their flights, dinners they're hosting, plans they're sitting out, ideas they added */
 const openPerson=n=>{const p=people.find(q=>q.name===n);if(!p)return;sheetIx=null;
  const word=new RegExp("\\b"+n.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b"),hh=hhOf(n).filter(q=>q!==n);
- const st=stays.find(s=>s.place===p.stay),place=st?st.place:p.stay,stayName=st?(st.label||places[place].name):fromName(p.stay)||"";
  const f=flights.find(f=>word.test(f.who));
  const hosting=days.filter(x=>{const d=dinOf(x.date);return d&&!dayPast(x)&&hostNames(d.host).includes(n)}).map(x=>{const e=dinEv(x);return `${x.d}, ${x.n} · ${e.show||e.label||"Dinner"}`});
  const out=[];days.forEach(x=>{if(dayPast(x))return;x.ev.forEach(e=>{if(e.rsvp===false||e.dinner)return;try{if((RS[evKey(x,e)]||[]).includes(n))out.push(`${x.d}, ${x.n} · ${e.label}`)}catch(err){}})});
  const mine=IDEAS.filter(d=>d.by===n).map(d=>d.title);
  const row=(k,v,extra)=>`<li class="row"><span class="tx"><small class="k">${esc(k)}</small>${v}</span>${extra?`<span class="acts mini">${extra}</span>`:""}</li>`;
  let rows="";
- if(stayName)rows+=row("Staying",`<b>${esc(stayName)}</b>${places[place]?`<small>${esc(places[place].addr)}</small>`:""}`,places[place]?dirBtn(place):"");
  if(f&&f.arrive)rows+=row("Arrives",`<b>${esc(f.arrive)}</b><small>${f.inFlight?flLink(f.inFlight):""}${f.pickup?(f.inFlight?" · ":"")+esc(f.pickup==="Rental car"?"Rental car":"Pickup: "+f.pickup):""}</small>`);
  if(f&&f.leave)rows+=row("Flies home",`<b>${esc(f.leave)}</b>${f.outFlight?`<small>${flLink(f.outFlight)}</small>`:""}`);
  if(hosting.length)rows+=row("Hosting",hosting.map(h=>`<b>${esc(h)}</b>`).join(""));
  if(out.length)rows+=row("Sitting out",out.map(h=>`<small class="dk2">${esc(h)}</small>`).join(""));
  if(mine.length)rows+=row("Ideas",mine.map(h=>`<small class="dk2">${esc(h)}</small>`).join(""));
- showSheet(`<div class="pad pp"><div class="ppav">${av(n,104)}</div><h2 class="fest dtitle" id="sheetT">${esc(dn(n))}</h2>${p.full||(NAMES&&NAMES.map[n])?`<p class="note">${String(p.full||n).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";")}</p>`:""}${hh.length?`<p class="note">With ${esc(hh.map(dn).join(" and "))}</p>`:""}
+ showSheet(`<div class="pad pp"><div class="ppav">${av(n,104)}</div>${(()=>{const raw=t=>String(t).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";"),nick=NAMES&&NAMES.map[n],full=p.full||n;   // the full name; a nickname, if set, goes above it
+  return nick?`<h2 class="fest dtitle" id="sheetT">${raw(nick)}</h2><p class="note">${raw(full)}</p>`:`<h2 class="fest dtitle" id="sheetT">${raw(full)}</h2>`})()}${hh.length?`<p class="note">With ${esc(hh.map(dn).join(" and "))}</p>`:""}
   ${rows?`<ul class="list card pcard">${rows}</ul>`:""}
   <div class="btns" style="margin-top:16px">${n===me?`<button type="button" class="btn" data-prof>Edit profile</button>`:""}<button type="button" class="btn sec" id="sheetX">Done</button></div></div>`)};
 const stack=(ns,s=22)=>`<span class="stack" aria-hidden="true">${ns.slice(0,3).map(n=>av(n,s)).join("")}</span>`;
@@ -1745,7 +1752,7 @@ let sheetIx=null,afterMe=null;
 const showSheet=html=>{if(!sheetOpen)sheetFrom=document.activeElement;$("sheetBody").innerHTML=html;const sh=$("sheet");sh.classList.add("plain","on");sh.setAttribute("aria-hidden","false");
  $("sheetBg").classList.add("on");sheetOpen=true;document.documentElement.classList.add("lock");setBar(barMax(),true);const x=$("sheetX");if(x)x.onclick=()=>closeSheet()};
 const whoTile=p=>`<button type="button" class="who1${p.name===me?" sel":""}" data-me="${escA(p.name)}" aria-pressed="${p.name===me}">${av(p.name,52)}<span>${esc(p.name)}</span></button>`;
-const whoGrid=()=>[...stays,{place:"other",label:"Staying elsewhere"}].map(s=>{const ps=people.filter(p=>p.stay===s.place);return ps.length?`<p class="lbl2">${esc(s.label)}</p><div class="whog">${ps.map(whoTile).join("")}</div>`:""}).join("")+`<p class="lbl2">Not listed?</p><div class="whog"><button type="button" class="who1" data-join><span class="av add" style="width:52px;height:52px" aria-hidden="true">+</span><span>Add yourself</span></button></div>`;
+const whoGrid=()=>[...stays,{place:"other",label:"Staying elsewhere"}].map(s=>{const ps=people.filter(p=>p.stay===s.place);return ps.length?`<p class="lbl2">${esc(s.label)}</p><div class="whog">${ps.map(whoTile).join("")}</div>`:""}).join("")+`<div class="whog" style="margin-top:18px"><button type="button" class="who1" data-join><span class="av add" style="width:52px;height:52px" aria-hidden="true">+</span><span>Add yourself</span></button></div>`;
 const STAYOPT=[["home","House"],["airbnb","Airbnb"],["hotel","Hotel"],["other","Elsewhere"]];
 let joinStay="";
 const openJoin=()=>{sheetIx=null;joinStay="";showSheet(`<div class="pad" style="padding-top:28px"><h2 class="fest dtitle" id="sheetT" style="font-size:1.7rem">Add yourself</h2><p class="note">The family will see you in Who's going, and you'll get leave-by times for every plan.</p>
@@ -2379,7 +2386,7 @@ setInterval(()=>refreshRsvp(),2500);
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.12.02-80";
+const APP_VERSION="2026.12.02-81";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
