@@ -33,14 +33,18 @@ function readPlans_(pl) {
 }
 function savePlan_(pl, person, d) {
   const id = String(d.id || "");
-  if (!/^(2026-12-\d\d\|.{1,90}|u[a-z0-9]{6,16})$/.test(id)) return "";
+  if (!/^(2026-12-\d\d\|.{1,90}|u[a-z0-9]{6,16}|(bk|st)\|[a-z0-9]{1,20})$/.test(id)) return "";
+  const kept = /^(bk|st)\|/.test(id);   // v14: a reservation (bk|) or a place to stay (st|), changed or added in the app
   const v = pl.getDataRange().getValues();
   let row = 0;
   for (let r = 1; r < v.length; r++) if (String(v[r][0]) === id) { row = r + 1; break; }
   if (d.clear) { if (row) pl.deleteRow(row); return "Restored or removed"; }
   const s = d.data || {}, o = {};
   const str = (k, n) => { if (k in s) o[k] = String(s[k] == null ? "" : s[k]).replace(/\s+/g, " ").trim().slice(0, n); };
-  str("label", 60); str("note", 140); str("when", 20); str("dir", 400); str("link", 400);
+  str("label", 60); str("note", kept ? 300 : 140); str("when", 20); str("dir", 400); str("link", 400);
+  if (kept) { str("what", 60); str("party", 60); str("ref", 40); str("who", 80); }
+  if ("status" in s) o.status = ["booked", "todo", "gate"].indexOf(String(s.status)) >= 0 ? String(s.status) : "booked";
+  if (kept && s.k) o.k = 1;
   if ("at" in s) o.at = /^([01]\d|2[0-3]):[0-5]\d$/.test(String(s.at)) ? String(s.at) : "";
   if ("date" in s && /^2026-12-\d\d$/.test(String(s.date))) o.date = String(s.date);
   if ("place" in s) o.place = s.place ? String(s.place).slice(0, 30) : null;
@@ -51,9 +55,10 @@ function savePlan_(pl, person, d) {
   if (o.dir && !/^https:\/\/\S+$/.test(o.dir)) o.dir = "";
   if (o.link && !/^https:\/\/\S+$/.test(o.link)) o.link = "";
   if (o.u && (!o.label || !o.date)) return "";
+  if (o.k && !(o.what || o.label)) return "";
   const vals = [id, JSON.stringify(o), new Date(), person];
   if (row) pl.getRange(row, 1, 1, 4).setValues([vals]); else pl.appendRow(vals);
-  return (o.del ? "Deleted: " : row ? "Changed: " : o.u ? "Added: " : "Changed: ") + (o.label || id.split("|")[1] || id);
+  return (o.del ? "Deleted: " : row ? "Changed: " : o.u || o.k ? "Added: " : "Changed: ") + (o.label || o.what || id.split("|")[1] || id);
 }
 
 // Ideas people add under "More to do": anyone can add one, and the person who added it can edit or remove it.
@@ -263,7 +268,7 @@ function profOut_(prof, ph) {
 function doGet(e) {
   const { sh, pr, dn, id, pl } = setup_();
   const ph = e && e.parameter ? String(e.parameter.ph || "") : "";
-  return json_(Object.assign({ v: 13, out: read_(sh), dinners: readDin_(dn), ideas: readIdeas_(id), plans: readPlans_(pl), updated: new Date().toISOString() }, profOut_(readProf_(pr), ph)));
+  return json_(Object.assign({ v: 14, out: read_(sh), dinners: readDin_(dn), ideas: readIdeas_(id), plans: readPlans_(pl), updated: new Date().toISOString() }, profOut_(readProf_(pr), ph)));
 }
 
 function doPost(e) {
@@ -304,6 +309,6 @@ function doPost(e) {
         lg.appendRow([new Date(), b.person, sh.getRange(r + 1, 2).getDisplayValue() + " · " + sh.getRange(r + 1, 3).getDisplayValue(), b.status === "out" ? "Sitting out" : "Going"]);
       }
     }
-    return json_(Object.assign({ v: 13, out: read_(sh), dinners: readDin_(dn), ideas: readIdeas_(id), plans: readPlans_(pl), updated: new Date().toISOString() }, profOut_(readProf_(pr), "")));
+    return json_(Object.assign({ v: 14, out: read_(sh), dinners: readDin_(dn), ideas: readIdeas_(id), plans: readPlans_(pl), updated: new Date().toISOString() }, profOut_(readProf_(pr), "")));
   } finally { lock.releaseLock(); }
 }

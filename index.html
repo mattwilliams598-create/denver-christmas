@@ -178,11 +178,14 @@ p.rsvp{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.88rem;c
 .secsub{margin:-2px 20px 10px;color:var(--soft);font-size:.92rem;line-height:1.35}
 .acts.mini.fl .ib+.ib{margin-top:8px}
 .sheet .isheet .btns{margin-top:24px}
-.dhd{position:relative}.dhd .ebtn{position:absolute;right:16px;bottom:12px}
-.ebtn{position:relative;flex:none;border:0;border-radius:999px;background:var(--tintbg);color:var(--tint);font:inherit;font-size:.9rem;font-weight:600;min-height:32px;padding:0 14px;cursor:pointer}
-.ebtn::after{content:"";position:absolute;inset:-6px -2px}
-details.day>summary .ebtn{margin-left:auto;margin-right:4px}details.day:not([open])>summary .ebtn{display:none}
-details.day[open]>summary .ebtn~.wxs,details.day[open]>summary .wxs:has(~.ebtn){display:none}
+.dhd{position:relative}
+.donebar{display:flex;justify-content:flex-end;margin:12px 20px 4px}
+.sh .chip{align-self:center;min-height:30px;margin:-6px 0}
+#weekBody details.day>summary,[data-hold]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;transition:transform .2s}
+.press{transform:scale(.97);transition:transform .45s ease-out}
+article.bked{position:relative;overflow:hidden;cursor:pointer;padding:0}
+article.bked .ein{padding:14px 16px;gap:12px;align-items:center}article.bked .tx{flex:1;min-width:0}article.bked .meta{margin-top:4px}
+textarea.fld{padding:11px 14px;resize:none;line-height:1.35}
 .list.edit .erow{gap:10px;align-items:center;transition:transform .18s;cursor:pointer;background:var(--card)}
 .list.edit .erow.lk{cursor:default}.list.edit .erow .tm{flex:0 0 66px;padding-top:0}
 .list.edit .erow.drag{transition:none;position:relative;z-index:3;box-shadow:0 10px 28px rgba(0,0,0,.2);border-radius:12px}
@@ -1561,7 +1564,18 @@ const store={get(k,f){try{const v=localStorage.getItem(k);return v==null?f:JSON.
 let PLANS=store.get("dc-plans",{}),PLANP=store.get("dc-planp",[]);   // PLANP: my schedule changes the sheet hasn't confirmed
 const effPlans=()=>{const P={...PLANS};for(const q of PLANP){if(q.clear)delete P[q.id];else P[q.id]=q.data}return P};
 const applyPlans=()=>mergePlans(days,effPlans());
-applyPlans();
+/* Reservations and places to stay as the family edits them (sheet v14). The Plans tab keeps a change to the trip's own
+   reservation under bk|<id> and to a place under st|<id>; ones people add are marked k. */
+const BK0=bookings.map(b=>({...b})),ST0=stays.map(s=>({...s,id:s.place}));let SHOWST=[],BKGONE=[],STGONE=[];
+const BKKEYS=["what","date","at","party","status","ref","place","dir","link","note"],STKEYS=["label","who","place","dir","note"];
+const editsOf=(pre,base,keys,P)=>{const out=[],gone=[];
+ for(const b of base){const o=P[pre+b.id];if(o&&o.del){gone.push(b);continue}const e={...b};if(o){for(const k of keys)if(k in o)e[k]=o[k];e.changed=1}out.push(e)}
+ for(const id in P){if(!id.startsWith(pre))continue;const o=P[id];if(!o||!o.k||o.del)continue;const e={id:id.slice(pre.length),u:1};for(const k of keys)if(k in o)e[k]=o[k];out.push(e)}
+ return {out,gone}};
+// (bookings stays the same array, so everything that reads it, like the Booked tag on a plan, sees the change)
+const applyEdits=()=>{const P=effPlans(),b=editsOf("bk|",BK0,BKKEYS,P);bookings.length=0;bookings.push(...b.out);BKGONE=b.gone;
+ for(const k in BK)delete BK[k];for(const x of bookings)BK[x.id]=x;const st=editsOf("st|",ST0,STKEYS,P);SHOWST=st.out;STGONE=st.gone};
+applyPlans();applyEdits();
 
 /* icons */
 const WXI={
@@ -1703,7 +1717,7 @@ const origin=e=>e.from==="home"&&myStay&&myStay!=="home"?myStay:e.from;
 let DRV=store.get("dc-drv",{});
 const estDrive=(x,e)=>{const o=origin(e);if(o===e.from)return e.drive;const v=DRV[o+"|"+x.date+"|"+e.at];return v==null?e.drive:Math.max(1,e.drive+v)};
 let DRAG=null,DRAGRR=0;
-const rerender=()=>{if(DRAG){DRAGRR=1;return}applyPlans();applyDin();const now=new Date();renderToday(now);renderWeek(now);renderBookings();renderInfo()};
+const rerender=()=>{if(DRAG){DRAGRR=1;return}applyPlans();applyEdits();applyDin();const now=new Date();renderToday(now);renderWeek(now);renderBookings();renderInfo()};
 const setStay=st=>{if(st===myStay)return;myStay=st;store.set("dc-stay",myStay);for(const k in LIVE_DRIVE)delete LIVE_DRIVE[k];trafficT=0;estimateStay();refreshTraffic()};
 
 /* WHO'S GOING: everyone counts as going to each plan once they've arrived; people tap a plan to sit it out.
@@ -1931,10 +1945,14 @@ const saveIdea=editId=>{const t=($("iTitle").value||"").trim().replace(/\s+/g," 
 const removeIdea=id=>{IDEAP.push({remove:id});store.set("dc-ideap",IDEAP);mergeIdeas();if(sheetOpen)closeSheet();rerender();sendIdeas()};
 /* EDITING THE SCHEDULE: Edit on a day opens edit mode (delete, drag the untimed plans, tap a plan to change it, add a plan).
    Anyone can change anything; the trip's own plans can always go back to how they were written (Restore Original). */
-let EDITD=null,PF=null,EREV=null;   // EREV: the plan whose red Delete is showing
+/* EDIT MODE, like iOS: touch and hold a Week day header (or a reservation, an idea of yours, a place we're staying) and that
+   section goes into edit mode, with Done at its top right. EDIT says which: "week", "ideas", "res" or "stay". */
+let EDIT=null,PF=null,EREV=null;   // EREV: the row whose red Delete is showing
 const closeRev=()=>{EREV=null;document.querySelectorAll(".erow.rev").forEach(r=>r.classList.remove("rev"))};
 const canEditPlans=()=>rsvpOn()&&!!me&&SHEETV>=13;   // the sheet script stores schedule changes from v13
-const editBtn=x=>`<button type="button" class="ebtn${EDITD===x.date?" on":""}" data-pedit="${x.date}">${EDITD===x.date?"Done":"Edit"}</button>`;
+const canEditMore=()=>rsvpOn()&&!!me&&SHEETV>=14;    // and reservations and places to stay from v14
+const doneBtn=`<button type="button" class="chip" data-edone>Done</button>`;
+const delBtns=(k,L)=>[`<button type="button" class="edel" data-xdel="${escA(k)}" aria-label="Delete ${escA(L)}"></button>`,`<button type="button" class="edelgo" data-xdelgo="${escA(k)}" tabindex="-1">Delete</button>`];
 const LOCKI='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 10V7a5 5 0 0 1 10 0v3h1.5A1.5 1.5 0 0 1 20 11.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 20.5v-9A1.5 1.5 0 0 1 5.5 10zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>';
 const planName=e=>e.dinner?(e.show||"Dinner"):e.label;
 const editList=x=>{const rows=x.ev.map(e=>{const lock=!!e.who,L=planName(e),nt=e.dinner?(e.host||""):(e.note||"");
@@ -1950,17 +1968,20 @@ const sendPlans=async()=>{if(PLANB||!PLANP.length||!rsvpOn()||!me)return;PLANB=t
 // one change to the schedule: new settings for a plan, or null to take its change away (Restore, or deleting a plan someone added)
 const planOp=(id,data)=>{PLANP.push(data?{id,data}:{id,clear:1});store.set("dc-planp",PLANP);keepPlace(rerender);sendPlans()};
 // redraw without the page moving: whatever day card is being edited stays exactly where it was on screen
-const keepPlace=fn=>{const v=document.querySelector(".view.on"),a=v&&(v.querySelector(".list.edit")||v.querySelector("[data-pedit]"));
- const key=a&&(a.closest("details.day,article.card")||a),id=key&&key.id,top=key?key.getBoundingClientRect().top:null,cls=key&&key.tagName;fn();
- if(top==null)return;const b=id?document.getElementById(id):v.querySelector((cls==="ARTICLE"?"article.card":"details.day")+" .list.edit, "+(cls==="ARTICLE"?"article.card":"details.day")+" [data-pedit]");
- const k2=b&&(b.closest&&b.closest("details.day,article.card")||b);if(k2){const d=k2.getBoundingClientRect().top-top;if(Math.abs(d)>1)scrollBy(0,d)}};
+// (the first day, card or heading that starts on screen, or the one that was held)
+const keyOf=el=>el.dataset.k?`[data-k="${CSS.escape(el.dataset.k)}"]`:"#"+el.id;
+const keepPlace=(fn,el)=>{const v=document.querySelector(".view.on");if(!v){fn();return}
+ const L=el?null:[...v.querySelectorAll("[data-k],details.day[id]")],a=el?el.closest("[data-k],details.day[id]"):L.find(e=>{const r=e.getBoundingClientRect();return r.top>=60&&r.top<innerHeight-120})||L.find(e=>e.getBoundingClientRect().bottom>70);
+ const sel=a&&keyOf(a),top=a?a.getBoundingClientRect().top:null;fn();if(top==null)return;
+ const b=v.querySelector(sel);if(b){const d=b.getBoundingClientRect().top-top;if(Math.abs(d)>1)scrollBy(0,d)}};
+const setEdit=(k,el)=>{EDIT=k;EREV=null;keepPlace(rerender,el)};
 const findPlan=id=>{for(const x of days){const e=x.ev.find(q=>q.id===id);if(e)return {x,e}}return null};
 const baseOf=id=>{for(const x of days){const b=(x.base||[]).find(q=>q.id===id);if(b)return {x,b}}return null};
 // where a plan sits in a day: in time order, using each plan's time or its part of the day (Morning, Lunch, Evening...)
 const posFor=(x,at,when,id)=>{const L=x.ev.filter(q=>q.id!==id),t=at||SLOT[when]||"18:00";const i=L.findIndex(q=>roughAt(x,q)>t);
  if(i<0)return (L.length?L[L.length-1].pos:0)+10;return ((i?L[i-1].pos:L[i].pos-20)+L[i].pos)/2};
 const askDelPlan=(date,id,fromSheet)=>{const f=findPlan(id);if(!f)return;const own=f.e.u,L=planName(f.e);
- actSheet(`Delete “${L}” for everyone?${own?"":" You can restore it from Edit."}`,"Delete Plan",()=>{if(fromSheet)closeSheet();planOp(id,own?null:{...(effPlans()[id]||{}),del:1})})};
+ actSheet(`Delete “${L}” for everyone?${own?"":" You can restore it while editing."}`,"Delete Plan",()=>{if(fromSheet)closeSheet();planOp(id,own?null:{...(effPlans()[id]||{}),del:1})})};
 // a small iOS-style action sheet that asks before something is deleted
 const actSheet=(msg,label,fn)=>{const w=document.createElement("div");w.className="asht";
  w.innerHTML=`<div class="asbg"></div><div class="asp" role="alertdialog" aria-modal="true" aria-label="${escA(msg)}"><div class="asg"><p>${esc(msg)}</p><button type="button" class="asd">${esc(label)}</button></div><button type="button" class="asc">Cancel</button></div>`;
@@ -2003,6 +2024,83 @@ const savePlan=()=>{if(!PF)return;const err=t=>{$("pErr").textContent=t};
  const moved=!e||f.x.date!==date||(e.at||"")!==at||(!at&&(e.when||"")!==when);
  if(moved)d.pos=posFor(x,at,when,PF.id);
  closeSheet();PF=null;planOp(id,d)};
+// where a reservation or place is: the trip's own place, or directions someone put in
+const whereOf=x=>{if(x.place&&!x.dir&&places[x.place])return {addr:places[x.place].addr,q:places[x.place].q,url:mapsUrl(x.place)};
+ if(x.dir){const t=dirText(x.dir);return {addr:t!==x.dir?t:"",q:t,url:x.dir}}return null};
+const rowOf=k=>{const i=k.indexOf(":"),t=k.slice(0,i),id=k.slice(i+1);return {t,id,pre:t==="b"?"bk|":"st|",e:t==="b"?bookings.find(x=>x.id===id):t==="s"?SHOWST.find(x=>x.id===id):null}};
+const openRow=k=>{const r=rowOf(k);if(r.t==="i")openIdea(r.id);else if(r.t==="b")openRes(r.id);else if(r.t==="s")openStay(r.id)};
+// Delete: one people added goes away; the trip's own is marked deleted, and can be restored while editing
+const delRow=k=>{const r=rowOf(k);if(r.t==="i"){removeIdea(r.id);return}if(!r.e)return;planOp(r.pre+r.id,r.e.u?null:{...(effPlans()[r.pre+r.id]||{}),del:1})};
+const askDelRow=k=>{const r=rowOf(k);if(!r.e)return;const L=r.t==="b"?r.e.what:r.e.label;
+ actSheet(`Delete “${L}” for everyone?${r.e.u?"":" You can restore it while editing."}`,r.t==="b"?"Delete Reservation":"Delete Place",()=>{closeSheet();delRow(k)})};
+const fieldsSame=(a,b,keys)=>keys.every(k=>(a[k]||"")===(b[k]||""));
+const dirInto=(d,x,wh)=>{if(x&&x.place&&!x.dir&&places[x.place]&&wh===places[x.place].q){d.place=x.place;d.dir="";return true}
+ if(!wh){d.place=null;d.dir="";return true}const dl=dirLink(wh);if(dl.length>400)return false;d.place=null;d.dir=dl;return true};
+const sheetEnd=(k,x,word)=>x?`<p class="dclr pdcl">${!x.u&&x.changed?`<button type="button" class="lnk" data-xrevert="${escA(k)}">Restore Original</button>`:""}<button type="button" class="lnk del" data-xdelsheet="${escA(k.replace("bk|","b:").replace("st|","s:"))}">Delete ${word}</button></p>`:"";
+let BF=null,SF=null;
+const BSTAT=[["booked","Booked"],["todo","Unbooked"],["gate","Just Show Up"]];
+const openRes=id=>{closeMenu();if(!me){afterMe=()=>openRes(id);openWho();return}sheetIx=null;
+ const b=id?bookings.find(x=>x.id===id):null;if(id&&!b)return;BF={id,status:b?b.status:"booked"};
+ const d0=b?b.date:(days.find(d=>!dayPast(d))||days[0]).date,w=b&&whereOf(b),v=k=>escA(b&&b[k]||"");
+ const dayOpts=days.map(d=>`<option value="${d.date}"${d.date===d0?" selected":""}>${esc(dayFull(d))}</option>`).join("");
+ showSheet(`<div class="pad dsheet isheet">${b?`<p class="dk" id="sheetT">Reservation</p>`:`<p class="dk">Reservations</p><h2 class="fest dtitle" id="sheetT">Add a reservation</h2>`}
+ <label class="q" for="bWhat" style="display:block">Name</label><input id="bWhat" class="fld" maxlength="60" autocapitalize="words" placeholder="Dinner at Tavernetta" value="${v("what")}">
+ <div class="seg" role="radiogroup" aria-label="Status">${BSTAT.map(([k,t])=>`<button type="button" role="radio" data-bst="${k}" aria-checked="${k===BF.status}">${t}</button>`).join("")}</div>
+ <p class="q">When <span class="optl">Time optional</span></p><div class="prow"><select id="bDay" class="fld" aria-label="Day">${dayOpts}</select><span id="pTimeW"><input id="bTime" class="fld" type="time" aria-label="Time" value="${v("at")}"></span></div>
+ <label class="q" for="bParty" style="display:block">Party <span class="optl">Optional</span></label><input id="bParty" class="fld" maxlength="60" placeholder="8 guests" value="${v("party")}">
+ <label class="q" for="bRef" style="display:block">Confirmation <span class="optl">Optional</span></label><input id="bRef" class="fld" maxlength="40" autocapitalize="characters" autocomplete="off" value="${v("ref")}">
+ <label class="q" for="bWhere" style="display:block">Directions <span class="optl">Optional</span></label><input id="bWhere" class="fld" autocapitalize="words" autocomplete="off" maxlength="400" placeholder="Address, or paste a Maps link" value="${escA(w?w.q:"")}">
+ <label class="q" for="bLink" style="display:block">Website <span class="optl">Optional</span></label><input id="bLink" class="fld" type="url" inputmode="url" autocapitalize="off" maxlength="400" placeholder="https://" value="${v("link")}">
+ <label class="q" for="bNote" style="display:block">Notes <span class="optl">Optional</span></label><textarea id="bNote" class="fld" rows="3" maxlength="300" autocapitalize="sentences" placeholder="Cancellation rules, what to bring">${esc(b&&b.note||"")}</textarea>
+ <p class="note derr" id="bErr" role="alert"></p>
+ <div class="btns"><button type="button" class="btn" data-bsave>${b?"Save":"Add Reservation"}</button><button type="button" class="btn sec" id="sheetX">Cancel</button></div>
+ ${sheetEnd("bk|"+id,b,"Reservation")}</div>`)};
+// a website typed without https:// gets it; a Maps link put in as the website is really directions
+const webOf=(id,err)=>{let l=($(id).value||"").trim();if(l&&!/^https?:\/\//i.test(l))l="https://"+l;if(l&&!/^https:\/\/\S+\.\S+/.test(l)){err("That website doesn't look right.");$(id).focus();return null}return l.slice(0,400)};
+const saveRes=()=>{if(!BF)return;const err=t=>{$("bErr").textContent=t},v=i=>($(i).value||"").trim().replace(/\s+/g," ");
+ const what=v("bWhat");if(!what){err("Name the reservation first.");$("bWhat").focus();return}
+ const link=webOf("bLink",err);if(link==null)return;const at=($("bTime").value||"").slice(0,5);
+ const b=BF.id?bookings.find(x=>x.id===BF.id):null,key="bk|"+(BF.id||"u"+Math.random().toString(36).slice(2,10));
+ const d=b?{...(effPlans()[key]||{})}:{k:1};delete d.del;
+ Object.assign(d,{what:what.slice(0,60),status:BF.status,date:$("bDay").value,at:/^\d\d:\d\d$/.test(at)?at:"",party:v("bParty").slice(0,60),ref:v("bRef").slice(0,40),link,note:v("bNote").slice(0,300)});
+ let wh=v("bWhere");if(!wh&&MAPLINK.test(d.link)){wh=d.link;d.link=""}
+ if(!dirInto(d,b,wh)){err("That directions link is too long.");return}
+ if(b&&fieldsSame(d,b,BKKEYS)){closeSheet();BF=null;return}   // nothing changed
+ closeSheet();BF=null;planOp(key,d)};
+const openStay=id=>{closeMenu();if(!me){afterMe=()=>openStay(id);openWho();return}sheetIx=null;
+ const x=id?SHOWST.find(q=>q.id===id):null;if(id&&!x)return;SF={id};const w=x&&whereOf(x),v=k=>escA(x&&x[k]||"");
+ showSheet(`<div class="pad dsheet isheet">${x?`<p class="dk" id="sheetT">Where we're staying</p>`:`<p class="dk">Where we're staying</p><h2 class="fest dtitle" id="sheetT">Add a place to stay</h2>`}
+ <label class="q" for="sLabel" style="display:block">Name</label><input id="sLabel" class="fld" maxlength="60" autocapitalize="words" placeholder="Hotel" value="${escA(x?x.label||(places[x.place]||{}).name||"":"")}">
+ <label class="q" for="sWho" style="display:block">Who's staying <span class="optl">Optional</span></label><input id="sWho" class="fld" maxlength="80" autocapitalize="words" placeholder="Keith and Sandy" value="${v("who")}">
+ <label class="q" for="sWhere" style="display:block">Directions <span class="optl">Optional</span></label><input id="sWhere" class="fld" autocapitalize="words" autocomplete="off" maxlength="400" placeholder="Address, or paste a Maps link" value="${escA(w?w.q:"")}">
+ <label class="q" for="sNote" style="display:block">Notes <span class="optl">Optional</span></label><input id="sNote" class="fld" maxlength="140" autocapitalize="sentences" placeholder="Parking, check-in time" value="${v("note")}">
+ <p class="note derr" id="sErr" role="alert"></p>
+ <div class="btns"><button type="button" class="btn" data-ssave>${x?"Save":"Add Place"}</button><button type="button" class="btn sec" id="sheetX">Cancel</button></div>
+ ${sheetEnd("st|"+id,x,"Place")}</div>`)};
+const saveStay=()=>{if(!SF)return;const err=t=>{$("sErr").textContent=t},v=i=>($(i).value||"").trim().replace(/\s+/g," ");
+ const label=v("sLabel");if(!label){err("Name the place first.");$("sLabel").focus();return}
+ const x=SF.id?SHOWST.find(q=>q.id===SF.id):null,key="st|"+(SF.id||"u"+Math.random().toString(36).slice(2,10));
+ const d=x?{...(effPlans()[key]||{})}:{k:1};delete d.del;Object.assign(d,{label:label.slice(0,60),who:v("sWho").slice(0,80),note:v("sNote").slice(0,140)});
+ if(!dirInto(d,x,v("sWhere"))){err("That directions link is too long.");return}
+ if(x&&fieldsSame(d,{...x,label:x.label||(places[x.place]||{}).name},STKEYS)){closeSheet();SF=null;return}
+ closeSheet();SF=null;planOp(key,d)};
+// the end of a section in edit mode: Add, then anything deleted, with Restore
+const addRows=(attr,title,sub,gone,pre,name)=>`<li><button type="button" class="row addrow" ${attr}><span class="addic" aria-hidden="true">+</span><span class="tx"><b>${title}</b><small class="one">${sub}</small></span></button></li>`+
+ gone.map(g=>`<li class="row egone"><span class="tx"><small class="gk">Deleted</small><b>${esc(name(g))}</b></span><button type="button" class="chip" data-xrest="${escA(pre+g.id)}">Restore</button></li>`).join("");
+/* touch and hold: after about half a second, the section goes into edit mode (the tap that ends the hold does nothing else) */
+let HOLD=null,HELDAT=0;
+const holdKind=t=>{if(!t.closest||t.closest("a,button,input,select,textarea,label,[data-drag]"))return null;
+ const sm=t.closest("#weekBody details.day:not(.past)>summary");if(sm)return canEditPlans()?{k:"week",el:sm}:null;
+ const h=t.closest("[data-hold]");if(!h)return null;const k=h.dataset.hold;
+ return (k==="ideas"?rsvpOn()&&myIdeas():canEditMore())?{k,el:h}:null};
+const holdOff=()=>{if(HOLD){clearTimeout(HOLD.t);HOLD.el.classList.remove("press");HOLD=null}};
+document.addEventListener("pointerdown",ev=>{holdOff();if(ev.button)return;const H=holdKind(ev.target);if(!H||EDIT===H.k)return;H.el.classList.add("press");
+ HOLD={x:ev.clientX,y:ev.clientY,el:H.el,t:setTimeout(()=>{if(!HOLD)return;HOLD=null;H.el.classList.remove("press");HELDAT=Date.now();
+  try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}const dd=H.k==="week"&&H.el.closest("details");if(dd)dd.open=true;setEdit(H.k,H.el)},480)}},{passive:true});
+document.addEventListener("pointermove",ev=>{if(HOLD&&Math.hypot(ev.clientX-HOLD.x,ev.clientY-HOLD.y)>10)holdOff()},{passive:true});
+["pointerup","pointercancel","scroll"].forEach(n=>addEventListener(n,holdOff,{passive:true,capture:true}));
+addEventListener("click",ev=>{if(HELDAT&&Date.now()-HELDAT<900){ev.preventDefault();ev.stopPropagation()}HELDAT=0},true);
+document.addEventListener("contextmenu",ev=>{if(ev.target.closest&&ev.target.closest("[data-hold],#weekBody details.day>summary"))ev.preventDefault()});
 // dragging a plan without a set time up or down in edit mode
 document.addEventListener("pointerdown",ev=>{const h=ev.target.closest("[data-drag]");if(!h)return;const li=h.closest("li.erow"),ul=li.parentNode;ev.preventDefault();
  const rows=[...ul.querySelectorAll(":scope > li.erow")],mids=rows.map(r=>{const b=r.getBoundingClientRect();return b.top+b.height/2});
@@ -2107,11 +2205,12 @@ const pushSection=()=>{if(!PUSH_URL)return "";let b;const types=PUSH_TYPES.filte
  return `<div class="sh"><h2>Notifications</h2></div><div class="card">${b}${PUSHMSG?`<p class="foot" role="status">${esc(PUSHMSG)}</p>`:""}</div>`};
 document.addEventListener("click",ev=>{const t=ev.target;
  if(t.closest("[data-drag]"))return;
- const pe2=t.closest("[data-pedit]");if(pe2){ev.preventDefault();   // inside a Week day's header, don't also open or close the day
-EDITD=EDITD===pe2.dataset.pedit?null:pe2.dataset.pedit;EREV=null;keepPlace(rerender);return}
+ if(t.closest("[data-edone]")){setEdit(null);return}
+ const xdg=t.closest("[data-xdelgo]");if(xdg){EREV=null;delRow(xdg.dataset.xdelgo);return}
+ const xdl=t.closest("[data-xdel]");if(xdl){const r=xdl.closest(".erow"),open=EREV===xdl.dataset.xdel;closeRev();if(!open&&r){EREV=xdl.dataset.xdel;r.classList.add("rev")}return}
  const pdg=t.closest("[data-pdelgo]");if(pdg){const f=findPlan(pdg.dataset.pdelgo);EREV=null;if(f)planOp(f.e.id,f.e.u?null:{...(effPlans()[f.e.id]||{}),del:1});return}
  const pdl=t.closest("[data-pdel]");if(pdl){const r=pdl.closest("li.erow"),open=EREV===pdl.dataset.pdel;closeRev();if(!open&&r){EREV=pdl.dataset.pdel;r.classList.add("rev")}return}
- if(EREV&&t.closest(".list.edit,[data-pedit]")&&!t.closest("[data-pedit]")){closeRev();return}   // like iOS: a tap elsewhere puts the Delete away
+ if(EREV){closeRev();return}   // like iOS: a tap anywhere else puts the Delete away
  if(EREV)closeRev();
  const prs=t.closest("[data-prest]");if(prs){planOp(prs.dataset.prest,null);return}
  const pad=t.closest("[data-padd]");if(pad){openPlan(pad.dataset.padd,null);return}
@@ -2120,6 +2219,15 @@ EDITD=EDITD===pe2.dataset.pedit?null:pe2.dataset.pedit;EREV=null;keepPlace(reren
  const prv=t.closest("[data-prevert]");if(prv){closeSheet();planOp(prv.dataset.prevert,null);return}
  const pdd=t.closest("[data-pdelsheet]");if(pdd){askDelPlan(PF.date0,PF.id,true);return}
  const er=t.closest("li.erow[data-pid]");if(er&&!t.closest("a,button")){openPlanRow(er.dataset.date,er.dataset.pid);return}
+ const xr=t.closest(".erow[data-xk]");if(xr&&!t.closest("a,button")){openRow(xr.dataset.xk);return}
+ const xrs=t.closest("[data-xrest]");if(xrs){planOp(xrs.dataset.xrest,null);return}
+ if(t.closest("[data-badd]")){openRes(null);return}
+ if(t.closest("[data-sadd]")){openStay(null);return}
+ const bst=t.closest("[data-bst]");if(bst&&BF){BF.status=bst.dataset.bst;document.querySelectorAll("[data-bst]").forEach(b=>b.setAttribute("aria-checked",b===bst));return}
+ if(t.closest("[data-bsave]")){saveRes();return}
+ if(t.closest("[data-ssave]")){saveStay();return}
+ const xrv=t.closest("[data-xrevert]");if(xrv){closeSheet();planOp(xrv.dataset.xrevert,null);return}
+ const xds=t.closest("[data-xdelsheet]");if(xds){askDelRow(xds.dataset.xdelsheet);return}
  const m=t.closest("[data-me]");if(m){me=m.dataset.me;store.set("dc-me",me);store.set("dc-removed","");if(PROFP&&PROFP.who!==me){PROFP=null;store.set("dc-profp",null)}const pp=people.find(p=>p.name===me);if(pp)setStay(pp.stay==="other"?"":pp.stay);
   // then carry on with what they were doing
   const f=afterMe;afterMe=null;rerender();refreshRsvp(true);checkPush();
@@ -2150,7 +2258,6 @@ EDITD=EDITD===pe2.dataset.pedit?null:pe2.dataset.pedit;EREV=null;keepPlace(reren
  const wa=t.closest("[data-wxal]");if(wa){openAlert(wa.dataset.wxal);return}
  if(t.closest("[data-idea]")){openIdea();return}
  const isv=t.closest("[data-ideasave]");if(isv){saveIdea(isv.dataset.ideasave||null);return}
- const ied=t.closest("[data-iedit]");if(ied){openIdea(ied.dataset.iedit);return}
  const idl=t.closest("[data-idel]");if(idl){removeIdea(idl.dataset.idel);return}
  if(t.closest("[data-dclear]")){saveDin(true);return}
  if(t.closest("[data-prof]")){openProfile();return}
@@ -2391,13 +2498,14 @@ const ideaRow=d=>`<li class="row"><span class="tx">${d.place||d.link?`<span clas
 const userIdea=d=>{const mine=d.by===me&&!d.pending&&!d.saving,{dir,link}=ideaLinks(d);
  const icons=dirUrlBtn(dir,d.title)+linkBtn(link,d.title,/alltrails/i.test(link||""));
  const txt=`<b>${esc(d.title)}</b>${d.note?`<small>${esc(d.note)}</small>`:""}<small class="by">Added by ${esc(d.by===me?"you":dn(d.by))}${d.pending||d.saving?" · Saving…":""}</small>`;
- return mine?`<li class="row"><span class="tx">${txt}</span><button type="button" class="chip" data-iedit="${escA(d.id)}" aria-label="Edit ${escA(d.title)}">Edit</button>${icons?`<span class="acts mini icol">${icons}</span>`:""}</li>`
-  :`<li class="row"><span class="tx">${icons?`<span class="acts mini fl">${icons}</span>`:""}${txt}</span></li>`};
+ if(mine&&EDIT==="ideas"){const [del,go]=delBtns("i:"+d.id,d.title);return `<li class="row erow${EREV==="i:"+d.id?" rev":""}" data-xk="i:${escA(d.id)}" tabindex="0"><div class="ein">${del}<span class="tx">${txt}</span><span class="echev" aria-hidden="true">›</span></div>${go}</li>`}
+ return `<li class="row"><span class="tx">${icons?`<span class="acts mini fl">${icons}</span>`:""}${txt}</span></li>`};
+const myIdeas=()=>!!me&&IDEAS.some(d=>d.by===me&&!d.pending&&!d.saving);
 const optRow=o=>`<li class="row"><span class="tx">${o.place?`<span class="acts mini fl">${dirBtn(o.place)}</span>`:""}<b>${esc(o.label)}</b>${o.note?`<small>${esc(o.note)}</small>`:(o.place?`<small>${esc(places[o.place].addr)}</small>`:"")}</span></li>`;
 /* a day: schedule, then options, then anything else worth knowing. Shared by Today and Week. */
 const dayBody=(x,isToday,now,wk)=>{
  let o="";
- if(EDITD===x.date)return o+editList(x);
+ if(wk&&EDIT==="week"&&canEditPlans()&&!dayPast(x))return o+editList(x);
  let lastPlace=null,nextDone=false;
  o+=`<ul class="list sched">${x.ev.map(e=>{
   const dir=!!(e.place||e.dir)&&(e.dir||e.place!==lastPlace);if(e.place)lastPlace=e.place;
@@ -2410,7 +2518,7 @@ const dayBody=(x,isToday,now,wk)=>{
  if(extra.length)o+=`<div class="foot">${extra.map(t=>`<p>${esc(t)}</p>`).join("")}</div>`;
  return o;
 };
-const dayHead=(x,label)=>`${art(x.art,"art wide",x.t)}<div class="pad dhd" style="padding-bottom:6px">${label?`<p class="dk">${esc(label)}</p>`:""}<h2 class="fest dtitle">${esc(x.t)}</h2>${canEditPlans()&&!dayPast(x)?editBtn(x):""}</div>`;
+const dayHead=(x,label)=>`${art(x.art,"art wide",x.t)}<div class="pad dhd" style="padding-bottom:6px">${label?`<p class="dk">${esc(label)}</p>`:""}<h2 class="fest dtitle">${esc(x.t)}</h2></div>`;
 const linkRow=(href,title,sub)=>`<li><a class="row" href="${href}" style="color:inherit;text-decoration:none"><span class="tx"><b>${esc(title)}</b><small>${esc(sub)}</small></span>${I.chev}</a></li>`;
 
 /* TODAY */
@@ -2444,10 +2552,11 @@ const renderToday=now=>{
 const renderWeek=now=>{
  // keep whichever days the person has opened or closed (only the first draw opens today on its own)
  const was={};document.querySelectorAll("#weekBody details.day").forEach(d=>was[d.id]=d.open);
- $("weekBody").innerHTML=(me?tipCard().replace("tipk","tipk wk"):"")+days.map((x,i)=>{
+ if(EDIT==="week"&&!canEditPlans())EDIT=null;
+ $("weekBody").innerHTML=(EDIT==="week"?`<div class="donebar">${doneBtn}</div>`:"")+(me?tipCard().replace("tipk","tipk wk"):"")+days.map((x,i)=>{
   const past=phase==="after"||(phase==="during"&&i<todayIdx),isT=i===todayIdx;
   const nb=x.ev.filter(e=>BK[e.booking]&&BK[e.booking].status==="booked").length;
-  return `<details class="day${past?" past":""}" id="day-${x.date.slice(-2)}"${isT?" open":""}><summary><span class="thumb">${art(x.art,"",x.t)}</span><span class="tx"><small>${esc(dayLabel(x))}${isT?`<span class="tag">Today</span>`:""}</small><b>${esc(x.t)}</b></span>${canEditPlans()&&!dayPast(x)?editBtn(x):""}${I.chev}</summary>${dayBody(x,isT,now,true)}</details>`}).join("");
+  return `<details class="day${past?" past":""}" id="day-${x.date.slice(-2)}"${isT?" open":""}><summary><span class="thumb">${art(x.art,"",x.t)}</span><span class="tx"><small>${esc(dayLabel(x))}${isT?`<span class="tag">Today</span>`:""}</small><b>${esc(x.t)}</b></span>${I.chev}</summary>${dayBody(x,isT,now,true)}</details>`}).join("");
  for(const id in was){const d=$(id);if(d)d.open=was[id]}
 };
 
@@ -2456,16 +2565,21 @@ const headcount=b=>{if(!rsvpOn())return "";const x=days.find(d=>d.ev.some(e=>e.b
  const g=goingOf(x,e),n=parseInt(b.party,10);
  return ` <span class="hc">${g.length} going${b.status==="booked"&&n&&g.length>n?` · <span class="mm">${g.length-n} more than booked</span>`:""}</span>`};
 const renderBookings=()=>{
- const card=b=>{const p=places[b.place],d=days.find(x=>x.date===b.date);
-  const when=[d?dayLabel(d):"",b.at?clock(b.at):""].filter(Boolean).join(" · ");
-  return `<article class="card"><div class="pad">${when?`<p class="dk">${esc(when)}</p>`:""}<h3 class="bt">${esc(b.what)}</h3><p class="meta">${bkBadge(b)}${b.status==="gate"?"":headcount(b)}</p>
-  <p class="note">${p?esc(p.addr):""}${b.ref?` · Confirmation <b class="ref">${esc(b.ref)}</b>`:""}</p>${b.note?`<p class="note">${esc(b.note)}</p>`:""}
-  <div class="btns">${b.link?`<a class="btn" href="${esc(b.link)}" target="_blank" rel="noopener">${b.linkLabel==="Tickets"?I.tix:I.res}${esc(b.linkLabel)}</a>`:""}${p?`<a class="btn sec" href="${mapsUrl(b.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}</div></div></article>`};
- const sec=(title,list)=>list.length?`<div class="sh"><h2>${title}</h2></div>${list.map(card).join("")}`:"";
+ if(EDIT==="res"&&!canEditMore())EDIT=null;if(EDIT==="ideas"&&!me)EDIT=null;const E=EDIT==="res";
+ const card=b=>{const w=whereOf(b),d=days.find(x=>x.date===b.date);
+  const when=[d?dayLabel(d):"",b.at?clock(b.at):""].filter(Boolean).join(" · "),k="b:"+b.id;
+  if(E){const [del,go]=delBtns(k,b.what);return `<article class="card erow bked${EREV===k?" rev":""}" data-xk="${escA(k)}" data-k="${escA(k)}" tabindex="0"><div class="ein">${del}<div class="tx">${when?`<p class="dk">${esc(when)}</p>`:""}<h3 class="bt">${esc(b.what)}</h3><p class="meta">${bkBadge(b)}</p></div><span class="echev" aria-hidden="true">›</span></div>${go}</article>`}
+  const lbl=b.link?(b.linkLabel||(b.status==="todo"?"Reserve":"Reservation")):"";
+  return `<article class="card" data-k="${escA(k)}" data-hold="res"><div class="pad">${when?`<p class="dk">${esc(when)}</p>`:""}<h3 class="bt">${esc(b.what)}</h3><p class="meta">${bkBadge(b)}${b.status==="gate"?"":headcount(b)}</p>
+  ${w&&w.addr||b.ref?`<p class="note">${w&&w.addr?esc(w.addr):""}${b.ref?`${w&&w.addr?" · ":""}Confirmation <b class="ref">${esc(b.ref)}</b>`:""}</p>`:""}${b.note?`<p class="note">${esc(b.note)}</p>`:""}
+  ${b.link||w?`<div class="btns">${b.link?`<a class="btn" href="${escA(b.link)}" target="_blank" rel="noopener">${lbl==="Tickets"?I.tix:I.res}${esc(lbl)}</a>`:""}${w?`<a class="btn sec" href="${escA(w.url)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}</div>`:""}</div></article>`};
+ let firstSec=true;
+ const sec=(title,list,key)=>{if(!list.length&&!(E&&key==="res"))return "";const h=`<div class="sh" data-k="sh-${key}" data-hold="res"><h2>${title}</h2>${E&&firstSec?doneBtn:""}</div>`;firstSec=false;return h+list.map(card).join("")};
  const res=bookings.filter(b=>b.status==="booked"||b.status==="todo").sort((a,b)=>(a.date+(a.at||"12:00")).localeCompare(b.date+(b.at||"12:00")));
  const today=dkey.format(new Date()),past=res.filter(b=>b.date<today),next=res.filter(b=>b.date>=today);
  const walk=bookings.filter(b=>b.status==="gate"&&b.date>=today).sort((a,b)=>a.date.localeCompare(b.date));
- $("bookBody").innerHTML=sec("Reservations",next)+sec("No reservation needed",walk)+`<div class="sh"><h2>More to do</h2></div><ul class="card list">${ideas.map(ideaRow).join("")}${IDEAS.map(userIdea).join("")}${rsvpOn()?`<li><button type="button" class="row addrow" data-idea><span class="addic" aria-hidden="true">+</span><span class="tx"><b>Add an idea</b><small class="one">Something we all might want to do</small></span></button></li>`:""}</ul>`+(past.length?`<div class="sh"><h2>Earlier</h2></div><ul class="card list">${past.map(b=>{const d=days.find(x=>x.date===b.date);return `<li class="row"><span class="tx"><b>${esc(b.what)}</b><small class="one">${esc([d?dayLabel(d):"",b.at?clock(b.at):""].filter(Boolean).join(" · "))}${b.ref?" · Confirmation "+esc(b.ref):""}</small></span></li>`}).join("")}</ul>`:"");
+ const IE=EDIT==="ideas";
+ $("bookBody").innerHTML=sec("Reservations",next,"res")+sec("No reservation needed",walk,"walk")+(E?`<ul class="card list edit" data-k="bkadd">${addRows("data-badd","Add a reservation","Booked, or still to book",BKGONE,"bk|",g=>g.what)}</ul>`:"")+`<div class="sh" data-k="sh-ideas" data-hold="ideas"><h2>More to do</h2>${IE?doneBtn:""}</div><ul class="card list${IE?" edit":""}" data-k="ideas" data-hold="ideas">${ideas.map(ideaRow).join("")}${IDEAS.map(userIdea).join("")}${rsvpOn()?`<li><button type="button" class="row addrow" data-idea><span class="addic" aria-hidden="true">+</span><span class="tx"><b>Add an idea</b><small class="one">Something we all might want to do</small></span></button></li>`:""}</ul>`+(past.length?`<div class="sh"><h2>Earlier</h2></div><ul class="card list">${past.map(b=>{const d=days.find(x=>x.date===b.date);return `<li class="row"><span class="tx"><b>${esc(b.what)}</b><small class="one">${esc([d?dayLabel(d):"",b.at?clock(b.at):""].filter(Boolean).join(" · "))}${b.ref?" · Confirmation "+esc(b.ref):""}</small></span></li>`}).join("")}</ul>`:"");
 };
 
 /* PACK */
@@ -2493,7 +2607,11 @@ const renderInfo=()=>{
   const t=e.hostable?e.rotTitle||e.label:d?e.show:x.dinTitle||"Open night",sub=[esc(`${x.d}, ${x.n}`)+(e.at?" · "+clock(e.at):""),d?`<span class="hostc">${CKM}${esc(e.host)}</span>`+(e.dinner&&e.note?" · "+esc(e.note):""):e.hostable?"No host yet":x.dinOpts?(a=>a.length<3?a.join(" or "):a.slice(0,-1).join(", ")+" or "+a[a.length-1])(x.dinOpts.map(o=>o.label)):"Cook or eat out"].join(" · ").replace(' · <span class="hostc">','<span class="hostc">');
   const btn=past?"":!d?`<button type="button" class="chip" data-dclaim="${x.date}">Claim</button>`:iHost(x.date)?`<button type="button" class="chip gray" data-dclaim="${x.date}">Edit</button>`:"";
   return `<li class="row"><span class="tx"><b>${esc(t)}</b><small>${sub}</small></span>${btn?`<span class="acts">${btn}</span>`:""}</li>`}).join("")}</ul></div>`}
- o+=`${pushSection()}<div class="sh"><h2>Where we're staying</h2></div><div class="card"><ul class="list">${stays.map(s=>{const p=places[s.place];return `<li class="row"><span class="tx"><b>${esc(s.label||p.name)}</b><small>${esc(s.who)}</small><small>${esc(p.addr)}</small></span><span class="acts mini">${dirBtn(s.place)}</span></li>`}).join("")}</ul></div>`;
+ if(EDIT==="stay"&&!canEditMore())EDIT=null;const SE=EDIT==="stay";
+ o+=`${pushSection()}<div class="sh" data-k="sh-stay" data-hold="stay"><h2>Where we're staying</h2>${SE?doneBtn:""}</div><div class="card" data-k="stays" data-hold="stay"><ul class="list${SE?" edit":""}">${SHOWST.map(s=>{const w=whereOf(s),L=s.label||(places[s.place]||{}).name||"",k="s:"+s.id;
+  const txt=`<b>${esc(L)}</b>${s.who?`<small>${esc(s.who)}</small>`:""}${w&&w.addr?`<small>${esc(w.addr)}</small>`:""}${s.note?`<small>${esc(s.note)}</small>`:""}`;
+  if(SE){const [del,go]=delBtns(k,L);return `<li class="row erow${EREV===k?" rev":""}" data-xk="${escA(k)}" tabindex="0"><div class="ein">${del}<span class="tx">${txt}</span><span class="echev" aria-hidden="true">›</span></div>${go}</li>`}
+  return `<li class="row"><span class="tx">${txt}</span>${w?`<span class="acts mini">${s.place&&!s.dir?dirBtn(s.place):dirUrlBtn(w.url,L)}</span>`:""}</li>`}).join("")}${SE?addRows("data-sadd","Add a place to stay","A hotel, Airbnb or someone's house",STGONE,"st|",g=>g.label||(places[g.place]||{}).name||""):""}</ul></div>`;
  o+=`<div class="sh"><h2>Packing</h2></div><ul class="card list">${linkRow("#pack","Packing list",packN===packT?`All ${packT} packed`:`${packN} of ${packT} packed`)}</ul>`;
  o+=`<div class="sh"><h2>Good to know</h2></div><div class="card">${tips.map(a=>`<div class="tip"><h3>${esc(a.h)}</h3><p>${esc(a.p)}</p></div>`).join("")}</div>`;
  o+=`<div class="sh"><h2>Altitude 101</h2><span>We're a mile up</span></div><div class="card">${altitude.map(a=>`<div class="tip"><h3>${esc(a.h)}</h3><p>${esc(a.p)}</p></div>`).join("")}</div>`;
@@ -2664,7 +2782,7 @@ const tickHeader=now=>{
 const VIEWS=["today","week","bookings","info","pack"];const tabOf=v=>v==="pack"?"info":v;
 const show=()=>{
  const h=location.hash.slice(1)||"today";let v=h.startsWith("day-")?"week":(VIEWS.includes(h)?h:"today");
- const changed=v!==view;view=v;
+ const changed=v!==view;view=v;if(changed&&EDIT){EDIT=null;EREV=null;rerender()}
  const prevI=VIEWS.indexOf(lastView),ni=VIEWS.indexOf(v);lastView=v;
  VIEWS.forEach(x=>{const el=$("v-"+x);el.classList.toggle("on",x===v);if(x===v&&changed){el.classList.toggle("from-left",ni<prevI);const kids=el.querySelectorAll(":scope>:not(.hdr),:scope>.hdr>*");kids.forEach(k=>k.style.animation="none");void el.offsetWidth;kids.forEach(k=>k.style.animation="")}});
  const lens=document.querySelector("nav.tabs .lens");if(lens)lens.style.setProperty("--i",VIEWS.indexOf(tabOf(v)));
@@ -2712,7 +2830,7 @@ setInterval(()=>refreshRsvp(),2500);
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.12.02-104";
+const APP_VERSION="2026.12.02-105";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
