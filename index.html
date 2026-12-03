@@ -184,7 +184,11 @@ p.rsvp{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.88rem;c
 .list.edit .erow{gap:10px;align-items:center;transition:transform .18s;cursor:pointer;background:var(--card)}
 .list.edit .erow.lk{cursor:default}.list.edit .erow .tm{flex:0 0 66px;padding-top:0}
 .list.edit .erow.drag{transition:none;position:relative;z-index:3;box-shadow:0 10px 28px rgba(0,0,0,.2);border-radius:12px}
-.edel{flex:none;position:relative;width:22px;height:22px;border:0;border-radius:50%;background:#e5322d;cursor:pointer;padding:0}
+.list.edit li.erow{display:block;padding:0;position:relative;overflow:hidden;gap:0}
+.ein{display:flex;align-items:center;gap:10px;padding:10px 16px;min-height:52px;background:var(--card);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.edelgo{position:absolute;top:0;bottom:0;right:0;width:84px;border:0;background:#e5322d;color:#fff;font:inherit;font-size:.95rem;font-weight:600;cursor:pointer;transform:translateX(100%);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.erow.rev .ein{transform:translateX(-84px)}.erow.rev .edelgo{transform:none}.erow.rev .edel{transform:rotate(-90deg)}
+.edel{flex:none;position:relative;width:22px;height:22px;border:0;border-radius:50%;background:#e5322d;cursor:pointer;padding:0;transition:transform .25s}
 .edel::before{content:"";position:absolute;left:6px;right:6px;top:10px;height:2.2px;border-radius:2px;background:#fff}
 .edel::after{content:"";position:absolute;inset:-11px}
 .elk{flex:none;width:22px;display:grid;place-items:center;color:var(--soft)}.elk svg{width:15px;height:15px}
@@ -201,7 +205,7 @@ p.rsvp{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.88rem;c
 .asg p{margin:0;padding:14px 18px;font-size:.84rem;line-height:1.35;color:var(--soft);border-bottom:.5px solid var(--sep)}
 .asd,.asc{display:block;width:100%;min-height:57px;border:0;background:none;font:inherit;font-size:1.12rem;cursor:pointer}
 .asd{color:#e5322d}.asc{background:var(--card);color:var(--tint);font-weight:600}
-@media (prefers-color-scheme:dark){.edel,.asd{color:#ff453a}.edel{background:#ff453a}}.isheet .dclr{margin-top:12px}
+@media (prefers-color-scheme:dark){.edel,.asd{color:#ff453a}.edel,.edelgo{background:#ff453a}}.isheet .dclr{margin-top:12px}
 .acts.mini.icol{display:flex;flex-direction:column;gap:8px;margin:-3px -4px 0 0}.acts.mini.icol .ib{width:28px;height:28px;margin:0}.acts.mini.icol .ib svg{width:15px;height:15px}.acts.mini.icol .ib svg.trl{width:19px;height:19px}
 .ilink{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.ilink .chip{min-height:30px;font-size:.84rem;text-decoration:none}
 .row .tx small.by{color:var(--soft);font-size:.82rem}
@@ -1871,7 +1875,8 @@ const answer=(ix,st)=>{const {x,e}=byIx(ix);if(!me){afterMe=()=>answer(ix,st);op
 
 /* sheets that aren't a day: who are you, and who's going to a plan */
 let sheetIx=null,afterMe=null;
-const showSheet=html=>{if(!sheetOpen)sheetFrom=document.activeElement;$("sheetBody").innerHTML=html;const sh=$("sheet");sh.classList.add("plain","on");sh.setAttribute("aria-hidden","false");
+let SHEETY=0;
+const showSheet=html=>{if(!sheetOpen){sheetFrom=document.activeElement;SHEETY=scrollY}$("sheetBody").innerHTML=html;const sh=$("sheet");sh.classList.add("plain","on");sh.setAttribute("aria-hidden","false");
  $("sheetBg").classList.add("on");sheetOpen=true;document.documentElement.classList.add("lock");setBar(barMax(),true);const x=$("sheetX");if(x)x.onclick=()=>closeSheet()};
 const whoTile=p=>`<button type="button" class="who1${p.name===me?" sel":""}" data-me="${escA(p.name)}" aria-pressed="${p.name===me}">${av(p.name,52)}<span>${esc(p.name)}</span></button>`;
 const whoGrid=()=>[...stays,{place:"other",label:"Staying elsewhere"}].map(s=>{const ps=people.filter(p=>p.stay===s.place);return ps.length?`<p class="lbl2">${esc(s.label)}</p><div class="whog">${ps.map(whoTile).join("")}</div>`:""}).join("")+`<div class="whog" style="margin-top:18px"><button type="button" class="who1" data-join><span class="av add" style="width:52px;height:52px" aria-hidden="true">+</span><span>Add yourself</span></button></div>`;
@@ -1924,13 +1929,14 @@ const saveIdea=editId=>{const t=($("iTitle").value||"").trim().replace(/\s+/g," 
 const removeIdea=id=>{IDEAP.push({remove:id});store.set("dc-ideap",IDEAP);mergeIdeas();if(sheetOpen)closeSheet();rerender();sendIdeas()};
 /* EDITING THE SCHEDULE: Edit on a day opens edit mode (delete, drag the untimed plans, tap a plan to change it, add a plan).
    Anyone can change anything; the trip's own plans can always go back to how they were written (Restore Original). */
-let EDITD=null,PF=null;
+let EDITD=null,PF=null,EREV=null;   // EREV: the plan whose red Delete is showing
+const closeRev=()=>{EREV=null;document.querySelectorAll(".erow.rev").forEach(r=>r.classList.remove("rev"))};
 const canEditPlans=()=>rsvpOn()&&!!me&&SHEETV>=13;   // the sheet script stores schedule changes from v13
 const editBtn=x=>`<button type="button" class="ebtn${EDITD===x.date?" on":""}" data-pedit="${x.date}">${EDITD===x.date?"Done":"Edit"}</button>`;
 const LOCKI='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 10V7a5 5 0 0 1 10 0v3h1.5A1.5 1.5 0 0 1 20 11.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 20.5v-9A1.5 1.5 0 0 1 5.5 10zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>';
 const planName=e=>e.dinner?(e.show||"Dinner"):e.label;
 const editList=x=>{const rows=x.ev.map(e=>{const lock=!!e.who,L=planName(e),nt=e.dinner?(e.host||""):(e.note||"");
-  return `<li class="row erow${lock?" lk":""}" data-pid="${escA(e.id)}" data-date="${x.date}"${lock?"":` tabindex="0"`}>${lock?`<span class="elk" role="img" aria-label="Comes from the flight details">${LOCKI}</span>`:`<button type="button" class="edel" data-pdel="${escA(e.id)}" data-pday="${x.date}" aria-label="Delete ${escA(L)}"></button>`}<span class="tm${e.at?"":" slot"}">${e.at?clock(e.at):esc(e.when||"")}</span><span class="tx"><b>${esc(L)}</b>${nt?`<small class="one">${esc(nt)}</small>`:""}</span>${lock?"":`<span class="echev" aria-hidden="true">›</span>`}${!lock&&!e.at?`<span class="ehand" data-drag role="img" aria-label="Drag to move ${escA(L)}"><i></i><i></i><i></i></span>`:`<span class="ehand off"></span>`}</li>`}).join("");
+  return `<li class="row erow${lock?" lk":""}${EREV===e.id?" rev":""}" data-pid="${escA(e.id)}" data-date="${x.date}"${lock?"":` tabindex="0"`}><div class="ein">${lock?`<span class="elk" role="img" aria-label="Comes from the flight details">${LOCKI}</span>`:`<button type="button" class="edel" data-pdel="${escA(e.id)}" data-pday="${x.date}" aria-label="Delete ${escA(L)}"></button>`}<span class="tm${e.at?"":" slot"}">${e.at?clock(e.at):esc(e.when||"")}</span><span class="tx"><b>${esc(L)}</b>${nt?`<small class="one">${esc(nt)}</small>`:""}</span>${lock?"":`<span class="echev" aria-hidden="true">›</span>`}${!lock&&!e.at?`<span class="ehand" data-drag role="img" aria-label="Drag to move ${escA(L)}"><i></i><i></i><i></i></span>`:`<span class="ehand off"></span>`}</div>${lock?"":`<button type="button" class="edelgo" data-pdelgo="${escA(e.id)}" tabindex="-1">Delete</button>`}</li>`}).join("");
  const add=`<li><button type="button" class="row addrow" data-padd="${x.date}"><span class="addic" aria-hidden="true">+</span><span class="tx"><b>Add a plan</b><small class="one">To ${esc(dayFull(x))}</small></span></button></li>`;
  const gone=(x.gone||[]).map(b=>`<li class="row egone"><span class="tx"><small class="gk">Deleted</small><b>${esc(planName(b))}</b>${b.at||b.when?`<small>${b.at?clock(b.at):esc(b.when)}</small>`:""}</span><button type="button" class="chip" data-prest="${escA(b.id)}">Restore</button></li>`).join("");
  return `<ul class="list sched edit">${rows}${add}${gone}</ul>`};
@@ -1940,7 +1946,12 @@ const sendPlans=async()=>{if(PLANB||!PLANP.length||!rsvpOn()||!me)return;PLANB=t
  try{const r=await fetch(RSVP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({person:me,plan:q.clear?{id:q.id,clear:true}:{id:q.id,data:q.data},plans:allPlans(),people:people.map(p=>p.name)})});const j=await r.json();
   if(j&&j.plans){PLANP=PLANP.slice(1);store.set("dc-planp",PLANP);applyRS(j);ok=true}}catch(err){}PLANB=false;if(ok&&PLANP.length)sendPlans();else if(ok)rerender()};
 // one change to the schedule: new settings for a plan, or null to take its change away (Restore, or deleting a plan someone added)
-const planOp=(id,data)=>{PLANP.push(data?{id,data}:{id,clear:1});store.set("dc-planp",PLANP);rerender();sendPlans()};
+const planOp=(id,data)=>{PLANP.push(data?{id,data}:{id,clear:1});store.set("dc-planp",PLANP);keepPlace(rerender);sendPlans()};
+// redraw without the page moving: whatever day card is being edited stays exactly where it was on screen
+const keepPlace=fn=>{const v=document.querySelector(".view.on"),a=v&&(v.querySelector(".list.edit")||v.querySelector("[data-pedit]"));
+ const key=a&&(a.closest("details.day,article.card")||a),id=key&&key.id,top=key?key.getBoundingClientRect().top:null,cls=key&&key.tagName;fn();
+ if(top==null)return;const b=id?document.getElementById(id):v.querySelector((cls==="ARTICLE"?"article.card":"details.day")+" .list.edit, "+(cls==="ARTICLE"?"article.card":"details.day")+" [data-pedit]");
+ const k2=b&&(b.closest&&b.closest("details.day,article.card")||b);if(k2){const d=k2.getBoundingClientRect().top-top;if(Math.abs(d)>1)scrollBy(0,d)}};
 const findPlan=id=>{for(const x of days){const e=x.ev.find(q=>q.id===id);if(e)return {x,e}}return null};
 const baseOf=id=>{for(const x of days){const b=(x.base||[]).find(q=>q.id===id);if(b)return {x,b}}return null};
 // where a plan sits in a day: in time order, using each plan's time or its part of the day (Morning, Lunch, Evening...)
@@ -2094,8 +2105,11 @@ const pushSection=()=>{if(!PUSH_URL)return "";let b;const types=PUSH_TYPES.filte
  return `<div class="sh"><h2>Notifications</h2></div><div class="card">${b}${PUSHMSG?`<p class="foot" role="status">${esc(PUSHMSG)}</p>`:""}</div>`};
 document.addEventListener("click",ev=>{const t=ev.target;
  if(t.closest("[data-drag]"))return;
- const pe2=t.closest("[data-pedit]");if(pe2){EDITD=EDITD===pe2.dataset.pedit?null:pe2.dataset.pedit;rerender();return}
- const pdl=t.closest("[data-pdel]");if(pdl){askDelPlan(pdl.dataset.pday,pdl.dataset.pdel);return}
+ const pe2=t.closest("[data-pedit]");if(pe2){EDITD=EDITD===pe2.dataset.pedit?null:pe2.dataset.pedit;EREV=null;keepPlace(rerender);return}
+ const pdg=t.closest("[data-pdelgo]");if(pdg){const f=findPlan(pdg.dataset.pdelgo);EREV=null;if(f)planOp(f.e.id,f.e.u?null:{...(effPlans()[f.e.id]||{}),del:1});return}
+ const pdl=t.closest("[data-pdel]");if(pdl){const r=pdl.closest("li.erow"),open=EREV===pdl.dataset.pdel;closeRev();if(!open&&r){EREV=pdl.dataset.pdel;r.classList.add("rev")}return}
+ if(EREV&&t.closest(".list.edit,[data-pedit]")&&!t.closest("[data-pedit]")){closeRev();return}   // like iOS: a tap elsewhere puts the Delete away
+ if(EREV)closeRev();
  const prs=t.closest("[data-prest]");if(prs){planOp(prs.dataset.prest,null);return}
  const pad=t.closest("[data-padd]");if(pad){openPlan(pad.dataset.padd,null);return}
  const pw=t.closest("[data-pwhen]");if(pw&&PF){PF.when=pw.dataset.pwhen;document.querySelectorAll("[data-pwhen]").forEach(b=>b.setAttribute("aria-checked",b===pw));$("pTimeW").hidden=PF.when!=="Time";if(PF.when==="Time")$("pTime").focus();return}
@@ -2557,7 +2571,8 @@ const openSheet=i=>{const x=days[i];sheetFrom=document.activeElement;sheetIx=nul
  $("sheetBody").innerHTML=`<div class="sart">${art(x.art,"art",x.t)}</div><div class="pad" style="padding-bottom:4px"><p class="dk">${esc(dayLabel(x))}${i===todayIdx?" · Today":""}</p><h2 class="fest dtitle" id="sheetT">${esc(x.t)}</h2></div><ul class="list sched">${items}</ul>${x.ev.length>4?`<p class="note" style="padding:0 16px">And ${x.ev.length-4} more</p>`:""}<div class="btns pad" style="padding-top:6px"><a class="btn" href="#day-${x.date.slice(-2)}" id="sheetGo">See the full day</a><button class="btn sec" type="button" id="sheetX">Close</button></div>`;
  $("sheetBg").classList.add("on");$("sheet").classList.add("on");$("sheet").setAttribute("aria-hidden","false");sheetOpen=true;document.documentElement.classList.add("lock");setBar(barMax(),true);
  $("sheetX").onclick=closeSheet;$("sheetGo").onclick=()=>closeSheet(true);setTimeout(()=>$("sheetX").focus({preventScroll:true}),50)};
-const closeSheet=keepBar=>{if(!sheetOpen)return;$("sheetBg").classList.remove("on");const sh=$("sheet");sh.classList.remove("on");sh.style.transform="";sh.setAttribute("aria-hidden","true");sheetOpen=false;document.documentElement.classList.remove("lock");setBar(0,true);if(sheetFrom&&keepBar!==true)try{sheetFrom.focus({preventScroll:true})}catch(e){}};
+const closeSheet=keepBar=>{if(!sheetOpen)return;const ae=document.activeElement;if(ae&&$("sheet").contains(ae))ae.blur();const y0=SHEETY;
+ const back=()=>{if(!sheetOpen&&Math.abs(scrollY-y0)>2)scrollTo(0,y0)};requestAnimationFrame(back);setTimeout(back,350);$("sheetBg").classList.remove("on");const sh=$("sheet");sh.classList.remove("on");sh.style.transform="";sh.setAttribute("aria-hidden","true");sheetOpen=false;document.documentElement.classList.remove("lock");setBar(0,true);if(sheetFrom&&keepBar!==true)try{sheetFrom.focus({preventScroll:true})}catch(e){}};
 svg.addEventListener("click",e=>{const g=e.target.closest(".stop");if(g)openSheet(+g.dataset.i)});
 svg.addEventListener("keydown",e=>{const g=e.target.closest(".stop");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();openSheet(+g.dataset.i)}});
 $("sheetBg").addEventListener("click",()=>closeSheet());
@@ -2659,7 +2674,7 @@ setInterval(()=>refreshRsvp(),2500);
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.12.02-98";
+const APP_VERSION="2026.12.02-99";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
