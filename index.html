@@ -178,9 +178,11 @@ p.rsvp{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.88rem;c
 .secsub{margin:-2px 20px 10px;color:var(--soft);font-size:.92rem;line-height:1.35}
 .acts.mini.fl .ib+.ib{margin-top:8px}
 .sheet .isheet .btns{margin-top:24px}
-.dhd{position:relative}.dhd .ebtn{position:absolute;right:10px;bottom:8px}
-.ebtn{border:0;background:none;font:inherit;font-size:1rem;font-weight:600;color:var(--tint);min-height:44px;padding:0 6px;cursor:pointer}.ebtn.on{font-weight:700}
-.ebar{display:flex;justify-content:flex-end;padding:0 10px;margin-top:-4px}
+.dhd{position:relative}.dhd .ebtn{position:absolute;right:16px;bottom:12px}
+.ebtn{position:relative;flex:none;border:0;border-radius:999px;background:var(--tintbg);color:var(--tint);font:inherit;font-size:.9rem;font-weight:600;min-height:32px;padding:0 14px;cursor:pointer}
+.ebtn::after{content:"";position:absolute;inset:-6px -2px}
+details.day>summary .ebtn{margin-left:auto;margin-right:4px}details.day:not([open])>summary .ebtn{display:none}
+details.day[open]>summary .ebtn~.wxs,details.day[open]>summary .wxs:has(~.ebtn){display:none}
 .list.edit .erow{gap:10px;align-items:center;transition:transform .18s;cursor:pointer;background:var(--card)}
 .list.edit .erow.lk{cursor:default}.list.edit .erow .tm{flex:0 0 66px;padding-top:0}
 .list.edit .erow.drag{transition:none;position:relative;z-index:3;box-shadow:0 10px 28px rgba(0,0,0,.2);border-radius:12px}
@@ -2105,7 +2107,8 @@ const pushSection=()=>{if(!PUSH_URL)return "";let b;const types=PUSH_TYPES.filte
  return `<div class="sh"><h2>Notifications</h2></div><div class="card">${b}${PUSHMSG?`<p class="foot" role="status">${esc(PUSHMSG)}</p>`:""}</div>`};
 document.addEventListener("click",ev=>{const t=ev.target;
  if(t.closest("[data-drag]"))return;
- const pe2=t.closest("[data-pedit]");if(pe2){EDITD=EDITD===pe2.dataset.pedit?null:pe2.dataset.pedit;EREV=null;keepPlace(rerender);return}
+ const pe2=t.closest("[data-pedit]");if(pe2){ev.preventDefault();   // inside a Week day's header, don't also open or close the day
+EDITD=EDITD===pe2.dataset.pedit?null:pe2.dataset.pedit;EREV=null;keepPlace(rerender);return}
  const pdg=t.closest("[data-pdelgo]");if(pdg){const f=findPlan(pdg.dataset.pdelgo);EREV=null;if(f)planOp(f.e.id,f.e.u?null:{...(effPlans()[f.e.id]||{}),del:1});return}
  const pdl=t.closest("[data-pdel]");if(pdl){const r=pdl.closest("li.erow"),open=EREV===pdl.dataset.pdel;closeRev();if(!open&&r){EREV=pdl.dataset.pdel;r.classList.add("rev")}return}
  if(EREV&&t.closest(".list.edit,[data-pedit]")&&!t.closest("[data-pedit]")){closeRev();return}   // like iOS: a tap elsewhere puts the Delete away
@@ -2179,7 +2182,7 @@ const refreshNws=async()=>{if(nwBusy||document.hidden||!PUSH_URL||Date.now()-NW.
  const today=ymd(new Date());if(today>tripLast||today<ymd(new Date(Date.parse(tripFirst+"T12:00:00-07:00")-8*864e5)))return;   // NWS goes about 7 days out
  nwBusy=true;try{const r=await fetch(PUSH_URL.replace(/\/+$/,"")+"/wx");if(!r.ok)throw new Error("nws");const j=await r.json();
   if(j&&j.ok&&j.points){NW={t:Date.now(),points:j.points,alerts:j.alerts||[]};store.set("dc-nws",NW);rerender()}}catch(err){}finally{nwBusy=false}};
-const refreshWx=async()=>{refreshNws();if(wxBusy||document.hidden||Date.now()-WX.t<36e5)return;
+const refreshWx=async()=>{refreshNws();refreshWxLong();if(wxBusy||document.hidden||Date.now()-WX.t<36e5)return;
  const today=ymd(new Date()),last=ymd(new Date(Date.now()+15*864e5)),want=days.filter(x=>x.wx&&x.date>=today&&x.date<=last);if(!want.length)return;
  wxBusy=true;try{
   const pts=[...new Set(want.map(x=>x.wx.lat+","+x.wx.lon))];
@@ -2190,6 +2193,23 @@ const refreshWx=async()=>{refreshNws();if(wxBusy||document.hidden||Date.now()-WX
    if(x.wx.top){const T=x.wx.top;try{const r2=await fetch(`${OM}&latitude=${T.lat}&longitude=${T.lon}&elevation=${T.elev}&start_date=${x.date}&end_date=${x.date}`);v.top=omPick(await r2.json(),x.date)}catch(err){}}
    d[x.date]=v}
   WX={t:Date.now(),d};store.set("dc-wx2",WX);rerender()}catch(err){}finally{wxBusy=false}};
+/* LONG RANGE (an add-on): for trip days past the 15-day forecast, ECMWF's 46-day outlook (EC46, the average of its 51 runs,
+   free through Open-Meteo). It runs colder or warmer than our forecast in some places, so each place's numbers are nudged by
+   how far apart the two are over the days both cover. A day switches to the regular forecast as soon as it's in range. */
+let WXL=store.get("dc-wxl",{t:0,d:{}}),wxlBusy=false;
+const OMS="https://seasonal-api.open-meteo.com/v1/seasonal?models=ecmwf_ec46_ensemble_mean&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=America%2FDenver";
+const refreshWxLong=async()=>{if(wxlBusy||document.hidden||Date.now()-WXL.t<6*36e5)return;
+ const today=ymd(new Date()),fEnd=ymd(new Date(Date.now()+15*864e5)),want=days.filter(x=>x.wx&&x.date>fEnd);if(!want.length)return;
+ wxlBusy=true;try{const pts=[...new Set(want.map(x=>x.wx.lat+","+x.wx.lon))],la=pts.map(p=>p.split(",")[0]).join(","),lo=pts.map(p=>p.split(",")[1]).join(",");
+  const [er,fr]=await Promise.all([fetch(`${OMS}&latitude=${la}&longitude=${lo}&start_date=${today}&end_date=${want[want.length-1].date}`),fetch(`${OM}&latitude=${la}&longitude=${lo}&start_date=${today}&end_date=${fEnd}`).catch(()=>null)]);
+  if(!er.ok)throw new Error("wxl");let E=await er.json(),F=fr&&fr.ok?await fr.json():[];if(!Array.isArray(E))E=[E];if(!Array.isArray(F))F=[F];
+  const d={};pts.forEach((p,i)=>{const e=E[i]&&E[i].daily,f=F[i];if(!e)return;
+   let bh=0,bl=0,n=0;e.time.forEach((t,k)=>{if(t>fEnd)return;const v=omPick(f,t);if(!v||e.temperature_2m_max[k]==null||e.temperature_2m_min[k]==null)return;bh+=v.hi-e.temperature_2m_max[k];bl+=v.lo-e.temperature_2m_min[k];n++});
+   if(n<5)bh=bl=0;else{bh/=n;bl/=n}
+   for(const x of want){if(x.wx.lat+","+x.wx.lon!==p)continue;const k=e.time.indexOf(x.date);if(k<0||e.temperature_2m_max[k]==null||e.temperature_2m_min[k]==null)continue;
+    const hi=Math.round(e.temperature_2m_max[k]+bh),lo=Math.round(e.temperature_2m_min[k]+bl),sn=e.snowfall_sum[k]||0,pr=e.precipitation_sum[k]||0;
+    d[x.date]={hi,lo:Math.min(lo,hi),code:sn>=0.4?73:pr>=0.1?(hi<=34?71:61):null,snow:sn}}});
+  WXL={t:Date.now(),d};store.set("dc-wxl",WXL);rerender()}catch(err){}finally{wxlBusy=false}};
 const nwsOf=(w,date)=>{const p=w&&NW.points[w.lat+","+w.lon],v=p&&p.days[date];return v&&v.hi!=null&&Date.now()-NW.t<12*36e5?v:null};
 // watches, warnings and advisories for a day's place that are in effect some time that day
 const alertsFor=x=>{const p=x.wx&&NW.points[x.wx.lat+","+x.wx.lon];if(!p||Date.now()-NW.t>3*36e5)return [];
@@ -2211,6 +2231,8 @@ const wxLine=x=>{const w=x.wx;if(!w)return "";const n=nwsOf(w,x.date),v=WX.d[x.d
   if(v.top)bits.push(`${v.top.lo}° to ${v.top.hi}° at the top`);
   else if(v.wind>=25)bits.push(`wind to ${v.wind} mph`);
   const r=bits.join(" · ");return row(WXI[k],`${v.hi}° / ${v.lo}°`,r.charAt(0).toUpperCase()+r.slice(1))+al}
+ const lr=x.date>ymd(new Date(Date.now()+15*864e5))&&WXL.d[x.date];   // the long-range outlook, only past the forecast
+ if(lr){const k=wxKind(lr.code),sky=WXW[lr.code];return row(WXI[k],`${lr.hi}° / ${lr.lo}°`,(sky?`${sky} in ${w.n}`:w.n)+(lr.snow>=0.5?` · ${lr.snow<1?"under 1":Math.round(lr.snow)} in of snow`:""))+al}
  if(f)return row(WXI.therm,wxText(f),f.mtn||w.n)+al;
  return (w.typ?row(WXI.therm,`${w.typ[0]}° / ${w.typ[1]}°`,`Typical for ${w.n}`):"")+al};
 const openAlert=id=>{const a=NW.alerts.find(a=>a.id===id);if(!a)return;sheetIx=null;
@@ -2219,7 +2241,7 @@ const openAlert=id=>{const a=NW.alerts.find(a=>a.id===id);if(!a)return;sheetIx=n
   ${a.what?`<p class="note">${para(a.what)}</p>`:""}${a.todo?`<p class="note"><b>What to do:</b> ${esc(a.todo.replace(/\n/g," "))}</p>`:""}
   <p class="note" style="color:var(--soft)">From the National Weather Service${a.from?` (${esc(a.from.replace(/^NWS /,""))})`:""}</p>
   <div class="btns" style="margin-top:16px"><button type="button" class="btn sec" id="sheetX">Done</button></div></div>`)};
-const wxGlance=x=>{const v=WX.d[x.date];return v&&x.date>=ymd(new Date())?`<span class="wxs" aria-label="${esc(WXW[v.code]||"")}, high ${v.hi}°">${WXI[wxKind(v.code)]}${v.hi}°</span>`:""};
+const wxGlance=x=>{const v=WX.d[x.date]||(x.date>ymd(new Date(Date.now()+15*864e5))&&WXL.d[x.date]);return v&&x.date>=ymd(new Date())?`<span class="wxs" aria-label="${esc(WXW[v.code]||"")}, high ${v.hi}°">${WXI[wxKind(v.code)]}${v.hi}°</span>`:""};
 
 /* LEAVE-BY: typical drive (from the data) until a live-traffic number comes in on the day */
 const tfm=new Intl.DateTimeFormat("en-US",{timeZone:"America/Denver",hour:"numeric",minute:"2-digit"});
@@ -2358,7 +2380,6 @@ const optRow=o=>`<li class="row"><span class="tx">${o.place?`<span class="acts m
 /* a day: schedule, then options, then anything else worth knowing. Shared by Today and Week. */
 const dayBody=(x,isToday,now,wk)=>{
  let o="";
- if(wk&&canEditPlans()&&!dayPast(x))o+=`<div class="ebar">${editBtn(x)}</div>`;
  if(EDITD===x.date)return o+editList(x);
  let lastPlace=null,nextDone=false;
  o+=`<ul class="list sched">${x.ev.map(e=>{
@@ -2409,7 +2430,7 @@ const renderWeek=now=>{
  $("weekBody").innerHTML=(me?tipCard().replace("tipk","tipk wk"):"")+days.map((x,i)=>{
   const past=phase==="after"||(phase==="during"&&i<todayIdx),isT=i===todayIdx;
   const nb=x.ev.filter(e=>BK[e.booking]&&BK[e.booking].status==="booked").length;
-  return `<details class="day${past?" past":""}" id="day-${x.date.slice(-2)}"${isT?" open":""}><summary><span class="thumb">${art(x.art,"",x.t)}</span><span class="tx"><small>${esc(dayLabel(x))}${isT?`<span class="tag">Today</span>`:""}</small><b>${esc(x.t)}</b></span>${wxGlance(x)}${I.chev}</summary>${dayBody(x,isT,now,true)}</details>`}).join("");
+  return `<details class="day${past?" past":""}" id="day-${x.date.slice(-2)}"${isT?" open":""}><summary><span class="thumb">${art(x.art,"",x.t)}</span><span class="tx"><small>${esc(dayLabel(x))}${isT?`<span class="tag">Today</span>`:""}</small><b>${esc(x.t)}</b></span>${wxGlance(x)}${canEditPlans()&&!dayPast(x)?editBtn(x):""}${I.chev}</summary>${dayBody(x,isT,now,true)}</details>`}).join("");
  for(const id in was){const d=$(id);if(d)d.open=was[id]}
 };
 
@@ -2674,7 +2695,7 @@ setInterval(()=>refreshRsvp(),2500);
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.12.02-99";
+const APP_VERSION="2026.12.02-100";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
