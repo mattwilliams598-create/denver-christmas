@@ -15,7 +15,7 @@
 const SITE = "https://mattwilliams598-create.github.io/denver-christmas/";
 const RSVP_URL = "https://script.google.com/macros/s/AKfycbx5RQIwICWaMlHcPl4xfrSwI3aIa4Mry0TEJ_N4L4B6UDLDxQVT8gUR1fc_kR5SbD3v/exec";
 // TomTom (traffic): its key is a Worker secret named TOMTOM_KEY, never in this file, since this file is public
-let TT_KEY = "";
+let TT_KEY = "", KV = null;
 const ttKey = env => String(env.TOMTOM_KEY || "").trim().replace(/^["']|["']$/g, "");
 
 const PLAN_CHANGES = false;          // switch to true to send plan-change notifications
@@ -50,7 +50,7 @@ const roadId = route => /US-?\s?40/i.test(route || "") ? "us40-berthoud" : /US-?
 
 export default {
   async fetch(req, env) {
-    TT_KEY = ttKey(env);
+    TT_KEY = ttKey(env); KV = env.PUSH || null;
     const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET,POST,OPTIONS", "Access-Control-Allow-Headers": "Content-Type" };
     const out = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
@@ -63,6 +63,11 @@ export default {
     if (req.method === "GET" && path.endsWith("/drive")) {   // e.g. ?a=home&b=casa or ?a=airbnb&b=casa&depart=2026-12-18T10:15:00-07:00
       const q = new URL(req.url).searchParams, r = await driveReport(env, q.get("a"), q.get("b"), q.get("depart"));
       return out(r, r.status || 200);
+    }
+    if (req.method === "GET" && path.endsWith("/geo")) {   // e.g. ?q=https://maps.app.goo.gl/... : where a link or address is, and how it was found
+      const q = new URL(req.url).searchParams.get("q") || "";
+      if (!okRef(q)) return out({ ok: false, error: "q should be a https link or an address" }, 400);
+      try { return out({ ok: true, ...(await locate(q, TT_KEY, fetch, true)) }); } catch (e) { return out({ ok: false, error: String(e.message || e) }, 502); }
     }
     if (req.method === "GET" && path.endsWith("/wx")) return out(await wxReport(env, { noCache: new URL(req.url).searchParams.has("fresh") }));
     if (req.method === "GET" && path.endsWith("/roads")) {
@@ -98,7 +103,7 @@ export default {
     }
     return out({ ok: false }, 404);
   },
-  async scheduled(evt, env, ctx) { TT_KEY = ttKey(env); ctx.waitUntil(run(env, evt && evt.scheduledTime ? evt.scheduledTime : Date.now())); }
+  async scheduled(evt, env, ctx) { TT_KEY = ttKey(env); KV = env.PUSH || null; ctx.waitUntil(run(env, evt && evt.scheduledTime ? evt.scheduledTime : Date.now())); }
 };
 
 /* ---------- new ideas under "More to do": a heads-up for Matt only ---------- */
@@ -130,6 +135,7 @@ export async function run(env, now) {
   // the schedule as edited in the app (the sheet's Plans tab), so reminders follow changes
   const rs0 = await fetch(RSVP_URL + "?t=" + now).then(r => r.json()).catch(() => null);
   if (rs0 && rs0.plans) try { mergePlans(T.days || [], rs0.plans); } catch (e) {}
+  const STAY = rs0 && rs0.plans ? tripEdits(T, rs0.plans) : {};   // where a moved place to stay is now
   const st = JSON.parse((await env.PUSH.get("state")) || "{}");
   st.sent = st.sent || {}; st.fl = st.fl || {}; st.geo = st.geo || {};
   let dirty = false;
@@ -212,23 +218,25 @@ export async function run(env, now) {
         }
         continue;
       }
-      if (!e.drive || !e.place) continue;
+      const dest = e.place || e.dir;   // a plan moved to an address someone typed in has no drive time of its own yet
+      if (!dest || (e.place && !e.drive)) continue;
       const buf = e.buf || 0;
-      if (now > evT || now < evT - (e.drive + buf + 50) * 6e4) continue;   // only near the time
+      if (now > evT || now < evT - ((e.place ? e.drive : 90) + buf + 50) * 6e4) continue;   // only near the time
       const going = await goingTo(x, e);
       const groups = {};
       for (const n of going) { const o = e.from === "home" ? ((byName[n] && byName[n].stay) || "home") : e.from; (groups[o] = groups[o] || []).push(n); }
       for (const [o, names] of Object.entries(groups)) {
         const id = "lv|" + x.date + "|" + e.label + "|" + o;
         if (st.sent[id]) continue;
-        let mins = e.drive, inTraffic = false;
+        let mins = e.place ? e.drive : 0, inTraffic = false;
         const g0 = Object.keys(st.geo).length;
-        try { mins = Math.max(1, Math.round(await routeMins(T, st, o, e.place))); inTraffic = true; } catch (err) {}
+        try { mins = Math.max(1, Math.round(await routeMins(T, st, STAY[o] || o, dest))); inTraffic = true; } catch (err) {}
         if (Object.keys(st.geo).length !== g0) dirty = true;
+        if (!mins) continue;
         const lt = Math.floor((evT - (mins + buf) * 6e4) / 3e5) * 3e5;
         if (now < lt - 12 * 6e4 || now >= lt + 4 * 6e4) continue;
         const left = Math.round((lt - now) / 6e4);
-        const rd = await roadNote(env, e.place);
+        const rd = e.place ? await roadNote(env, e.place) : "";
         msgs.push({ id, pref: "leave", names, title: e.label, body: `${left >= 2 ? `Leave by ${clock(hhmm(lt))}` : `Time to leave`} for the ${clock(e.at)} start. About ${dur(mins)}${inTraffic ? " in traffic" : ""} from ${fromName(T, o)}.${rd}`, tag: "lv", url: SITE + "#today", ttl: 900, urgency: "high" });
       }
     }
@@ -236,7 +244,7 @@ export async function run(env, now) {
     // 2b. time to get ready: 90 minutes before leaving for the big outings (off unless someone turns it on).
     // An untimed plan marked readyAt (Estes Park says "Morning") counts as starting then.
     for (const e of x.ev) {
-      if (!e.ready || !e.place) continue;
+      if (!e.ready || !(e.place || e.dir)) continue;
       const start = e.at || e.readyAt;
       if (!start) continue;
       const evT = at(x.date, start), buf = e.buf || 0;
@@ -249,7 +257,7 @@ export async function run(env, now) {
         if (st.sent[id]) continue;
         let mins = e.drive || 0;
         const g0 = Object.keys(st.geo).length;
-        try { mins = Math.max(1, Math.round(await routeMins(T, st, o, e.place))); } catch (err) {}
+        try { mins = Math.max(1, Math.round(await routeMins(T, st, STAY[o] || o, e.place || e.dir))); } catch (err) {}
         if (Object.keys(st.geo).length !== g0) dirty = true;
         if (!mins) continue;
         const lt = Math.floor((evT - (mins + buf) * 6e4) / 3e5) * 3e5, rt = lt - 90 * 6e4;
@@ -667,10 +675,11 @@ export async function driveReport(env, a, b, depart, fetchFn = fetch) {
   if (depart && !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[-+]\d\d:\d\d$/.test(depart)) return { ok: false, error: "depart should look like 2026-12-18T10:15:00-07:00", status: 400 };
   const T = await tripCached();
   if (!T) return { ok: false, error: "Couldn't read the trip", status: 502 };
-  if (!a || !b || !T.places[a] || !T.places[b]) return { ok: false, error: "Unknown place", status: 400 };
+  if (!a || !b || !(T.places[a] || okRef(a)) || !(T.places[b] || okRef(b))) return { ok: false, error: "Unknown place", status: 400 };
   const k = a + "|" + b + "|" + (depart || ""), hit = DRIVE[k];
   if (hit && Date.now() - hit.t < (depart ? 6 * 36e5 : 3 * 6e4)) return { ok: true, mins: hit.mins, cached: true };
   const geo = async pid => {
+    if (!T.places[pid]) return locate(pid, key, fetchFn);   // a Maps link or address someone put in the app
     const ll = T.places[pid].ll;
     if (ll) return { lat: ll[0], lon: ll[1] };   // the trip's places carry checked coordinates; TomTom search is only a fallback
     const q = T.places[pid].q;
@@ -692,6 +701,99 @@ export async function driveReport(env, a, b, depart, fetchFn = fetch) {
     DRIVE[k] = { mins, t: Date.now() };
     return { ok: true, mins };
   } catch (e) { return { ok: false, error: String(e.message || e), status: 502 }; }
+}
+
+/* ---------- places people put in the app ---------- */
+// A plan, reservation or place to stay changed in the app can point anywhere: a Google or Apple Maps link (short or
+// long), or an address the app turned into a Google Maps link. Its coordinates come from the link itself when it has
+// them; otherwise its address or place name is looked up (TomTom's search, then OpenStreetMap's Nominatim). Only places
+// in Colorado count, so a lookup can't wander. Each one is kept in KV for good.
+export const okRef = r => typeof r === "string" && r.length >= 3 && r.length <= 400 && /^https:\/\/\S+$/.test(r);
+const IN_CO = p => !!p && p.lat > 36.5 && p.lat < 41.5 && p.lon > -109.5 && p.lon < -101.5;
+const dec = v => { try { return decodeURIComponent(v); } catch (e) { return v; } };
+// coordinates written into a link: Google's exact place (!3d..!4d..), or a coordinate parameter
+export function coordsIn(u) {
+  const s = dec(String(u || ""));
+  let m = s.match(/!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/);
+  if (m) return { lat: +m[1], lon: +m[2] };
+  for (const k of ["destination", "daddr", "q", "query", "ll", "sll", "coordinate", "center", "address"]) {
+    m = s.match(new RegExp("[?&]" + k + "=(-?\\d{1,2}\\.\\d+),\\s*(-?\\d{1,3}\\.\\d+)"));
+    if (m) return { lat: +m[1], lon: +m[2] };
+  }
+  return null;
+}
+// where the map was centered when the link was shared (a fallback: usually the place itself)
+const centerIn = u => { const m = dec(String(u || "")).match(/@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/); return m ? { lat: +m[1], lon: +m[2] } : null; };
+// the address or place name a link names
+export function textIn(u) {
+  let url; try { url = new URL(u); } catch (e) { return ""; }
+  for (const k of ["destination", "daddr", "q", "query", "address", "name"]) { const v = url.searchParams.get(k); if (v && !/^-?\d+\.\d+,/.test(v)) return v.trim(); }
+  const m = url.pathname.match(/\/maps\/(?:place|search)\/([^/]+)/);
+  return m ? dec(m[1].replace(/\+/g, " ")).trim() : "";
+}
+const SHORT = /^https:\/\/(maps\.app\.goo\.gl|goo\.gl|g\.co|maps\.apple\/|maps\.apple\.com\/p\/)/i;
+// a short link (maps.app.goo.gl/…, maps.apple/p/…) leads to the full one
+async function unshorten(u, fetchFn) {
+  for (let i = 0; i < 5 && (SHORT.test(u) || /consent\.google/.test(u)); i++) {
+    if (/consent\.google/.test(u)) { const c = new URL(u).searchParams.get("continue"); if (!c) break; u = c; continue; }
+    const r = await fetchFn(u, { redirect: "manual", headers: { "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)" } });
+    const to = r.headers.get("location");
+    if (!to) break;
+    u = new URL(to, u).href;
+  }
+  return u;
+}
+const NEAR = { lat: 39.74, lon: -105.0 };
+async function findText(q, key, fetchFn) {
+  const tries = [];
+  if (key) {
+    const qs = `limit=1&countrySet=US&lat=${NEAR.lat}&lon=${NEAR.lon}&key=${encodeURIComponent(key)}`, pick = j => (j.results || [])[0] && j.results[0].position;
+    tries.push(["tomtom", `https://api.tomtom.com/maps/orbis/places/search/${encodeURIComponent(q)}.json?apiVersion=1&${qs}`, {}, pick]);
+    tries.push(["tomtom", `https://api.tomtom.com/search/2/search/${encodeURIComponent(q)}.json?${qs}`, {}, pick]);
+  }
+  tries.push(["openstreetmap", `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=us&viewbox=-106.2,40.6,-104.4,39.3&q=${encodeURIComponent(q)}`,
+    { headers: { "User-Agent": "DenverChristmas/1.0 (family trip app; " + SITE + ")" } }, j => j[0] && { lat: +j[0].lat, lon: +j[0].lon }]);
+  const why = [];
+  for (const [src, url, opt, pick] of tries) {
+    try { const r = await fetchFn(url, opt); if (!r.ok) { why.push(src + " " + r.status); continue; } const p = pick(await r.json());
+      if (IN_CO(p)) return { lat: p.lat, lon: p.lon, src }; why.push(src + (p ? " found it outside Colorado" : " found nothing"));
+    } catch (e) { why.push(src + " failed"); }
+  }
+  throw new Error("Couldn't find " + q + " (" + why.join(", ") + ")");
+}
+const LOC = {}, LOCMISS = {};
+export async function locate(ref, key, fetchFn = fetch, fresh = false) {
+  if (!fresh && LOC[ref]) return LOC[ref];
+  if (!fresh && LOCMISS[ref] && Date.now() - LOCMISS[ref] < 10 * 6e4) throw new Error("Couldn't find that place");
+  if (!fresh && KV) try { const v = JSON.parse((await KV.get("loc:" + ref)) || "null"); if (v) return (LOC[ref] = v); } catch (e) {}
+  try {
+    let u = ref, p = coordsIn(u);
+    if (!p && SHORT.test(u)) { u = await unshorten(u, fetchFn); p = coordsIn(u); }
+    if (p) p = { ...p, src: "link" };
+    if (!p || !IN_CO(p)) { const t = textIn(u); if (t) try { p = await findText(t, key, fetchFn); } catch (e) { const c = centerIn(u); if (IN_CO(c)) p = { ...c, src: "map center" }; else throw e; } }
+    if (!p) { const c = centerIn(u); if (IN_CO(c)) p = { ...c, src: "map center" }; }
+    if (!IN_CO(p)) throw new Error("That link doesn't say where in Colorado it is");
+    LOC[ref] = p; delete LOCMISS[ref];
+    if (KV) try { await KV.put("loc:" + ref, JSON.stringify(p)); } catch (e) {}
+    return p;
+  } catch (e) { LOCMISS[ref] = Date.now(); throw e; }
+}
+// edits to the trip that reach the schedule: a reservation's new address goes to its plan (unless the plan has its own),
+// and a place to stay with a new address is routed from there. Returns {stay id: its new address}.
+export function tripEdits(T, PL) {
+  const STAY = {};
+  for (const id in PL || {}) { const o = PL[id]; if (o && !o.del && id.startsWith("st|") && o.dir && !o.place) STAY[id.slice(3)] = o.dir; }
+  for (const x of T.days || []) for (const e of x.ev || []) {
+    const b = e.booking && PL["bk|" + e.booking], own = PL[e.id];
+    if (b && !b.del && "dir" in b && !(own && ("dir" in own || "place" in own))) { if (e.rsvp == null && e.place && e.place !== "den") e.rsvp = true; e.place = b.place || null; e.dir = b.dir || ""; }
+  }
+  // a plan someone added at an address leaves from the plan before it (as the app shows it)
+  for (const x of T.days || []) x.ev.forEach((e, i) => {
+    if (e.place || !e.dir || e.from) return;
+    const pv = x.ev.slice(0, i).reverse().find(q => (q.place && q.place !== "den") || q.dir);
+    e.from = pv ? pv.place || pv.dir : "home";
+  });
+  return STAY;
 }
 
 /* ---------- weather, from the National Weather Service ---------- */
@@ -837,8 +939,12 @@ function pickupNames(T, x, f, e) {
   return ppl.filter(p => p.stay === from).map(p => p.name);
 }
 const FROMNAME = { home: "the house", airbnb: "the Airbnb", hotel: "the hotel", casa: "Casa Bonita", goldenmill: "the Golden Mill", acreage: "Acreage" };
-function fromName(T, o) { return FROMNAME[o] || ((T.places || {})[o] || {}).name || o; }
+function fromName(T, o) {
+  if (/^https:/.test(o || "")) { const pv = (T.days || []).flatMap(x => x.ev).find(q => q.dir === o); return pv ? pv.label : "the last stop"; }
+  return FROMNAME[o] || ((T.places || {})[o] || {}).name || o;
+}
 async function geocode(T, st, pid) {
+  if (!T.places[pid]) return locate(pid, TT_KEY);
   const ll = T.places[pid].ll;
   if (ll) return { lat: ll[0], lon: ll[1] };
   const q = T.places[pid].q;
@@ -889,7 +995,7 @@ async function leaderBrief({ T, x, mt, people, byName, hereAt, goingTo, rsvp, li
   // 2. today's plans with headcounts
   for (const e of x.ev) {
     if (e.allHands) { lines.push(`${e.label}${e.at ? " " + clock(e.at) : ""}: ${String(e.allHands).toLowerCase()}.`); continue; }
-    if (!e.place || e.place === "den" || e.who || e.rsvp === false) continue;
+    if (!(e.place || e.dir) || e.place === "den" || e.who || e.rsvp === false) continue;
     const tm = e.at || e.readyAt || "", here = hereAt(x.date, tm || "12:00"), going = await goingTo(x, { ...e, at: tm || "12:00" });
     const outs = here.filter(n => !going.includes(n)), b = (T.bookings || []).find(b => b.id === e.booking), n = b && parseInt(b.party, 10);
     let s = `${e.label}${tm ? " " + clock(tm) : ""}: ${going.length} going`;

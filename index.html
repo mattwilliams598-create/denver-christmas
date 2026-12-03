@@ -179,7 +179,7 @@ p.rsvp{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.88rem;c
 .acts.mini.fl .ib+.ib{margin-top:8px}
 .sheet .isheet .btns{margin-top:24px}
 .dhd{position:relative}
-.donebar{display:flex;justify-content:flex-end;margin:12px 20px 4px}
+.donebar{display:flex;justify-content:flex-end;margin:-6px 20px 10px}
 .sh .chip{align-self:center;min-height:30px;margin:-6px 0}
 #weekBody details.day>summary,[data-hold]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;transition:transform .2s}
 .press{transform:scale(.97);transition:transform .45s ease-out}
@@ -1566,6 +1566,8 @@ const effPlans=()=>{const P={...PLANS};for(const q of PLANP){if(q.clear)delete P
 const applyPlans=()=>mergePlans(days,effPlans());
 /* Reservations and places to stay as the family edits them (sheet v14). The Plans tab keeps a change to the trip's own
    reservation under bk|<id> and to a place under st|<id>; ones people add are marked k. */
+// drive times (TomTom's usual traffic at that hour) from the plan's starting place to an address someone typed in
+let DRVD=store.get("dc-drvd",{});const drvdKey=(x,e)=>e.from+"|"+e.dir+"|"+x.date+"|"+e.at;
 const BK0=bookings.map(b=>({...b})),ST0=stays.map(s=>({...s,id:s.place}));let SHOWST=[],BKGONE=[],STGONE=[];
 const BKKEYS=["what","date","at","party","status","ref","place","dir","link","note"],STKEYS=["label","who","place","dir","note"];
 const editsOf=(pre,base,keys,P)=>{const out=[],gone=[];
@@ -1574,8 +1576,13 @@ const editsOf=(pre,base,keys,P)=>{const out=[],gone=[];
  return {out,gone}};
 // (bookings stays the same array, so everything that reads it, like the Booked tag on a plan, sees the change)
 const applyEdits=()=>{const P=effPlans(),b=editsOf("bk|",BK0,BKKEYS,P);bookings.length=0;bookings.push(...b.out);BKGONE=b.gone;
- for(const k in BK)delete BK[k];for(const x of bookings)BK[x.id]=x;const st=editsOf("st|",ST0,STKEYS,P);SHOWST=st.out;STGONE=st.gone};
-applyPlans();applyEdits();
+ for(const k in BK)delete BK[k];for(const x of bookings)BK[x.id]=x;const st=editsOf("st|",ST0,STKEYS,P);SHOWST=st.out;STGONE=st.gone;
+ for(const x of days)for(const e of x.ev){const o=e.booking&&P["bk|"+e.booking],own=P[e.id];
+  if(o&&!o.del&&"dir" in o&&!(own&&("dir" in own||"place" in own))){if(e.rsvp==null)e.rsvp=canRsvp(x,e);e.place=o.place||null;e.dir=o.dir||""}   // a reservation's new address goes to its plan, unless the plan has its own
+  if(!e.place&&e.dir){if(!e.from){const pv=x.ev.slice(0,x.ev.indexOf(e)).reverse().find(q=>(q.place&&q.place!=="den")||q.dir);e.from=pv?pv.place||pv.dir:"home"}   // a plan someone added leaves from the plan before it
+   const m=DRVD[drvdKey(x,e)];if(m!=null)e.drive=m;else delete e.drive}}   // the old drive time no longer fits
+ setTimeout(()=>driveWork(),0)};
+applyPlans();
 
 /* icons */
 const WXI={
@@ -1715,7 +1722,11 @@ const allEv=()=>days.flatMap(d=>d.ev.filter(e=>e.at).map(e=>({...e,t:at(d.date,e
 let myStay=store.get("dc-stay","");if(myStay&&!stays.some(s=>s.place===myStay))myStay="";
 const origin=e=>e.from==="home"&&myStay&&myStay!=="home"?myStay:e.from;
 let DRV=store.get("dc-drv",{});
-const estDrive=(x,e)=>{const o=origin(e);if(o===e.from)return e.drive;const v=DRV[o+"|"+x.date+"|"+e.at];return v==null?e.drive:Math.max(1,e.drive+v)};
+// a place to stay someone moved is routed from its new address; a plan at an address someone typed in is routed to that address
+const stRef=o=>{const s=SHOWST.find(q=>q.id===o);return s&&!s.place&&s.dir?s.dir:o};
+const destOf=e=>e.place||e.dir||"";
+const drvKey=(o,x,e)=>stRef(o)+"|"+x.date+"|"+e.at+(e.place?"":"|"+e.dir);
+const estDrive=(x,e)=>{const o=origin(e);if(o===e.from&&stRef(o)===o)return e.drive;const v=DRV[drvKey(o,x,e)];return v==null?e.drive:Math.max(1,e.drive+v)};
 let DRAG=null,DRAGRR=0;
 const rerender=()=>{if(DRAG){DRAGRR=1;return}applyPlans();applyEdits();applyDin();const now=new Date();renderToday(now);renderWeek(now);renderBookings();renderInfo()};
 const setStay=st=>{if(st===myStay)return;myStay=st;store.set("dc-stay",myStay);for(const k in LIVE_DRIVE)delete LIVE_DRIVE[k];trafficT=0;estimateStay();refreshTraffic()};
@@ -1758,6 +1769,7 @@ const anchorOf=(x,e)=>e.grp?x.ev.find(i=>i.grp===e.grp):e;
 const membersOf=(x,e)=>e.grp?x.ev.filter(i=>i.grp===e.grp):[e];
 const evKey=(x,e)=>{const a=anchorOf(x,e);return a.grp?x.date+"|"+grpName(a.grp):(a.rk||x.date+"|"+a.label)};
 const canRsvp=(x,e)=>{const a=anchorOf(x,e);if(a.rsvp!=null)return !!a.rsvp;if(!a.place||a.place==="den")return false;const i=x.ev.indexOf(a);return !(i>0&&x.ev[i-1].place===a.place)};
+applyEdits();   // (after canRsvp, which it uses)
 const here=(x,e)=>{const a=anchorOf(x,e);return people.filter(p=>!p.inDate||+at(x.date,a.at||"12:00")>=+at(p.inDate,p.inAt)).map(p=>p.name)};
 const outOf=(x,e)=>{const k=evKey(x,e),s=new Set(RS[k]||[]);if(me&&MINE[k]==="out")s.add(me);if(me&&MINE[k]==="in")s.delete(me);return here(x,e).filter(n=>s.has(n))};
 const goingOf=(x,e)=>{const o=outOf(x,e);return here(x,e).filter(n=>!o.includes(n))};
@@ -2094,7 +2106,7 @@ const holdKind=t=>{if(!t.closest||t.closest("a,button,input,select,textarea,labe
  const h=t.closest("[data-hold]");if(!h)return null;const k=h.dataset.hold;
  return (k==="ideas"?rsvpOn()&&myIdeas():canEditMore())?{k,el:h}:null};
 const holdOff=()=>{if(HOLD){clearTimeout(HOLD.t);HOLD.el.classList.remove("press");HOLD=null}};
-document.addEventListener("pointerdown",ev=>{holdOff();if(ev.button)return;const H=holdKind(ev.target);if(!H||EDIT===H.k)return;H.el.classList.add("press");
+document.addEventListener("pointerdown",ev=>{holdOff();HELDAT=0;if(ev.button)return;const H=holdKind(ev.target);if(!H||EDIT===H.k)return;H.el.classList.add("press");
  HOLD={x:ev.clientX,y:ev.clientY,el:H.el,t:setTimeout(()=>{if(!HOLD)return;HOLD=null;H.el.classList.remove("press");HELDAT=Date.now();
   try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}const dd=H.k==="week"&&H.el.closest("details");if(dd)dd.open=true;setEdit(H.k,H.el)},480)}},{passive:true});
 document.addEventListener("pointermove",ev=>{if(HOLD&&Math.hypot(ev.clientX-HOLD.x,ev.clientY-HOLD.y)>10)holdOff()},{passive:true});
@@ -2371,7 +2383,8 @@ const wxGlance=x=>{const v=WX.d[x.date]||(WXL.d&&WXL.d[x.date]);return v&&x.date
 const tfm=new Intl.DateTimeFormat("en-US",{timeZone:"America/Denver",hour:"numeric",minute:"2-digit"});
 const tf=d=>tfm.format(d);
 const FROMNAME={home:"the house",casa:"Casa Bonita",airbnb:"the Airbnb",hotel:"the hotel",goldenmill:"the Golden Mill"};
-const fromName=pid=>FROMNAME[pid]||(places[pid]?places[pid].name:"");
+const fromName=pid=>{if(/^https:/.test(pid||"")){const pv=days.flatMap(x=>x.ev).find(q=>q.dir===pid),t=dirText(pid);return pv?pv.show||pv.label:t!==pid?t:"the last stop"}   // a plan at an address someone typed in
+ const s=SHOWST.find(q=>q.id===pid&&q.changed&&q.label);return FROMNAME[pid]&&!s?FROMNAME[pid]:s?s.label:(places[pid]?places[pid].name:"")};
 const LIVE_DRIVE={};
 // arrivals that share a pickup (same driver, same day, same starting place) are fetched in one trip,
 // leaving when the last of them lands
@@ -2394,18 +2407,26 @@ const routeMins=async(a,b,departAt)=>{const r=await fetch(`${PUSH_URL.replace(/\
  const j=r.ok?await r.json():null;if(!j||!j.ok||typeof j.mins!=="number")throw new Error("route");return j.mins};
 // for a stay other than the house: same trip, same hour (TomTom's typical traffic), from both places; keep the difference
 let estBusy=false;
-const estimateStay=async()=>{const o=myStay;if(estBusy||!o||o==="home"||!PUSH_URL)return;estBusy=true;let got=false;
+const estimateStay=async()=>{const o=myStay;if(estBusy||!o||(o==="home"&&stRef(o)==="home")||!PUSH_URL)return;estBusy=true;let got=false;
  try{for(const x of days)for(const e of x.ev){if(o!==myStay)return;
-  if(e.from!=="home"||!e.drive||!e.at||!e.place)continue;const k=o+"|"+x.date+"|"+e.at;if(DRV[k]!=null)continue;
+  if(e.from!=="home"||!e.drive||!e.at||!destOf(e))continue;const k=drvKey(o,x,e);if(DRV[k]!=null||MISS[k]>Date.now())continue;
   const t=+at(x.date,e.at)-(e.drive+(e.buf||0))*6e4;if(t<Date.now()+10*6e4)continue;
   const dep=new Date(t-7*36e5).toISOString().slice(0,19)+"-07:00";
-  try{const [h,m]=await Promise.all([routeMins("home",e.place,dep),routeMins(o,e.place,dep)]);DRV[k]=Math.round(m-h);got=true}catch(err){}}}
+  try{const [h,m]=await Promise.all([routeMins("home",destOf(e),dep),routeMins(stRef(o),destOf(e),dep)]);DRV[k]=Math.round(m-h);got=true}catch(err){MISS[k]=Date.now()+30*6e4}}}
  finally{estBusy=false;if(got){store.set("dc-drv",DRV);rerender()}}};
+// look up what's missing after an edit: drive times to new addresses, then the difference from a moved place to stay
+const MISS={};let drvdBusy=false;
+const fillDrives=async()=>{if(drvdBusy||!PUSH_URL)return;drvdBusy=true;let got=false;
+ try{for(const x of days){if(dayPast(x))continue;for(const e of x.ev){if(e.place||!e.dir||!e.at)continue;const k=drvdKey(x,e);if(DRVD[k]!=null||MISS[k]>Date.now())continue;
+  const t=+at(x.date,e.at)-30*6e4,dep=t>Date.now()+10*6e4?new Date(t-7*36e5).toISOString().slice(0,19)+"-07:00":"";
+  try{DRVD[k]=Math.max(1,Math.round(await routeMins(e.from,e.dir,dep)));got=true}catch(err){MISS[k]=Date.now()+30*6e4}}}}
+ finally{drvdBusy=false;if(got){store.set("dc-drvd",DRVD);rerender()}}};
+let driveT=0;const driveWork=()=>{clearTimeout(driveT);driveT=setTimeout(async()=>{await fillDrives();estimateStay();trafficT=0;refreshTraffic()},400)};
 let trafficT=0;
 const refreshTraffic=async()=>{if(!PUSH_URL||todayIdx<0||document.hidden||Date.now()-trafficT<5*6e4)return;trafficT=Date.now();
  const x=days[todayIdx],now=Date.now();let got=false;
- for(const e of x.ev.filter(e=>e.drive&&e.from&&e.place&&e.at&&now<+at(x.date,effHM(x,e))&&now>+at(x.date,effHM(x,e))-4*36e5).slice(0,2)){
-  try{const o=origin(e);LIVE_DRIVE[x.date+"|"+e.at+"|"+o]={mins:Math.max(1,Math.round(await routeMins(o,e.place))),t:Date.now()};got=true}catch(err){}}
+ for(const e of x.ev.filter(e=>e.drive&&e.from&&destOf(e)&&e.at&&now<+at(x.date,effHM(x,e))&&now>+at(x.date,effHM(x,e))-4*36e5).slice(0,2)){
+  try{const o=origin(e);LIVE_DRIVE[x.date+"|"+e.at+"|"+o]={mins:Math.max(1,Math.round(await routeMins(stRef(o),destOf(e)))),t:Date.now()};got=true}catch(err){}}
  if(got&&view==="today")renderToday(new Date())};
 
 /* ROADS: live mountain-road conditions from COtrip, through the Worker (it holds the COtrip key) */
@@ -2466,7 +2487,7 @@ const upCard=(u,now)=>{const {x,e,t}=u,p=places[e.place],b=BK[e.booking],mins=Ma
  let lv="";if(e.drive&&notMyPickup(x,e))lv=`<p class="uplv"><span>${pickupText(x,e)}</span></p>`;else if(e.drive){const L=leaveAt(x,e),dl=Math.round((L.t-now)/6e4);
   const head=u.tomorrow||dl>60?`${L.land?"Leave at":"Leave by"} ${tf(L.t)}`:dl>0?`Leave in ${dl} min`:"Leave now";
   lv=`<p class="uplv"><b${!u.tomorrow&&dl<=15?' class="soon"':""}>${head}</b><span class="${L.live?"livetag":""}">${L.land?(L.after?`When ${esc(L.after)} land${/ and /.test(L.after)?"":"s"} · `:"When the flight lands · "):""}${L.live?`${L.m} min in traffic now`:`About ${L.m} min drive`} from ${esc(fromName(origin(e)))}</span></p>`}
- return `<article class="card up"><div class="pad"><p class="dk">Up next · ${esc(when)}</p><h2 class="fest dtitle">${esc(e.show||e.label)}</h2>${p?`<p class="note">${esc(p.name)}${p.addr&&p.addr!==p.name?" · "+esc(p.addr):""}</p>`:""}${e.note?`<p class="note">${esc(e.note)}</p>`:""}${e.host?`<p class="hostp">${hostTag(x,e,"span")}</p>`:""}${e.allHands?`<p class="hostp"><span class="hostl on">${HANDS}<span>${esc(e.allHands)}</span></span></p>`:""}${evLegs(x,e).length?`<p class="upfl">${legLines(x,e)}</p>`:""}${(()=>{const o=e.who&&e.at?pickupGroup(x,e).filter(q=>q!==e):[];return o.map(q=>`<p class="note">${esc(q.who)} land${/ and /.test(q.who)?"":"s"} ${landOf(x,q)===landOf(x,e)?"at the same time":"at "+clock(landOf(x,q))}, same pickup</p>`).join("")})()}${lv}${upStrip(x,e)}<div class="btns">${p?`<a class="btn" href="${mapsUrl(e.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}${b&&b.link?`<a class="btn sec" href="${esc(b.link)}" target="_blank" rel="noopener">${b.linkLabel==="Tickets"?I.tix:I.res}${esc(b.linkLabel)}</a>`:""}${(()=>{const l=evLegs(x,e).find(g=>g.fn);return l?`<a class="btn sec" href="${gfl(l.fn)}" target="_blank" rel="noopener">${I.plane}Track flight</a>`:""})()}</div></div></article>`};
+ return `<article class="card up"><div class="pad"><p class="dk">Up next · ${esc(when)}</p><h2 class="fest dtitle">${esc(e.show||e.label)}</h2>${p?`<p class="note">${esc(p.name)}${p.addr&&p.addr!==p.name?" · "+esc(p.addr):""}</p>`:e.dir&&dirText(e.dir)!==e.dir?`<p class="note">${esc(dirText(e.dir))}</p>`:""}${e.note?`<p class="note">${esc(e.note)}</p>`:""}${e.host?`<p class="hostp">${hostTag(x,e,"span")}</p>`:""}${e.allHands?`<p class="hostp"><span class="hostl on">${HANDS}<span>${esc(e.allHands)}</span></span></p>`:""}${evLegs(x,e).length?`<p class="upfl">${legLines(x,e)}</p>`:""}${(()=>{const o=e.who&&e.at?pickupGroup(x,e).filter(q=>q!==e):[];return o.map(q=>`<p class="note">${esc(q.who)} land${/ and /.test(q.who)?"":"s"} ${landOf(x,q)===landOf(x,e)?"at the same time":"at "+clock(landOf(x,q))}, same pickup</p>`).join("")})()}${lv}${upStrip(x,e)}<div class="btns">${p?`<a class="btn" href="${mapsUrl(e.place)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}${b&&b.link?`<a class="btn sec" href="${esc(b.link)}" target="_blank" rel="noopener">${b.linkLabel==="Tickets"?I.tix:I.res}${esc(b.linkLabel)}</a>`:""}${(()=>{const l=evLegs(x,e).find(g=>g.fn);return l?`<a class="btn sec" href="${gfl(l.fn)}" target="_blank" rel="noopener">${I.plane}Track flight</a>`:""})()}</div></div></article>`};
 
 const lvSoon=(x,e)=>{const n=Date.now(),L=leaveAt(x,e),dl=(L.t-n)/6e4;return dl<=15&&n<+at(x.date,e.at)};
 /* one row style for everything in a day: a time (or a short slot label), what, where, and up to two actions */
@@ -2830,7 +2851,7 @@ setInterval(()=>refreshRsvp(),2500);
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.12.02-105";
+const APP_VERSION="2026.12.02-106";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
