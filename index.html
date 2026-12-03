@@ -114,7 +114,7 @@ h1,h2,h3,p{margin:0}
 img.av{object-fit:cover;padding:0}
 .pfrow{display:flex;align-items:center;gap:16px;margin:16px 0 6px}
 .sq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 6px;padding:18px 10px;text-align:center}.sq img.av{display:block;margin:0 auto;object-fit:cover}.sq span.av{display:grid;place-items:center;margin:0 auto}.sq button{border:0;background:none;padding:4px 0;font:inherit;color:inherit;cursor:pointer;border-radius:14px;min-width:0}.sq button:active{background:rgba(0,0,0,.05)}
-.pp{text-align:center;padding-top:26px}.ppav{display:flex;justify-content:center;margin-bottom:10px}.ppav .av{display:grid;place-items:center;object-fit:cover}.pp .dtitle{font-size:1.7rem}.pp .note{margin-top:2px}.pp .card.pcard{text-align:left;margin:16px 0 0;background:var(--bg)}.pcard .row{padding:11px 16px}.pcard .k{text-transform:uppercase;letter-spacing:.06em;font-size:.72rem;font-weight:700;color:var(--soft);margin-bottom:2px}.pcard .dk2{color:var(--ink);font-size:.92rem}
+.pp{text-align:center;padding-top:26px}.ppav{display:flex;justify-content:center;margin-bottom:10px}.ppav .av{display:grid;place-items:center;object-fit:cover}.pp .dtitle{font-size:1.7rem}.pp .note{margin-top:2px}.pcard{text-align:left;margin-top:16px}.pp .btns{margin-left:16px;margin-right:16px}.pcard .k{text-transform:uppercase;letter-spacing:.06em;font-size:.72rem;font-weight:700;color:var(--soft);margin-bottom:2px}.pcard .dk2{color:var(--ink);font-size:.92rem}
 .sq b{display:block;margin-top:7px;font-size:.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .crop{position:relative;width:min(100%,300px);aspect-ratio:1;margin:14px auto 0;border-radius:14px;overflow:hidden;background:#111;touch-action:none;cursor:grab}
 .crop img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
@@ -2386,7 +2386,7 @@ setInterval(()=>refreshRsvp(),2500);
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.12.02-81";
+const APP_VERSION="2026.12.02-82";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
