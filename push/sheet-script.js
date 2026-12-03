@@ -20,7 +20,7 @@ function setup_() {
   return { sh, lg, pr, dn, id };
 }
 
-// Ideas people add under "More to do": anyone can add one, and the person who added it can remove it.
+// Ideas people add under "More to do": anyone can add one, and the person who added it can edit or remove it.
 function readIdeas_(id) {
   const v = id.getDataRange().getValues(), o = [];
   for (let r = 1; r < v.length; r++) if (v[r][0] && v[r][2]) o.push({ id: String(v[r][0]), by: String(v[r][1]), title: String(v[r][2]), note: String(v[r][3] || ""), link: String(v[r][4] || ""), dir: String(v[r][6] || "") });
@@ -38,6 +38,14 @@ function saveIdea_(id, person, d) {
   let dir = String(d.dir || "").trim().slice(0, 400);   // a directions link (Apple or Google Maps)
   if (dir && !/^https:\/\/[^\s]+$/.test(dir)) dir = "";
   if (!title) return;
+  if (d.edit) {   // v12: change your own idea in place, keeping its id, its spot in the list and when it was added
+    const v = id.getDataRange().getValues();
+    for (let r = 1; r < v.length; r++) if (String(v[r][0]) === String(d.edit) && String(v[r][1]) === person) {
+      id.getRange(r + 1, 3, 1, 3).setValues([[title, note, link]]);
+      id.getRange(r + 1, 7).setValue(dir);
+    }
+    return;
+  }
   id.appendRow([Utilities.getUuid().slice(0, 8), person, title, note, link, new Date(), dir]);
 }
 
@@ -213,7 +221,7 @@ function profOut_(prof, ph) {
 function doGet(e) {
   const { sh, pr, dn, id } = setup_();
   const ph = e && e.parameter ? String(e.parameter.ph || "") : "";
-  return json_(Object.assign({ v: 11, out: read_(sh), dinners: readDin_(dn), ideas: readIdeas_(id), updated: new Date().toISOString() }, profOut_(readProf_(pr), ph)));
+  return json_(Object.assign({ v: 12, out: read_(sh), dinners: readDin_(dn), ideas: readIdeas_(id), updated: new Date().toISOString() }, profOut_(readProf_(pr), ph)));
 }
 
 function doPost(e) {
@@ -223,7 +231,7 @@ function doPost(e) {
     const { sh, lg, pr, dn, id } = setup_();
     if (b.idea && validPerson_(b.person)) {
       saveIdea_(id, b.person, b.idea);
-      lg.appendRow([new Date(), b.person, "Idea", b.idea.remove ? "Removed an idea" : "Added: " + String(b.idea.title || "").slice(0, 60)]);
+      lg.appendRow([new Date(), b.person, "Idea", b.idea.remove ? "Removed an idea" : (b.idea.edit ? "Edited: " : "Added: ") + String(b.idea.title || "").slice(0, 60)]);
     }
     if (b.dinner && validPerson_(b.person)) {
       saveDin_(dn, b.dinner);
@@ -250,6 +258,6 @@ function doPost(e) {
         lg.appendRow([new Date(), b.person, sh.getRange(r + 1, 2).getDisplayValue() + " · " + sh.getRange(r + 1, 3).getDisplayValue(), b.status === "out" ? "Sitting out" : "Going"]);
       }
     }
-    return json_(Object.assign({ v: 11, out: read_(sh), dinners: readDin_(dn), ideas: readIdeas_(id), updated: new Date().toISOString() }, profOut_(readProf_(pr), "")));
+    return json_(Object.assign({ v: 12, out: read_(sh), dinners: readDin_(dn), ideas: readIdeas_(id), updated: new Date().toISOString() }, profOut_(readProf_(pr), "")));
   } finally { lock.releaseLock(); }
 }
