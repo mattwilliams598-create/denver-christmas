@@ -406,7 +406,7 @@ button.btn{cursor:pointer}
 </section>
 
 <section class="view" id="v-info" aria-label="Trip info">
-  <header class="hdr"><h1 class="fest">Trip <span>info</span></h1><p class="sub">Stays, flights, packing and tips</p></header>
+  <header class="hdr"><h1 class="fest">Trip <span>info</span></h1><p class="sub">The squad, stays, packing and tips</p></header>
   <div id="infoBody"></div>
 </section>
 
@@ -2168,7 +2168,6 @@ const renderInfo=()=>{
   const btn=past?"":!d?`<button type="button" class="chip" data-dclaim="${x.date}">Claim</button>`:iHost(x.date)?`<button type="button" class="chip gray" data-dclaim="${x.date}">Edit</button>`:"";
   return `<li class="row"><span class="tx"><b>${esc(t)}</b><small>${sub}</small></span>${btn?`<span class="acts">${btn}</span>`:""}</li>`}).join("")}</ul></div>`}
  o+=`${pushSection()}<div class="sh"><h2>Where we're staying</h2></div><div class="card"><ul class="list">${stays.map(s=>{const p=places[s.place];return `<li class="row"><span class="tx"><b>${esc(s.label||p.name)}</b><small>${esc(s.who)}</small><small>${esc(p.addr)}</small></span><span class="acts mini">${dirBtn(s.place)}</span></li>`}).join("")}</ul></div>`;
- o+=`<div class="sh"><h2>Flights</h2><span>Tap a flight to track it</span></div><div class="card"><ul class="list">${flights.map(f=>`<li class="row"><span class="tx"><b>${esc(f.who)}</b>${f.arrive?`<small>Lands ${esc(f.arrive)}${f.inFlight?" · "+flLink(f.inFlight):""}${f.pickup?" · "+esc(f.pickup==="Rental car"?"Rental car":"Pickup: "+f.pickup):""}</small>`:""}<small>Flies home ${esc(f.leave)}${f.outFlight?" · "+flLink(f.outFlight):""}</small></span></li>`).join("")}</ul>${(()=>{const x=days[days.length-1],e=x&&x.ev.find(e=>/airport/i.test(e.label)&&e.at);return e?`<p class="foot">${esc(/-12-25$/.test(x.date)?"Christmas morning":dayLabel(x)+" morning")}, everyone leaves for the airport at ${clock(e.at)}.</p>`:""})()}</div>`;
  o+=`<div class="sh"><h2>Packing</h2></div><ul class="card list">${linkRow("#pack","Packing list",packN===packT?`All ${packT} packed`:`${packN} of ${packT} packed`)}</ul>`;
  o+=`<div class="sh"><h2>Good to know</h2></div><div class="card">${tips.map(a=>`<div class="tip"><h3>${esc(a.h)}</h3><p>${esc(a.p)}</p></div>`).join("")}</div>`;
  o+=`<div class="sh"><h2>Altitude 101</h2><span>We're a mile up</span></div><div class="card">${altitude.map(a=>`<div class="tip"><h3>${esc(a.h)}</h3><p>${esc(a.p)}</p></div>`).join("")}</div>`;
@@ -2386,7 +2385,7 @@ setInterval(()=>refreshRsvp(),2500);
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.12.02-83";
+const APP_VERSION="2026.12.02-84";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
