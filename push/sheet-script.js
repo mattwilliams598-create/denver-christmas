@@ -15,14 +15,15 @@ function setup_() {
   let dn = ss.getSheetByName(DIN);
   if (!dn) { dn = ss.insertSheet(DIN); dn.appendRow(["Date", "Host", "Plan", "What", "Time", "Updated"]); dn.setFrozenRows(1); dn.getRange(1, 1, 1, 6).setFontWeight("bold"); dn.getRange("A:A").setNumberFormat("@"); dn.getRange("E:E").setNumberFormat("@"); }
   let id = ss.getSheetByName(IDEA);
-  if (!id) { id = ss.insertSheet(IDEA); id.appendRow(["Id", "By", "Idea", "Note", "Link", "Added"]); id.setFrozenRows(1); id.getRange(1, 1, 1, 6).setFontWeight("bold"); id.getRange("A:A").setNumberFormat("@"); }
+  if (!id) { id = ss.insertSheet(IDEA); id.appendRow(["Id", "By", "Idea", "Note", "Link", "Added", "Directions"]); id.setFrozenRows(1); id.getRange(1, 1, 1, 7).setFontWeight("bold"); id.getRange("A:A").setNumberFormat("@"); }
+  else if (id.getRange(1, 7).getValue() !== "Directions") id.getRange(1, 7).setValue("Directions").setFontWeight("bold");   // v11 added this column
   return { sh, lg, pr, dn, id };
 }
 
 // Ideas people add under "More to do": anyone can add one, and the person who added it can remove it.
 function readIdeas_(id) {
   const v = id.getDataRange().getValues(), o = [];
-  for (let r = 1; r < v.length; r++) if (v[r][0] && v[r][2]) o.push({ id: String(v[r][0]), by: String(v[r][1]), title: String(v[r][2]), note: String(v[r][3] || ""), link: String(v[r][4] || "") });
+  for (let r = 1; r < v.length; r++) if (v[r][0] && v[r][2]) o.push({ id: String(v[r][0]), by: String(v[r][1]), title: String(v[r][2]), note: String(v[r][3] || ""), link: String(v[r][4] || ""), dir: String(v[r][6] || "") });
   return o;
 }
 function saveIdea_(id, person, d) {
@@ -34,8 +35,10 @@ function saveIdea_(id, person, d) {
   const title = String(d.title || "").replace(/\s+/g, " ").trim().slice(0, 60), note = String(d.note || "").replace(/\s+/g, " ").trim().slice(0, 140);
   let link = String(d.link || "").trim().slice(0, 400);
   if (link && !/^https:\/\/[^\s]+$/.test(link)) link = "";
+  let dir = String(d.dir || "").trim().slice(0, 400);   // a directions link (Apple or Google Maps)
+  if (dir && !/^https:\/\/[^\s]+$/.test(dir)) dir = "";
   if (!title) return;
-  id.appendRow([Utilities.getUuid().slice(0, 8), person, title, note, link, new Date()]);
+  id.appendRow([Utilities.getUuid().slice(0, 8), person, title, note, link, new Date(), dir]);
 }
 
 // Display names and photos (small JPEGs, stored as text) that people set in the app.
@@ -210,7 +213,7 @@ function profOut_(prof, ph) {
 function doGet(e) {
   const { sh, pr, dn, id } = setup_();
   const ph = e && e.parameter ? String(e.parameter.ph || "") : "";
-  return json_(Object.assign({ v: 10, out: read_(sh), dinners: readDin_(dn), ideas: readIdeas_(id), updated: new Date().toISOString() }, profOut_(readProf_(pr), ph)));
+  return json_(Object.assign({ v: 11, out: read_(sh), dinners: readDin_(dn), ideas: readIdeas_(id), updated: new Date().toISOString() }, profOut_(readProf_(pr), ph)));
 }
 
 function doPost(e) {
@@ -247,6 +250,6 @@ function doPost(e) {
         lg.appendRow([new Date(), b.person, sh.getRange(r + 1, 2).getDisplayValue() + " · " + sh.getRange(r + 1, 3).getDisplayValue(), b.status === "out" ? "Sitting out" : "Going"]);
       }
     }
-    return json_(Object.assign({ v: 10, out: read_(sh), dinners: readDin_(dn), ideas: readIdeas_(id), updated: new Date().toISOString() }, profOut_(readProf_(pr), "")));
+    return json_(Object.assign({ v: 11, out: read_(sh), dinners: readDin_(dn), ideas: readIdeas_(id), updated: new Date().toISOString() }, profOut_(readProf_(pr), "")));
   } finally { lock.releaseLock(); }
 }

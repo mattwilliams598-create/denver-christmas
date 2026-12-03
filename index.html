@@ -177,6 +177,7 @@ p.rsvp{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.88rem;c
 .optl{font-weight:400;color:var(--soft);font-size:.88rem}
 .secsub{margin:-2px 20px 10px;color:var(--soft);font-size:.92rem;line-height:1.35}
 .acts.mini.fl .ib+.ib{margin-top:8px}
+.acts.mini.icol{display:flex;flex-direction:column;gap:8px;margin:-3px -4px 0 0}.acts.mini.icol .ib{width:28px;height:28px;margin:0}.acts.mini.icol .ib svg{width:15px;height:15px}.acts.mini.icol .ib svg.trl{width:19px;height:19px}
 .ilink{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.ilink .chip{min-height:30px;font-size:.84rem;text-decoration:none}
 .row .tx small.by{color:var(--soft);font-size:.82rem}
 button.addrow{width:100%;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;gap:12px}
@@ -1823,23 +1824,28 @@ const openJoin=()=>{sheetIx=null;joinStay="";showSheet(`<div class="pad" style="
  <div class="btns"><button type="button" class="btn" data-joinsave>Add Me</button><button type="button" class="btn sec" data-who>Back</button></div></div>`);setTimeout(()=>{const f=$("jnName");if(f)f.focus()},350)};
 const sendJoin=async st=>{if(!rsvpOn()||!me)return;try{const r=await fetch(RSVP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({person:me,join:{stay:st},people:people.map(p=>p.name),plans:allPlans()})});applyRS(await r.json())}catch(err){}};
 let IDEAS=store.get("dc-ideas",[]),IDEAP=store.get("dc-ideap",[]);   // IDEAP: my adds/removes the sheet hasn't confirmed
-const mergeIdeas=()=>{const rm=new Set(IDEAP.filter(q=>q.remove).map(q=>q.remove));IDEAS=IDEAS.filter(d=>!rm.has(d.id)&&!d.pending).concat(IDEAP.filter(q=>q.title).map(q=>({id:q.tmp,by:me,title:q.title,note:q.note,link:q.link,pending:1})))};
+const mergeIdeas=()=>{const rm=new Set(IDEAP.filter(q=>q.remove).map(q=>q.remove));IDEAS=IDEAS.filter(d=>!rm.has(d.id)&&!d.pending).concat(IDEAP.filter(q=>q.title).map(q=>({id:q.tmp,by:me,title:q.title,note:q.note,link:q.link,dir:q.dir,pending:1})))};
 mergeIdeas();
 const openIdea=()=>{closeMenu();if(!me){afterMe=openIdea;openWho();return}sheetIx=null;
  showSheet(`<div class="pad dsheet"><p class="dk">More to do</p><h2 class="fest dtitle" id="sheetT">Add an idea</h2>
  <label class="q" for="iTitle" style="display:block">Idea</label><input id="iTitle" class="fld" maxlength="60" autocapitalize="sentences" placeholder="Ice skating at Evergreen Lake">
  <label class="q" for="iNote" style="display:block">Details <span class="optl">Optional</span></label><input id="iNote" class="fld" maxlength="140" autocapitalize="sentences" placeholder="When, where, why it's fun">
- <label class="q" for="iLink" style="display:block">Link <span class="optl">Optional</span></label><input id="iLink" class="fld" type="url" inputmode="url" autocapitalize="off" maxlength="400" placeholder="https://">
+ <label class="q" for="iDir" style="display:block">Directions <span class="optl">Optional</span></label><input id="iDir" class="fld" autocapitalize="words" autocomplete="off" maxlength="400" placeholder="Address, or paste a Maps link">
+ <label class="q" for="iLink" style="display:block">Website <span class="optl">Optional</span></label><input id="iLink" class="fld" type="url" inputmode="url" autocapitalize="off" maxlength="400" placeholder="https://">
  <p class="note derr" id="iErr" role="alert"></p>
  <div class="btns"><button type="button" class="btn" data-ideasave>Add Idea</button><button type="button" class="btn sec" id="sheetX">Cancel</button></div></div>`)};
 let IDEAB=false;   // one idea upload at a time, so a retry can't post the same idea twice
 const sendIdeas=async()=>{if(IDEAB||!IDEAP.length||!rsvpOn()||!me)return;IDEAB=true;let ok=false;const q=IDEAP[0];
- try{const r=await fetch(RSVP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({person:me,idea:q.remove?{remove:q.remove}:{title:q.title,note:q.note,link:q.link},plans:allPlans(),people:people.map(p=>p.name)})});const j=await r.json();
+ try{const r=await fetch(RSVP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({person:me,idea:q.remove?{remove:q.remove}:{title:q.title,note:q.note,link:q.link,dir:q.dir||""},plans:allPlans(),people:people.map(p=>p.name)})});const j=await r.json();
   if(j&&Array.isArray(j.ideas)){IDEAP=IDEAP.slice(1);store.set("dc-ideap",IDEAP);applyRS(j);ok=true}}catch(err){}IDEAB=false;if(ok&&IDEAP.length)sendIdeas()};
-const saveIdea=()=>{const t=($("iTitle").value||"").trim().replace(/\s+/g," "),n=($("iNote").value||"").trim().replace(/\s+/g," ");let l=($("iLink").value||"").trim();
+// Directions takes a pasted Apple or Google Maps link as it is, or an address or place name, which becomes a Google Maps link like the trip's own places
+const dirLink=v=>{v=(v||"").trim().replace(/\s+/g," ");if(!v)return "";if(/^https:\/\/\S+\.\S+$/i.test(v))return v;if(/^http:\/\//i.test(v))return v.replace(/^http:/i,"https:");
+ return "https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(v)};
+const saveIdea=()=>{const t=($("iTitle").value||"").trim().replace(/\s+/g," "),n=($("iNote").value||"").trim().replace(/\s+/g," ");let l=($("iLink").value||"").trim();const dr=dirLink($("iDir").value);
  if(!t){$("iErr").textContent="Add the idea first.";$("iTitle").focus();return}
- if(l&&!/^https?:\/\//i.test(l))l="https://"+l;if(l&&!/^https:\/\/\S+\.\S+/.test(l)){$("iErr").textContent="That link doesn't look right.";return}
- IDEAP.push({tmp:"p"+Date.now(),title:t.slice(0,60),note:n.slice(0,140),link:l.slice(0,400)});store.set("dc-ideap",IDEAP);mergeIdeas();closeSheet();rerender();sendIdeas()};
+ if(l&&!/^https?:\/\//i.test(l))l="https://"+l;if(l&&!/^https:\/\/\S+\.\S+/.test(l)){$("iErr").textContent="That website doesn't look right.";$("iLink").focus();return}
+ if(dr.length>400){$("iErr").textContent="That directions link is too long.";$("iDir").focus();return}
+ IDEAP.push({tmp:"p"+Date.now(),title:t.slice(0,60),note:n.slice(0,140),link:l.slice(0,400),dir:dr});store.set("dc-ideap",IDEAP);mergeIdeas();closeSheet();rerender();sendIdeas()};
 const removeIdea=id=>{IDEAP.push({remove:id});store.set("dc-ideap",IDEAP);mergeIdeas();rerender();sendIdeas()};
 /* the dinner sheet: who's hosting, and for an open night whether it's cooking at the house or eating out */
 let DF=null;
@@ -2152,12 +2158,18 @@ const hostTag=(x,e,tag)=>{if(!e.host)return "";const d=dinOf(x.date);
 // an open dinner (an open night, or a planned dinner out with no host yet) gets a Claim button
 const claimBtn=(x,e)=>(e.dinner||e.hostable)&&!dinOf(x.date)&&!dayPast(x)&&rsvpOn()?`<span class="rsvpl"><button type="button" class="gopill" data-dclaim="${x.date}">Claim dinner</button></span>`:"";
 // "More to do": the trip's own ideas, then ideas people added in the app (stored in the sheet's Ideas tab)
-// a link sits as a small round icon under the directions button: a trail for hikes, a chain link otherwise
+// a link sits as a small round icon under the directions button: a trail for hikes, a globe for any other website
 const TRAIL='<svg class="trl" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M1 19.5 8.6 4.5l3.8 7.6 2.4-4.4 8.2 11.8z"/></svg>';
-const LINKI='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>';
-const linkBtn=(u,name,hike)=>u?`<a class="ib" href="${escA(u)}" target="_blank" rel="noopener" aria-label="${esc(hike?"Trail details for "+name:"Link for "+name)}">${hike?TRAIL:LINKI}</a>`:"";
+const LINKI='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="12" r="9.2"/><path d="M2.8 12h18.4M12 2.8c-2.6 2.6-3.9 5.7-3.9 9.2s1.3 6.6 3.9 9.2c2.6-2.6 3.9-5.7 3.9-9.2S14.6 5.4 12 2.8z"/></svg>';
+const linkBtn=(u,name,hike)=>u?`<a class="ib" href="${escA(u)}" target="_blank" rel="noopener" aria-label="${esc(hike?"Trail details for "+name:"Website for "+name)}">${hike?TRAIL:LINKI}</a>`:"";
+const dirUrlBtn=(u,name)=>u?`<a class="ib" href="${escA(u)}" target="_blank" rel="noopener" aria-label="${esc("Directions to "+name)}">${I.dir}</a>`:"";
 const ideaRow=d=>`<li class="row"><span class="tx">${d.place||d.link?`<span class="acts mini fl">${d.place?dirBtn(d.place):""}${linkBtn(d.link,d.name,/alltrails/i.test(d.link||""))}</span>`:""}<b>${esc(d.name)}</b><small>${esc(`About ${d.drive} away · ${d.text}`)}</small></span></li>`;
-const userIdea=d=>{const mine=d.by===me&&!d.pending;return `<li class="row"><span class="tx">${d.link&&!mine?`<span class="acts mini fl">${linkBtn(d.link,d.title,/alltrails/i.test(d.link))}</span>`:""}<b>${esc(d.title)}</b>${d.note?`<small>${esc(d.note)}</small>`:""}<small class="by">Added by ${esc(d.by===me?"you":dn(d.by))}${d.pending?" · Saving…":""}</small></span>${mine?`<span class="acts">${d.link?linkBtn(d.link,d.title,/alltrails/i.test(d.link)):""}<button type="button" class="chip gray" data-idel="${escA(d.id)}">Remove</button></span>`:""}</li>`};
+// an idea people added: directions on top and the website under it, at the top right like the trip's own ideas;
+// on your own idea a gray Remove sits to their left
+const userIdea=d=>{const mine=d.by===me&&!d.pending,icons=dirUrlBtn(d.dir,d.title)+linkBtn(d.link,d.title,/alltrails/i.test(d.link||""));
+ const txt=`<b>${esc(d.title)}</b>${d.note?`<small>${esc(d.note)}</small>`:""}<small class="by">Added by ${esc(d.by===me?"you":dn(d.by))}${d.pending?" · Saving…":""}</small>`;
+ return mine?`<li class="row"><span class="tx">${txt}</span><button type="button" class="chip gray" data-idel="${escA(d.id)}">Remove</button>${icons?`<span class="acts mini icol">${icons}</span>`:""}</li>`
+  :`<li class="row"><span class="tx">${icons?`<span class="acts mini fl">${icons}</span>`:""}${txt}</span></li>`};
 const optRow=o=>`<li class="row"><span class="tx">${o.place?`<span class="acts mini fl">${dirBtn(o.place)}</span>`:""}<b>${esc(o.label)}</b>${o.note?`<small>${esc(o.note)}</small>`:(o.place?`<small>${esc(places[o.place].addr)}</small>`:"")}</span></li>`;
 /* a day: schedule, then options, then anything else worth knowing. Shared by Today and Week. */
 const dayBody=(x,isToday,now)=>{
@@ -2475,7 +2487,7 @@ setInterval(()=>refreshRsvp(),2500);
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.12.02-87";
+const APP_VERSION="2026.12.02-88";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
