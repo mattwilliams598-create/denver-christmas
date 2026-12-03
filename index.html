@@ -104,6 +104,9 @@ h1,h2,h3,p{margin:0}
 .wx{display:flex;gap:8px;align-items:center;margin:0;padding:11px 16px;border-top:.5px solid var(--sep);color:var(--soft);font-size:.84rem;line-height:1.3}
 .wx svg{flex:0 0 18px;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .wx b{color:var(--ink);font-weight:600}
+button.wxal{width:100%;font:inherit;font-size:.84rem;text-align:left;background:none;border:0;border-top:.5px solid var(--sep);cursor:pointer;-webkit-tap-highlight-color:transparent}
+button.wxal span:first-of-type{flex:1}button.wxal .chev{flex:none;color:var(--soft);font-size:1.15rem;line-height:1}
+button.wxal.adv,button.wxal.adv b{color:var(--go)}button.wxal.warn,button.wxal.warn b{color:var(--tint)}
 .wxs{display:inline-flex;align-items:center;gap:4px;color:var(--soft);font-weight:600;font-size:.9rem;font-variant-numeric:tabular-nums}
 .wxs svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .seg{display:flex;background:rgba(118,118,128,.12);border-radius:9px;padding:2px;margin-top:10px}
@@ -603,8 +606,8 @@ button.btn{cursor:pointer}
     "lat": 39.913,
     "lon": -105.04,
     "typ": [
-     45,
-     19
+     47,
+     18
     ]
    },
    "d": "Thu",
@@ -645,8 +648,8 @@ button.btn{cursor:pointer}
     "lat": 39.887,
     "lon": -105.763,
     "typ": [
-     29,
-     3
+     30,
+     -2
     ],
     "top": {
      "lat": 39.866,
@@ -720,7 +723,7 @@ button.btn{cursor:pointer}
     "lat": 39.752,
     "lon": -105.003,
     "typ": [
-     45,
+     46,
      20
     ]
    },
@@ -783,7 +786,7 @@ button.btn{cursor:pointer}
     "lon": -105.279,
     "typ": [
      46,
-     23
+     20
     ]
    },
    "d": "Sun",
@@ -840,8 +843,8 @@ button.btn{cursor:pointer}
     "lat": 39.756,
     "lon": -105.221,
     "typ": [
-     46,
-     21
+     44,
+     22
     ]
    },
    "d": "Mon",
@@ -884,8 +887,8 @@ button.btn{cursor:pointer}
     "lat": 39.913,
     "lon": -105.04,
     "typ": [
-     45,
-     19
+     47,
+     18
     ]
    },
    "d": "Tue",
@@ -933,8 +936,8 @@ button.btn{cursor:pointer}
     "lat": 40.3132,
     "lon": -105.6482,
     "typ": [
-     29,
-     12
+     28,
+     11
     ]
    },
    "d": "Wed",
@@ -983,8 +986,8 @@ button.btn{cursor:pointer}
     "lat": 39.913,
     "lon": -105.04,
     "typ": [
-     45,
-     19
+     47,
+     18
     ]
    },
    "d": "Thu",
@@ -1030,8 +1033,8 @@ button.btn{cursor:pointer}
     "lat": 39.913,
     "lon": -105.04,
     "typ": [
-     45,
-     19
+     47,
+     18
     ]
    },
    "d": "Fri",
@@ -1895,6 +1898,7 @@ document.addEventListener("click",ev=>{const t=ev.target;
  const gk=t.closest("[data-gdelok]");if(gk){const n=gk.dataset.gdelok;closeSheet();(async()=>{try{const r=await fetch(RSVP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({person:me,removeGuest:n,people:people.filter(p=>p.name!==n).map(p=>p.name),plans:allPlans()})});applyRS(await r.json())}catch(err){}})();return}
  const gb=t.closest("[data-gback]");if(gb){const n=gb.dataset.gback;gb.disabled=true;(async()=>{try{const r=await fetch(RSVP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({person:me,restoreGuest:n,people:[...people.map(p=>p.name),n],plans:allPlans()})});applyRS(await r.json())}catch(err){gb.disabled=false}})();return}
  const pe=t.closest("[data-person]");if(pe){openPerson(pe.dataset.person);return}
+ const wa=t.closest("[data-wxal]");if(wa){openAlert(wa.dataset.wxal);return}
  if(t.closest("[data-idea]")){openIdea();return}
  if(t.closest("[data-ideasave]")){saveIdea();return}
  const idl=t.closest("[data-idel]");if(idl){removeIdea(idl.dataset.idel);return}
@@ -1905,16 +1909,30 @@ document.addEventListener("click",ev=>{const t=ev.target;
  const r=t.closest("li[data-rsvp]");if(r&&!t.closest("a,button"))openRsvp(r.dataset.rsvp)});
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&menuFor){const b=menuFor;closeMenu();b.focus();return}const r=ev.target.closest&&ev.target.closest("li[data-rsvp]");if(r&&ev.target===r&&(ev.key==="Enter"||ev.key===" ")){ev.preventDefault();openRsvp(r.dataset.rsvp)}});
 
-/* WEATHER: Open-Meteo's forecast (free, no key) once a day is within about two weeks; before that, typical late-December weather */
-let WX=store.get("dc-wx",{t:0,d:{}});
+/* WEATHER, best source first:
+   1. the National Weather Service forecast (written by NWS Boulder's forecasters, the same as weather.gov) for about the next 7 days,
+      with any watch, warning or advisory: through our Worker, every 15 minutes while the app is open
+   2. NOAA's models through Open-Meteo (free, no key) out to about 15 days: the National Blend of Models, then the GFS model past
+      the blend's last day; every hour
+   3. before that, typical weather for the place */
+let WX=store.get("dc-wx2",{t:0,d:{}}),NW=store.get("dc-nws",{t:0,points:{},alerts:[]});
 const wxKind=c=>c==null?"therm":c<=1?"sun":c===2?"part":c<=48?"cloud":((c>=71&&c<=77)||c===85||c===86)?"snow":"rain";
 const WXW={0:"Clear",1:"Mostly sunny",2:"Partly cloudy",3:"Cloudy",45:"Fog",48:"Fog",51:"Drizzle",53:"Drizzle",55:"Drizzle",56:"Freezing drizzle",57:"Freezing drizzle",61:"Light rain",63:"Rain",65:"Heavy rain",66:"Freezing rain",67:"Freezing rain",71:"Light snow",73:"Snow",75:"Heavy snow",77:"Snow",80:"Showers",81:"Showers",82:"Heavy showers",85:"Snow showers",86:"Heavy snow showers",95:"Thunderstorms",96:"Thunderstorms",99:"Thunderstorms"};
 const ymd=d=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Denver"}).format(d);
-const OM="https://api.open-meteo.com/v1/forecast?daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,snowfall_sum,wind_speed_10m_max&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=America%2FDenver";
-const omPick=(res,date)=>{const D=res&&res.daily;if(!D)return null;const i=D.time.indexOf(date);if(i<0||D.temperature_2m_max[i]==null)return null;
- return {hi:Math.round(D.temperature_2m_max[i]),lo:Math.round(D.temperature_2m_min[i]),code:D.weather_code[i],pop:D.precipitation_probability_max[i]||0,snow:D.snowfall_sum[i]||0,wind:Math.round(D.wind_speed_10m_max[i]||0)}};
-let wxBusy=false;
-const refreshWx=async()=>{if(wxBusy||document.hidden||Date.now()-WX.t<3*36e5)return;
+const OM_MODELS=["ncep_nbm_conus","gfs_seamless"];
+const OM="https://api.open-meteo.com/v1/forecast?daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,snowfall_sum,wind_speed_10m_max&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=America%2FDenver&models="+OM_MODELS.join(",");
+// with two models Open-Meteo names each series by model (temperature_2m_max_ncep_nbm_conus); take the blend's value, else the GFS's
+const omPick=(res,date)=>{const D=res&&res.daily;if(!D)return null;const i=D.time.indexOf(date);if(i<0)return null;
+ const g=k=>{for(const m of OM_MODELS){const a=D[k+"_"+m]||D[k];if(a&&a[i]!=null)return a[i]}return null};
+ const hi=g("temperature_2m_max"),lo=g("temperature_2m_min");if(hi==null||lo==null)return null;
+ return {hi:Math.round(hi),lo:Math.round(lo),code:g("weather_code"),pop:g("precipitation_probability_max")||0,snow:g("snowfall_sum")||0,wind:Math.round(g("wind_speed_10m_max")||0)}};
+const tripFirst=days[0].date,tripLast=days[days.length-1].date;
+let wxBusy=false,nwBusy=false;
+const refreshNws=async()=>{if(nwBusy||document.hidden||!PUSH_URL||Date.now()-NW.t<15*6e4)return;
+ const today=ymd(new Date());if(today>tripLast||today<ymd(new Date(Date.parse(tripFirst+"T12:00:00-07:00")-8*864e5)))return;   // NWS goes about 7 days out
+ nwBusy=true;try{const r=await fetch(PUSH_URL.replace(/\/+$/,"")+"/wx");if(!r.ok)throw new Error("nws");const j=await r.json();
+  if(j&&j.ok&&j.points){NW={t:Date.now(),points:j.points,alerts:j.alerts||[]};store.set("dc-nws",NW);rerender()}}catch(err){}finally{nwBusy=false}};
+const refreshWx=async()=>{refreshNws();if(wxBusy||document.hidden||Date.now()-WX.t<36e5)return;
  const today=ymd(new Date()),last=ymd(new Date(Date.now()+15*864e5)),want=days.filter(x=>x.wx&&x.date>=today&&x.date<=last);if(!want.length)return;
  wxBusy=true;try{
   const pts=[...new Set(want.map(x=>x.wx.lat+","+x.wx.lon))];
@@ -1924,17 +1942,36 @@ const refreshWx=async()=>{if(wxBusy||document.hidden||Date.now()-WX.t<3*36e5)ret
   for(const x of want){const v=omPick(j[pts.indexOf(x.wx.lat+","+x.wx.lon)],x.date);if(!v)continue;
    if(x.wx.top){const T=x.wx.top;try{const r2=await fetch(`${OM}&latitude=${T.lat}&longitude=${T.lon}&elevation=${T.elev}&start_date=${x.date}&end_date=${x.date}`);v.top=omPick(await r2.json(),x.date)}catch(err){}}
    d[x.date]=v}
-  WX={t:Date.now(),d};store.set("dc-wx",WX);rerender()}catch(err){}finally{wxBusy=false}};
-const wxLine=x=>{const w=x.wx;if(!w)return "";const v=WX.d[x.date],f=forecast[x.date];
+  WX={t:Date.now(),d};store.set("dc-wx2",WX);rerender()}catch(err){}finally{wxBusy=false}};
+const nwsOf=(w,date)=>{const p=w&&NW.points[w.lat+","+w.lon],v=p&&p.days[date];return v&&v.hi!=null&&Date.now()-NW.t<12*36e5?v:null};
+// watches, warnings and advisories for a day's place that are in effect some time that day
+const alertsFor=x=>{const p=x.wx&&NW.points[x.wx.lat+","+x.wx.lon];if(!p||Date.now()-NW.t>3*36e5)return [];
+ return NW.alerts.filter(a=>a.zones.some(z=>p.zones.includes(z))&&ymd(new Date(a.onset))<=x.date&&ymd(new Date(a.ends))>=x.date&&Date.parse(a.ends)>Date.now())};
+const alertSev=a=>/warning/i.test(a.event)?"warn":"adv";
+const whenEnds=a=>{const t=new Date(a.ends);return `until ${ymd(t)===ymd(new Date())?"":new Intl.DateTimeFormat("en-US",{weekday:"short",timeZone:"America/Denver"}).format(t)+" "}${new Intl.DateTimeFormat("en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/Denver"}).format(t).replace(":00","")}`};
+const ALERTI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.2h.01"/></svg>';
+const wxLine=x=>{const w=x.wx;if(!w)return "";const n=nwsOf(w,x.date),v=WX.d[x.date],f=forecast[x.date];
  const row=(icon,main,rest)=>`<p class="wx">${icon}<span><b>${esc(main)}</b>${rest?` · ${esc(rest)}`:""}</span></p>`;
+ const al=alertsFor(x).map(a=>`<button type="button" class="wx wxal ${alertSev(a)}" data-wxal="${escA(a.id)}">${ALERTI}<span><b>${esc(a.event)}</b> · ${esc(whenEnds(a))}</span><span class="chev" aria-hidden="true">›</span></button>`).join("");
+ if(n){const bits=[`${n.sky} in ${w.n}`];
+  if(n.snow)bits.push(`${n.snow} of snow`);
+  const t=w.top&&nwsOf(w.top,x.date);if(t)bits.push(`${t.lo!=null?t.lo+"° to ":""}${t.hi}° at the top`);
+  else if(n.wind>=25)bits.push(`wind to ${n.wind} mph`);
+  return row(WXI[n.kind]||WXI.therm,n.lo!=null?`${n.hi}° / ${n.lo}°`:`High ${n.hi}°`,bits.join(" · "))+al}
  if(v){const k=wxKind(v.code),bits=[`${(WXW[v.code]||"").toLowerCase()} in ${w.n}`.trim()];
   if(v.snow>=0.5)bits.push(`${v.snow<1?"under 1":Math.round(v.snow)} in of snow`);
   else if(v.pop>=40){const pt=v.snow>0||k==="snow"||v.hi<=34?"snow":k==="rain"||v.lo>=33?"rain":"rain or snow";bits.push(`${v.pop}% chance of ${pt}`)}   // snowfall in the forecast or a freezing high means snow
   if(v.top)bits.push(`${v.top.lo}° to ${v.top.hi}° at the top`);
   else if(v.wind>=25)bits.push(`wind to ${v.wind} mph`);
-  const r=bits.join(" · ");return row(WXI[k],`${v.hi}° / ${v.lo}°`,r.charAt(0).toUpperCase()+r.slice(1))}
- if(f)return row(WXI.therm,wxText(f),f.mtn||w.n);
- return w.typ?row(WXI.therm,`${w.typ[0]}° / ${w.typ[1]}°`,`Typical for ${w.n}`):""};
+  const r=bits.join(" · ");return row(WXI[k],`${v.hi}° / ${v.lo}°`,r.charAt(0).toUpperCase()+r.slice(1))+al}
+ if(f)return row(WXI.therm,wxText(f),f.mtn||w.n)+al;
+ return (w.typ?row(WXI.therm,`${w.typ[0]}° / ${w.typ[1]}°`,`Typical for ${w.n}`):"")+al};
+const openAlert=id=>{const a=NW.alerts.find(a=>a.id===id);if(!a)return;sheetIx=null;
+ const para=t=>esc(t).replace(/\n{2,}/g,"</p><p class=\"note\">").replace(/\n/g," ").replace(/\* ([A-Z ]+)\.\.\./g,"<b>$1:</b> ").replace(/<b>([A-Z ]+):<\/b>/g,(m,w)=>`<b>${w.charAt(0)+w.slice(1).toLowerCase()}:</b>`);
+ showSheet(`<div class="pad dsheet"><p class="dk">${esc(whenEnds(a).replace(/^until/,"Until"))}</p><h2 class="fest dtitle" id="sheetT">${esc(a.event)}</h2>
+  ${a.what?`<p class="note">${para(a.what)}</p>`:""}${a.todo?`<p class="note"><b>What to do:</b> ${esc(a.todo.replace(/\n/g," "))}</p>`:""}
+  <p class="note" style="color:var(--soft)">From the National Weather Service${a.from?` (${esc(a.from.replace(/^NWS /,""))})`:""}</p>
+  <div class="btns" style="margin-top:16px"><button type="button" class="btn sec" id="sheetX">Done</button></div></div>`)};
 const wxGlance=x=>{const v=WX.d[x.date];return v&&x.date>=ymd(new Date())?`<span class="wxs" aria-label="${esc(WXW[v.code]||"")}, high ${v.hi}°">${WXI[wxKind(v.code)]}${v.hi}°</span>`:""};
 
 /* LEAVE-BY: typical drive (from the data) until a live-traffic number comes in on the day */
@@ -2385,7 +2422,7 @@ setInterval(()=>refreshRsvp(),2500);
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.12.02-84";
+const APP_VERSION="2026.12.02-85";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>

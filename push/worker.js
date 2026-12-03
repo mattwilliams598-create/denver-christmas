@@ -8,6 +8,7 @@
 // And GET /flights: live status of the trip's Southwest flights, in the same shape live.json used to have.
 // From FlightAware AeroAPI when a secret named FLIGHTAWARE_KEY is set, otherwise from AeroDataBox
 // (through RapidAPI, secret AERODATABOX_KEY).
+// And GET /wx: the National Weather Service forecast and alerts for each place on the trip (no key needed).
 
 const SITE = "https://mattwilliams598-create.github.io/denver-christmas/";
 const RSVP_URL = "https://script.google.com/macros/s/AKfycbzHJJpLed4af94M4jEPokvlTRLcG9bkQ0WvDm3Oo4ehmNacaoVkaye5cB8xs4wseo7O/exec";
@@ -54,6 +55,7 @@ export default {
       if (q.has("test")) return out(await flightTest(env, q.get("test"), q.get("date"), q.get("dir")));   // e.g. ?test=WN2931&date=2026-11-29&dir=in
       return out(await flightsReport(env, Date.now()));
     }
+    if (req.method === "GET" && path.endsWith("/wx")) return out(await wxReport(env, { noCache: new URL(req.url).searchParams.has("fresh") }));
     if (req.method === "GET" && path.endsWith("/roads")) {
       const debug = new URL(req.url).searchParams.has("debug");
       return out(await roadsReport(env, { debug }));
@@ -157,13 +159,20 @@ export async function run(env, now) {
       }
       if (x.ev.some(e => e.allHands)) dn += " Everyone pitches in for dinner.";
       let wx = "";
-      if (x.wx && x.wx.lat) try {
-        const w = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${x.wx.lat}&longitude=${x.wx.lon}&daily=temperature_2m_max,temperature_2m_min,weather_code&temperature_unit=fahrenheit&timezone=America%2FDenver&forecast_days=1`)).json();
-        const hi = Math.round(w.daily.temperature_2m_max[0]), lo = Math.round(w.daily.temperature_2m_min[0]);
+      if (x.wx && x.wx.lat) {
         const away = x.wx.n && x.wx.n !== "Westminster" ? `In ${x.wx.n}: ` : "";
-        const sky = skyWord(w.daily.weather_code[0]);
-        wx = ` ${away}${away ? sky.toLowerCase() : sky}, high ${hi}°, low ${lo}°.${lo <= 10 ? " Dress warm." : ""}`;
-      } catch (e) {}
+        try {   // the National Weather Service first, then NOAA's models through Open-Meteo
+          const d = await nwsDay(env, x.wx.lat, x.wx.lon, x.date);
+          if (d) wx = ` ${away}${away ? d.sky.charAt(0).toLowerCase() + d.sky.slice(1) : d.sky}, high ${d.hi}°${d.lo != null ? `, low tonight ${d.lo}°` : ""}.${d.snow ? ` ${d.snow} of snow.` : ""}${d.lo != null && d.lo <= 10 ? " Dress warm." : ""}`;
+        } catch (e) {}
+        if (!wx) try {
+          const w = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${x.wx.lat}&longitude=${x.wx.lon}&daily=temperature_2m_max,temperature_2m_min,weather_code&temperature_unit=fahrenheit&timezone=America%2FDenver&forecast_days=1&models=ncep_nbm_conus`)).json();
+          const hi = Math.round(w.daily.temperature_2m_max[0]), lo = Math.round(w.daily.temperature_2m_min[0]);
+          const sky = skyWord(w.daily.weather_code[0]);
+          wx = ` ${away}${away ? sky.toLowerCase() : sky}, high ${hi}°, low ${lo}°.${lo <= 10 ? " Dress warm." : ""}`;
+        } catch (e) {}
+        try { const a = await wxAlertsNow(env, x.wx.lat, x.wx.lon, now); if (a.length) wx += " " + a.map(a => `${a.event} until ${clock(hhmm(Date.parse(a.ends)))}${local(Date.parse(a.ends)).date !== x.date ? " " + dayName(local(Date.parse(a.ends)).date) : ""}.`).join(" "); } catch (e) {}
+      }
       let rd = "";
       if (x.roads) try {
         const R = await roadsReport(env, {}), v = R.ok && R.roads[roadId(x.roads.route)];
@@ -632,6 +641,120 @@ const shorten = t => {
   let o = ""; for (const part of t.split(/, /)) { const n = o ? o + ", " + part.toLowerCase() : part; if (n.length > 60) break; o = n; }
   return o || t.slice(0, 57).replace(/\s+\S*$/, "") + "…";
 };
+
+/* ---------- weather, from the National Weather Service ---------- */
+// GET /wx: the NWS forecast for each place on the trip (written by the forecasters at NWS Boulder, the
+// same forecast as weather.gov), plus any watch, warning or advisory there. Free, no key; NWS asks
+// every app to send a User-Agent saying who it is. It covers about 7 days; the app uses NOAA's models
+// through Open-Meteo beyond that. One answer is kept in KV for 10 minutes and shared by every phone.
+const NWS = "https://api.weather.gov";
+const NWS_UA = "DenverChristmas/1.0 (+" + SITE + ")";
+const WX_VERSION = "w1";   // change it whenever this weather code changes, so an old answer isn't served
+const WX_FRESH = 10 * 6e4;
+const nwsGet = async (path, fetchFn) => {
+  for (let i = 0; i < 2; i++) {   // the NWS API now and then answers 500 and works on a second try
+    const r = await fetchFn(NWS + path, { headers: { "User-Agent": NWS_UA, Accept: "application/geo+json" } });
+    if (r.ok) return r.json();
+    if (r.status < 500) throw new Error("NWS " + r.status + " " + path);
+  }
+  throw new Error("NWS failed " + path);
+};
+// "Rain And Snow Showers then Mostly Cloudy" reads as "Rain and snow showers, then mostly cloudy"
+const wxSentence = s => { s = String(s || "").trim().toLowerCase().replace(/ then /g, ", then "); return s ? s[0].toUpperCase() + s.slice(1) : ""; };
+// the picture: the icon address names its weather, e.g. .../day/snow,70/bkn?size=medium
+const NWS_SNOW = /^(snow|blizzard|rain_snow|snow_sleet|snow_fzra|sleet|fzra|rain_fzra|rain_sleet)$/, NWS_RAIN = /^(rain|rain_showers|rain_showers_hi|tsra|tsra_sct|tsra_hi)$/;
+export const nwsKind = icon => {
+  const m = String(icon || "").match(/\/(?:day|night)\/([^?]+)/);
+  if (!m) return "therm";
+  const toks = m[1].split("/").map(t => t.split(",")[0]);
+  if (toks.some(t => NWS_SNOW.test(t))) return "snow";
+  if (toks.some(t => NWS_RAIN.test(t))) return "rain";
+  const t = toks[0].replace(/^wind_/, "");
+  return /^(skc|few|hot)$/.test(t) ? "sun" : t === "sct" ? "part" : /^(bkn|ovc|fog|haze|smoke|dust)$/.test(t) ? "cloud" : "therm";
+};
+const mph = s => { const n = String(s || "").match(/\d+/g); return n ? Math.max(...n.map(Number)) : 0; };
+// "New snow accumulation of 1 to 3 inches possible." becomes "1–3 in"; "Little or no snow accumulation" gives nothing
+const WORDN = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
+export const nwsSnow = text => {
+  const m = String(text || "").match(/new snow accumulation of ([^.]+?) possible/i);
+  if (!m) return "";
+  let a = m[1].toLowerCase().replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/g, w => WORDN[w]);
+  if (/less than (a |one )?half (an |of an )?inch/.test(a)) return "under ½ in";
+  if (/less than 1 inch/.test(a)) return "under 1 in";
+  let r = a.match(/(\d+) to (\d+) inch/); if (r) return `${r[1]}–${r[2]} in`;
+  r = a.match(/around (\d+) inch/); if (r) return `about ${r[1]} in`;
+  r = a.match(/(\d+) inch/); return r ? `${r[1]} in` : "";
+};
+// The forecast comes in 12-hour periods: a day (6 AM to 6 PM) and the night after it. Each date gets
+// the day's high, sky, rain or snow chance, wind and snow, and the low of the night that follows (as weather.gov shows it).
+export function nwsDays(periods) {
+  const days = {};
+  for (const p of periods || []) {
+    const d = String(p.startTime).slice(0, 10), o = days[d] || (days[d] = {});   // startTime carries Denver's offset, so this is Denver's date
+    const pop = (p.probabilityOfPrecipitation && p.probabilityOfPrecipitation.value) || 0;
+    if (p.isDaytime) Object.assign(o, { hi: p.temperature, sky: wxSentence(p.shortForecast), kind: nwsKind(p.icon), pop, wind: mph(p.windSpeed), snow: nwsSnow(p.detailedForecast) });
+    else Object.assign(o, { lo: p.temperature, nsky: wxSentence(p.shortForecast), npop: pop, nsnow: nwsSnow(p.detailedForecast) });
+  }
+  for (const o of Object.values(days)) for (const k of ["snow", "nsnow"]) if (!o[k]) delete o[k];
+  return days;
+}
+const zoneOf = u => String(u || "").split("/").pop();
+// an alert, cut down to what the app shows
+const alertBrief = p => ({ id: p.id, event: p.event, severity: p.severity, headline: p.headline, onset: p.onset || p.effective, ends: p.ends || p.expires, expires: p.expires,
+  from: p.senderName, what: String(p.description || "").trim(), todo: String(p.instruction || "").trim(), zones: (p.affectedZones || []).map(zoneOf) });
+
+// one place's NWS forecast for one date, for the morning heads-up: the shared answer if it's under 3 hours old,
+// otherwise just that place's forecast (two calls at most, so the 5-minute run stays small)
+export async function nwsDay(env, lat, lon, date, fetchFn = fetch) {
+  const k = lat + "," + lon;
+  let c = null;
+  if (env.PUSH) try { c = JSON.parse((await env.PUSH.get("wx:" + WX_VERSION)) || "null"); } catch (e) {}
+  if (c && Date.now() - c.updated < 3 * 36e5 && c.points && c.points[k] && c.points[k].days[date] && c.points[k].days[date].hi != null) return c.points[k].days[date];
+  let g = c && c.grids && c.grids[k] && c.grids[k].g;
+  if (!g) { const p = (await nwsGet("/points/" + k, fetchFn)).properties; g = `${p.gridId}/${p.gridX},${p.gridY}`; }
+  const d = nwsDays((await nwsGet(`/gridpoints/${g}/forecast`, fetchFn)).properties.periods)[date];
+  return d && d.hi != null ? d : null;
+}
+
+// watches, warnings and advisories in effect now for a place, from the shared answer (no extra calls)
+export async function wxAlertsNow(env, lat, lon, now) {
+  let c = null;
+  if (env.PUSH) try { c = JSON.parse((await env.PUSH.get("wx:" + WX_VERSION)) || "null"); } catch (e) {}
+  const z = c && c.grids && c.grids[lat + "," + lon] && c.grids[lat + "," + lon].z;
+  if (!z || Date.now() - c.updated > 3 * 36e5) return [];
+  return (c.alerts || []).filter(a => a.zones.some(q => z.includes(q)) && Date.parse(a.onset) <= now + 12 * 36e5 && Date.parse(a.ends) > now);
+}
+
+export async function wxReport(env, { fetchFn = fetch, noCache = false, T = null } = {}) {
+  const kv = !noCache && env.PUSH ? env.PUSH : null;
+  let old = null;
+  if (kv) { try { old = JSON.parse((await kv.get("wx:" + WX_VERSION)) || "null"); } catch (e) {} if (old && Date.now() - old.updated < WX_FRESH) return old; }
+  T = T || await tripData();
+  if (!T) return old || { ok: false, error: "Couldn't read the trip" };
+  const pts = {};
+  for (const x of T.days || []) if (x.wx && x.wx.lat) for (const w of [x.wx, x.wx.top]) if (w) pts[w.lat + "," + w.lon] = 1;
+  // where each place sits on the NWS grid; kept a week (NWS rarely moves its grid)
+  const keep = !!(old && old.grids && Date.now() - (old.gridsAt || 0) < 7 * 864e5), grids = keep ? { ...old.grids } : {};
+  const res = { ok: true, version: WX_VERSION, src: "National Weather Service", updated: Date.now(), points: {}, alerts: [], grids, gridsAt: keep ? old.gridsAt : Date.now() };
+  const errs = [];
+  await Promise.all(Object.keys(pts).map(async k => {
+    try {
+      if (!grids[k]) { const p = (await nwsGet("/points/" + k, fetchFn)).properties; grids[k] = { g: `${p.gridId}/${p.gridX},${p.gridY}`, z: [zoneOf(p.forecastZone), zoneOf(p.county)].filter(Boolean) }; }
+      const f = (await nwsGet(`/gridpoints/${grids[k].g}/forecast`, fetchFn)).properties;
+      res.points[k] = { grid: grids[k].g, zones: grids[k].z, issued: f.updateTime || f.generatedAt || null, days: nwsDays(f.periods) };
+    } catch (e) { errs.push(k + ": " + e.message); if (old && old.points && old.points[k]) res.points[k] = old.points[k]; }
+  }));
+  // one call for every watch, warning and advisory in the trip's zones
+  const zones = [...new Set(Object.values(grids).flatMap(g => g.z || []))];
+  if (zones.length) try {
+    const a = await nwsGet("/alerts/active?zone=" + zones.join(","), fetchFn);
+    res.alerts = (a.features || []).map(f => alertBrief(f.properties)).filter(a => a.event && !/^Test/i.test(a.event));
+  } catch (e) { errs.push("alerts: " + e.message); if (old) res.alerts = old.alerts || []; }
+  if (errs.length) res.errors = errs;
+  if (!Object.keys(res.points).length) return old || { ok: false, error: "NWS unavailable", errors: errs };
+  if (kv) try { await kv.put("wx:" + WX_VERSION, JSON.stringify(res)); } catch (e) {}
+  return res;
+}
 
 /* ---------- trip data, read from the live app ---------- */
 async function tripData() {
