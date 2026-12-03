@@ -127,13 +127,16 @@ export async function run(env, now) {
   if (L.date < "2026-12-17" && !PLAN_CHANGES) return log;
   const T = await tripData();
   if (!T) return log;
+  // the schedule as edited in the app (the sheet's Plans tab), so reminders follow changes
+  const rs0 = await fetch(RSVP_URL + "?t=" + now).then(r => r.json()).catch(() => null);
+  if (rs0 && rs0.plans) try { mergePlans(T.days || [], rs0.plans); } catch (e) {}
   const st = JSON.parse((await env.PUSH.get("state")) || "{}");
   st.sent = st.sent || {}; st.fl = st.fl || {}; st.geo = st.geo || {};
   let dirty = false;
   const msgs = [];
   const people = [...(T.people || [])], byName = Object.fromEntries(people.map(p => [p.name, p]));
   const x = (T.days || []).find(d => d.date === L.date);
-  const lazy = {};
+  const lazy = { rs: rs0 ? Promise.resolve(rs0) : null };
   const rsvp = async () => lazy.rs || (lazy.rs = fetch(RSVP_URL + "?t=" + now).then(r => r.json()).catch(() => ({})));
   // live flight status: the flight API first, with live.json (the hourly backup) filling any flight it hasn't got
   const live = async () => lazy.live || (lazy.live = (async () => {
@@ -148,7 +151,7 @@ export async function run(env, now) {
     for (const [n, v] of Object.entries(pr)) if (v && v.stay && v.stay !== "gone" && !byName[n]) { const q = { name: n, stay: v.stay === "other" ? "home" : v.stay, guest: true }; people.push(q); byName[n] = q; }
   };
   const hereAt = (date, hm) => people.filter(p => !p.inDate || at(date, hm) >= at(p.inDate, p.inAt)).map(p => p.name);
-  const goingTo = async (x, e) => { await withGuests(); const j = await rsvp(), outs = new Set(((j.out || {})[x.date + "|" + e.label]) || []); return hereAt(x.date, e.at || "12:00").filter(n => !outs.has(n)); };
+  const goingTo = async (x, e) => { await withGuests(); const j = await rsvp(), outs = new Set(((j.out || {})[e.rk || x.date + "|" + e.label]) || []); return hereAt(x.date, e.at || "12:00").filter(n => !outs.has(n)); };
 
   if (x) {
     // 1. morning heads-up
@@ -804,6 +807,19 @@ export async function wxReport(env, { fetchFn = fetch, noCache = false, T = null
   if (kv) try { await kv.put("wx:" + WX_VERSION, JSON.stringify(res)); } catch (e) {}
   return res;
 }
+
+/* ---------- the schedule as edited in the app (the same code the app runs) ---------- */
+// THE SCHEDULE AS THE FAMILY EDITS IT. Each day keeps the trip's own plans (base). The sheet's Plans tab can change or
+// delete any of them (keyed "date|label" as first written) and add new ones (keyed u + random letters). A plan keeps its
+// who's-going key (rk) through edits. The Worker runs this same code, so its reminders follow the edited schedule.
+const PLAN_KEYS=["label","at","when","note","place","dir","pos","rsvp"];
+const planBase=days=>{for(const x of days){if(x.base)continue;const seen={};x.base=x.ev.map(e=>{let id=x.date+"|"+e.label;seen[id]=(seen[id]||0)+1;if(seen[id]>1)id+="#"+seen[id];return {...e,id,rk:e.grp?undefined:x.date+"|"+e.label}})}};
+export const mergePlans=(days,PL)=>{planBase(days);const by={};for(const x of days){by[x.date]=x;x.ev=[];x.gone=[]}
+ for(const x of days)x.base.forEach((b,i)=>{const o=PL[b.id];if(o&&o.del){x.gone.push(b);return}
+  const e={...b,pos:i*10};if(o){for(const k of PLAN_KEYS)if(k in o)e[k]=o[k];e.changed=1}
+  ((o&&by[o.date])||x).ev.push(e)});
+ for(const id in PL){const o=PL[id];if(!o||!o.u||o.del||!by[o.date])continue;const e={id,u:1,rk:"u:"+id,rsvp:true,pos:9999};for(const k of PLAN_KEYS)if(k in o)e[k]=o[k];by[o.date].ev.push(e)}
+ for(const x of days)x.ev.sort((a,b)=>a.pos-b.pos)};
 
 /* ---------- trip data, read from the live app ---------- */
 async function tripData() {

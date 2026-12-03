@@ -1,7 +1,7 @@
 // Christmas RSVPs: the back end for the trip app's "Who's going".
 // Paste this whole file into Extensions > Apps Script of the "Christmas RSVPs" sheet, then deploy it as a web app
 // (Execute as: Me, Who has access: Anyone). The app reads who's sitting out and writes each person's answer here.
-const SHEET = "RSVPs", LOG = "Log", PROF = "Profiles", DIN = "Dinners", IDEA = "Ideas";
+const SHEET = "RSVPs", LOG = "Log", PROF = "Profiles", DIN = "Dinners", IDEA = "Ideas", PLANS = "Plans";
 
 function setup_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -17,7 +17,41 @@ function setup_() {
   let id = ss.getSheetByName(IDEA);
   if (!id) { id = ss.insertSheet(IDEA); id.appendRow(["Id", "By", "Idea", "Note", "Link", "Added", "Directions"]); id.setFrozenRows(1); id.getRange(1, 1, 1, 7).setFontWeight("bold"); id.getRange("A:A").setNumberFormat("@"); }
   else if (id.getRange(1, 7).getValue() !== "Directions") id.getRange(1, 7).setValue("Directions").setFontWeight("bold");   // v11 added this column
-  return { sh, lg, pr, dn, id };
+  let pl = ss.getSheetByName(PLANS);   // v13: schedule changes made in the app
+  if (!pl) { pl = ss.insertSheet(PLANS); pl.appendRow(["Id", "Change", "Updated", "By"]); pl.setFrozenRows(1); pl.getRange(1, 1, 1, 4).setFontWeight("bold"); pl.getRange("A:B").setNumberFormat("@"); }
+  return { sh, lg, pr, dn, id, pl };
+}
+
+// v13: the schedule as the family edits it in the app. One row per plan that's been changed, deleted or added; a
+// trip plan's id is its date and name as first written ("2026-12-21|Coors Brewery tour"), an added plan's is u + letters.
+// Taking a row away puts a trip plan back the way it was written (or removes a plan someone added).
+function readPlans_(pl) {
+  const v = pl.getDataRange().getValues(), o = {};
+  for (let r = 1; r < v.length; r++) if (v[r][0]) try { o[String(v[r][0])] = JSON.parse(String(v[r][1])); } catch (e) {}
+  return o;
+}
+function savePlan_(pl, person, d) {
+  const id = String(d.id || "");
+  if (!/^(2026-12-\d\d\|.{1,90}|u[a-z0-9]{6,16})$/.test(id)) return "";
+  const v = pl.getDataRange().getValues();
+  let row = 0;
+  for (let r = 1; r < v.length; r++) if (String(v[r][0]) === id) { row = r + 1; break; }
+  if (d.clear) { if (row) pl.deleteRow(row); return "Restored or removed"; }
+  const s = d.data || {}, o = {};
+  const str = (k, n) => { if (k in s) o[k] = String(s[k] == null ? "" : s[k]).replace(/\s+/g, " ").trim().slice(0, n); };
+  str("label", 60); str("note", 140); str("when", 20); str("dir", 400);
+  if ("at" in s) o.at = /^([01]\d|2[0-3]):[0-5]\d$/.test(String(s.at)) ? String(s.at) : "";
+  if ("date" in s && /^2026-12-\d\d$/.test(String(s.date))) o.date = String(s.date);
+  if ("place" in s) o.place = s.place ? String(s.place).slice(0, 30) : null;
+  if ("pos" in s && isFinite(+s.pos)) o.pos = +s.pos;
+  if (s.rsvp != null) o.rsvp = !!s.rsvp;
+  if (s.del) o.del = 1;
+  if (s.u) o.u = 1;
+  if (o.dir && !/^https:\/\/\S+$/.test(o.dir)) o.dir = "";
+  if (o.u && (!o.label || !o.date)) return "";
+  const vals = [id, JSON.stringify(o), new Date(), person];
+  if (row) pl.getRange(row, 1, 1, 4).setValues([vals]); else pl.appendRow(vals);
+  return (o.del ? "Deleted: " : row ? "Changed: " : o.u ? "Added: " : "Changed: ") + (o.label || id.split("|")[1] || id);
 }
 
 // Ideas people add under "More to do": anyone can add one, and the person who added it can edit or remove it.
@@ -143,6 +177,10 @@ function ensure_(sh, people, plans, gone) {
     for (let i = v.length - 1; i >= 0; i--)
       if (want.indexOf(v[i][0]) < 0 && v[i].slice(3, -1).every(x => String(x).toLowerCase() !== "out")) { sh.deleteRow(i + 2); keys.splice(i, 1); }
   }
+  if (plans && plans.length && sh.getLastRow() > 1) {   // a plan renamed or moved in the app keeps its row; update its day and name
+    const v = sh.getRange(2, 1, sh.getLastRow() - 1, 3).getDisplayValues();
+    plans.forEach(p => { const i = keys.indexOf(p.key); if (i >= 0 && (v[i][1] !== p.day || v[i][2] !== p.label)) sh.getRange(i + 2, 2, 1, 2).setValues([[p.day, p.label]]); });
+  }
   (plans || []).forEach(p => {
     if (keys.indexOf(p.key) >= 0) return;
     const r = sh.getLastRow() + 1;
@@ -219,16 +257,20 @@ function profOut_(prof, ph) {
 }
 
 function doGet(e) {
-  const { sh, pr, dn, id } = setup_();
+  const { sh, pr, dn, id, pl } = setup_();
   const ph = e && e.parameter ? String(e.parameter.ph || "") : "";
-  return json_(Object.assign({ v: 12, out: read_(sh), dinners: readDin_(dn), ideas: readIdeas_(id), updated: new Date().toISOString() }, profOut_(readProf_(pr), ph)));
+  return json_(Object.assign({ v: 13, out: read_(sh), dinners: readDin_(dn), ideas: readIdeas_(id), plans: readPlans_(pl), updated: new Date().toISOString() }, profOut_(readProf_(pr), ph)));
 }
 
 function doPost(e) {
   const b = JSON.parse(e.postData.contents);
   const lock = LockService.getScriptLock(); lock.waitLock(15000);
   try {
-    const { sh, lg, pr, dn, id } = setup_();
+    const { sh, lg, pr, dn, id, pl } = setup_();
+    if (b.plan && validPerson_(b.person)) {
+      const said = savePlan_(pl, b.person, b.plan);
+      if (said) lg.appendRow([new Date(), b.person, "Schedule", said]);
+    }
     if (b.idea && validPerson_(b.person)) {
       saveIdea_(id, b.person, b.idea);
       lg.appendRow([new Date(), b.person, "Idea", b.idea.remove ? "Removed an idea" : (b.idea.edit ? "Edited: " : "Added: ") + String(b.idea.title || "").slice(0, 60)]);
@@ -258,6 +300,6 @@ function doPost(e) {
         lg.appendRow([new Date(), b.person, sh.getRange(r + 1, 2).getDisplayValue() + " · " + sh.getRange(r + 1, 3).getDisplayValue(), b.status === "out" ? "Sitting out" : "Going"]);
       }
     }
-    return json_(Object.assign({ v: 12, out: read_(sh), dinners: readDin_(dn), ideas: readIdeas_(id), updated: new Date().toISOString() }, profOut_(readProf_(pr), "")));
+    return json_(Object.assign({ v: 13, out: read_(sh), dinners: readDin_(dn), ideas: readIdeas_(id), plans: readPlans_(pl), updated: new Date().toISOString() }, profOut_(readProf_(pr), "")));
   } finally { lock.releaseLock(); }
 }
