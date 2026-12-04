@@ -2289,8 +2289,8 @@ document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&menuFor){const b=
 /* WEATHER, best source first:
    1. the National Weather Service forecast (written by NWS Boulder's forecasters, the same as weather.gov) for about the next 7 days,
       with any watch, warning or advisory: through our Worker, every 15 minutes while the app is open
-   2. NOAA's models through Open-Meteo (free, no key) out to about 15 days: the National Blend of Models, then the GFS model past
-      the blend's last day; every hour
+   2. NOAA's National Blend of Models through Open-Meteo (free, no key), about 10 days out; every hour. Past that, ECMWF's
+      51-run outlook (below), and a single GFS run only for a day the outlook doesn't have
    3. before that, typical weather for the place */
 let WX=store.get("dc-wx2",{t:0,d:{}}),NW=store.get("dc-nws",{t:0,points:{},alerts:[]});
 const wxKind=c=>c==null?"therm":c<=1?"sun":c===2?"part":c<=48?"cloud":((c>=71&&c<=77)||c===85||c===86)?"snow":"rain";
@@ -2302,7 +2302,8 @@ const OM="https://api.open-meteo.com/v1/forecast?daily=weather_code,temperature_
 const omPick=(res,date)=>{const D=res&&res.daily;if(!D)return null;const i=D.time.indexOf(date);if(i<0)return null;
  const g=k=>{for(const m of OM_MODELS){const a=D[k+"_"+m]||D[k];if(a&&a[i]!=null)return a[i]}return null};
  const hi=g("temperature_2m_max"),lo=g("temperature_2m_min");if(hi==null||lo==null)return null;
- return {hi:Math.round(hi),lo:Math.round(lo),code:g("weather_code"),pop:g("precipitation_probability_max")||0,snow:g("snowfall_sum")||0,wind:Math.round(g("wind_speed_10m_max")||0)}};
+ const src=OM_MODELS.find(m=>{const a=D["temperature_2m_max_"+m];return a&&a[i]!=null})||OM_MODELS[0];   // which model it came from
+ return {src,hi:Math.round(hi),lo:Math.round(lo),code:g("weather_code"),pop:g("precipitation_probability_max")||0,snow:g("snowfall_sum")||0,wind:Math.round(g("wind_speed_10m_max")||0)}};
 const tripFirst=days[0].date,tripLast=days[days.length-1].date;
 let wxBusy=false,nwBusy=false;
 const refreshNws=async()=>{if(nwBusy||document.hidden||!PUSH_URL||Date.now()-NW.t<15*6e4)return;
@@ -2320,27 +2321,27 @@ const refreshWx=async()=>{refreshNws();refreshWxLong();if(wxBusy||document.hidde
    if(x.wx.top){const T=x.wx.top;try{const r2=await fetch(`${OM}&latitude=${T.lat}&longitude=${T.lon}&elevation=${T.elev}&start_date=${x.date}&end_date=${x.date}`);v.top=omPick(await r2.json(),x.date)}catch(err){}}
    d[x.date]=v}
   WX={t:Date.now(),d};store.set("dc-wx2",WX);rerender()}catch(err){}finally{wxBusy=false}};
-/* LONG RANGE (an add-on): for trip days past the 15-day forecast, ECMWF's 46-day outlook (EC46, the average of its 51 runs,
+/* LONG RANGE (an add-on): for trip days past the blend's reach (from 9 days out), ECMWF's 46-day outlook (EC46, the average of its 51 runs,
    free through Open-Meteo). It runs colder or warmer than our forecast in some places, so each place's numbers are nudged by
    how far apart the two are over the days both cover. A day switches to the regular forecast as soon as it's in range. */
-let WXL=store.get("dc-wxl2",null)||{...store.get("dc-wxl",{d:{}}),t:0},wxlBusy=false,wxlTry=0;   // keep the last good outlook until a new one arrives
+let WXL=store.get("dc-wxl3",null)||{...store.get("dc-wxl2",{d:{}}),t:0},wxlBusy=false,wxlTry=0;   // keep the last good outlook until a new one arrives
 const OMS="https://seasonal-api.open-meteo.com/v1/seasonal?models=ecmwf_ec46_ensemble_mean&daily=temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&timezone=America%2FDenver";
 const tfetch=(u,ms)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms||20000);return fetch(u,{signal:c.signal}).finally(()=>clearTimeout(t))};
 const refreshWxLong=async()=>{if(wxlBusy||document.hidden||Date.now()-WXL.t<6*36e5||Date.now()-wxlTry<2*6e4)return;
  // the outlook covers trip days from two weeks out on, so it's ready if a far day's regular forecast is missing
- const today=ymd(new Date()),fEnd=ymd(new Date(Date.now()+15*864e5)),from=ymd(new Date(Date.now()+13*864e5)),want=days.filter(x=>x.wx&&x.date>=from&&x.date>=today);if(!want.length)return;
+ const today=ymd(new Date()),fEnd=ymd(new Date(Date.now()+15*864e5)),from=ymd(new Date(Date.now()+9*864e5)),want=days.filter(x=>x.wx&&x.date>=from&&x.date>=today);if(!want.length)return;
  wxlBusy=true;wxlTry=Date.now();
  try{const pts=[...new Set(want.map(x=>x.wx.lat+","+x.wx.lon))],la=pts.map(p=>p.split(",")[0]).join(","),lo=pts.map(p=>p.split(",")[1]).join(","),end=want[want.length-1].date;
   // 1. temperatures: the average of the 51 runs, nudged by how far it sits from our regular forecast over the days both cover
   const [er,fr]=await Promise.all([tfetch(`${OMS}&latitude=${la}&longitude=${lo}&start_date=${today}&end_date=${end}`),tfetch(`${OM}&latitude=${la}&longitude=${lo}&start_date=${today}&end_date=${fEnd}`).catch(()=>null)]);
   if(!er.ok)throw new Error("outlook "+er.status);let E=await er.json(),F=fr&&fr.ok?await fr.json():[];if(!Array.isArray(E))E=[E];if(!Array.isArray(F))F=[F];
   const d={};pts.forEach((p,i)=>{const e=E[i]&&E[i].daily,f=F[i];if(!e)return;
-   let bh=0,bl=0,n=0;e.time.forEach((t,k)=>{if(t>fEnd)return;const v=omPick(f,t);if(!v||e.temperature_2m_max[k]==null||e.temperature_2m_min[k]==null)return;bh+=v.hi-e.temperature_2m_max[k];bl+=v.lo-e.temperature_2m_min[k];n++});
+   let bh=0,bl=0,n=0;e.time.forEach((t,k)=>{if(t>fEnd)return;const v=omPick(f,t);if(!v||v.src!==OM_MODELS[0]||e.temperature_2m_max[k]==null||e.temperature_2m_min[k]==null)return;bh+=v.hi-e.temperature_2m_max[k];bl+=v.lo-e.temperature_2m_min[k];n++});
    if(n<5)bh=bl=0;else{bh/=n;bl/=n}
    for(const x of want){if(x.wx.lat+","+x.wx.lon!==p)continue;const k=e.time.indexOf(x.date);if(k<0||e.temperature_2m_max[k]==null||e.temperature_2m_min[k]==null)continue;
     const hi=Math.round(e.temperature_2m_max[k]+bh),lo=Math.round(e.temperature_2m_min[k]+bl);d[x.date]={hi,lo:Math.min(lo,hi),pop:0,code:null,snow:0}}});
   if(!Object.keys(d).length)throw new Error("outlook empty");
-  WXL={t:Date.now(),d};store.set("dc-wxl2",WXL);rerender();
+  WXL={t:Date.now(),d};store.set("dc-wxl3",WXL);rerender();
   // 2. chance of rain or snow: the share of the 51 runs with measurable precipitation (0.02 in) or snow (0.1 in) that day
   try{const mr=await tfetch(`https://seasonal-api.open-meteo.com/v1/seasonal?models=ecmwf_ec46&daily=precipitation_sum,snowfall_sum&precipitation_unit=inch&timezone=America%2FDenver&latitude=${la}&longitude=${lo}&start_date=${want[0].date}&end_date=${end}`,30000);
    if(mr.ok){let M=await mr.json();if(!Array.isArray(M))M=[M];
@@ -2350,7 +2351,7 @@ const refreshWxLong=async()=>{if(wxlBusy||document.hidden||Date.now()-WXL.t<6*36
       const pop=P.length?Math.round(100*P.filter(v=>v>=0.02).length/P.length):0,sp=S.length?Math.round(100*S.filter(v=>v>=0.1).length/S.length):0;
       const so=[...S].sort((a,b)=>a-b),isSnow=sp>=pop/2||o.hi<=34;   // snow amount: the middle of the 51
       Object.assign(o,{pop:Math.max(pop,sp),snowy:isSnow,code:Math.max(pop,sp)>=40?(isSnow?73:61):null,snow:sp>=50&&so.length?so[Math.floor(so.length/2)]:0})}});
-    WXL={t:WXL.t,d};store.set("dc-wxl2",WXL);rerender()}}catch(err){}
+    WXL={t:WXL.t,d};store.set("dc-wxl3",WXL);rerender()}}catch(err){}
  }catch(err){store.set("dc-wxlerr",String(err&&err.message||err).slice(0,120))}finally{wxlBusy=false}};
 const nwsOf=(w,date)=>{const p=w&&NW.points[w.lat+","+w.lon],v=p&&p.days[date];return v&&v.hi!=null&&Date.now()-NW.t<12*36e5?v:null};
 // watches, warnings and advisories for a day's place that are in effect some time that day
@@ -2359,7 +2360,9 @@ const alertsFor=x=>{const p=x.wx&&NW.points[x.wx.lat+","+x.wx.lon];if(!p||Date.n
 const alertSev=a=>/warning/i.test(a.event)?"warn":"adv";
 const whenEnds=a=>{const t=new Date(a.ends);return `until ${ymd(t)===ymd(new Date())?"":new Intl.DateTimeFormat("en-US",{weekday:"short",timeZone:"America/Denver"}).format(t)+" "}${new Intl.DateTimeFormat("en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/Denver"}).format(t).replace(":00","")}`};
 const ALERTI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.2h.01"/></svg>';
-const wxLine=x=>{const w=x.wx;if(!w)return "";const n=nwsOf(w,x.date),v=WX.d[x.date],f=forecast[x.date];
+/* Past the blend's reach (about 10 days), the regular forecast is one GFS run, which can swing 20° from run to run that far out.
+   There the outlook (the average of ECMWF's 51 runs) is steadier, so it's used instead whenever it has the day. */
+const wxLine=x=>{const w=x.wx;if(!w)return "";const n=nwsOf(w,x.date),v0=WX.d[x.date],lr0=x.date>=ymd(new Date())&&WXL.d&&WXL.d[x.date],v=v0&&!(v0.src&&v0.src!==OM_MODELS[0]&&lr0)?v0:null,f=forecast[x.date];
  const row=(icon,main,rest)=>`<p class="wx">${icon}<span><b>${esc(main)}</b>${rest?` · ${esc(rest)}`:""}</span></p>`;
  const al=alertsFor(x).map(a=>`<button type="button" class="wx wxal ${alertSev(a)}" data-wxal="${escA(a.id)}">${ALERTI}<span><b>${esc(a.event)}</b> · ${esc(whenEnds(a))}</span><span class="chev" aria-hidden="true">›</span></button>`).join("");
  if(n){const bits=[`${n.sky} in ${w.n}`];
@@ -2865,7 +2868,7 @@ setInterval(()=>refreshRsvp(),2500);
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.12.03-107";
+const APP_VERSION="2026.12.03-108";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
