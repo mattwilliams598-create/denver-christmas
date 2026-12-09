@@ -1780,11 +1780,12 @@ applyEdits();   // (after canRsvp, which it uses)
 /* People on the trip count as going to everything once they've landed, and say when they're sitting out. People who added
    themselves (guests) are the other way round: they count only for plans they say they're going to (or a dinner they host),
    so nothing marks them absent from the rest. Their yeses come from the sheet (v15) as INS. */
-let INS=store.get("dc-ins",{});
+let INS=store.get("dc-ins",{}),NOS=store.get("dc-nos",{});
 const isGuest=n=>!!(people.find(p=>p.name===n)||{}).guest;
 const guestIn=(x,e,n)=>{const k=evKey(x,e),a=anchorOf(x,e);if(n===me&&MINE[k])return MINE[k]==="in";if((INS[k]||[]).includes(n))return true;
  const d=(a.dinner||a.hostable)&&dinOf(x.date);return !!(d&&hostNames(d.host).includes(n))};
 const here=(x,e)=>{const a=anchorOf(x,e);return people.filter(p=>p.guest?guestIn(x,e,p.name):!p.inDate||+at(x.date,a.at||"12:00")>=+at(p.inDate,p.inAt)).map(p=>p.name)};
+const guestNo=(x,e,n)=>{const k=evKey(x,e);if(n===me&&MINE[k])return MINE[k]==="out";return (NOS[k]||[]).includes(n)};   /* a guest who said Not going: shown in the plan window, never on the week view */
 const canAnswer=(x,e)=>!me||isGuest(me)||here(x,e).includes(me);
 const imOutOf=(x,e)=>!!me&&(isGuest(me)?!here(x,e).includes(me):outOf(x,e).includes(me));
 const outOf=(x,e)=>{const k=evKey(x,e),s=new Set(RS[k]||[]);if(me&&MINE[k]==="out")s.add(me);if(me&&MINE[k]==="in")s.delete(me);return here(x,e).filter(n=>s.has(n))};
@@ -1891,7 +1892,7 @@ const openMenu=btn=>{closeMenu();const ix=btn.dataset.pill,{x,e}=byIx(ix);if(!e)
  btn.setAttribute("aria-expanded","true");menuFor=btn;m.querySelector("button").focus({preventScroll:true})};
 addEventListener("scroll",closeMenu,{passive:true});
 const allPlans=()=>days.flatMap(x=>x.ev.filter(e=>canRsvp(x,e)&&anchorOf(x,e)===e).map(e=>({key:evKey(x,e),day:dayLabel(x),label:e.grp?grpName(e.grp):e.label,away:people.filter(p=>!p.guest).map(p=>p.name).filter(n=>!here(x,e).includes(n))})));
-const applyRS=j=>{if(!j||!j.out)return;RS=j.out;store.set("dc-rs",RS);if(j.ins&&typeof j.ins==="object"){INS=j.ins;store.set("dc-ins",INS)}if(j.plans&&typeof j.plans==="object"){PLANS=j.plans;store.set("dc-plans",PLANS)}if(j.v&&j.v!==SHEETV){SHEETV=j.v;store.set("dc-sheetv",SHEETV)}
+const applyRS=j=>{if(!j||!j.out)return;RS=j.out;store.set("dc-rs",RS);if(j.ins&&typeof j.ins==="object"){INS=j.ins;store.set("dc-ins",INS)}if(j.nos&&typeof j.nos==="object"){NOS=j.nos;store.set("dc-nos",NOS)}if(j.plans&&typeof j.plans==="object"){PLANS=j.plans;store.set("dc-plans",PLANS)}if(j.v&&j.v!==SHEETV){SHEETV=j.v;store.set("dc-sheetv",SHEETV)}
  if(Array.isArray(j.ideas)){IDEAS=j.ideas;store.set("dc-ideas",IDEAS);mergeIdeas()}
  if(j.dinners){DIN=j.dinners;store.set("dc-din",DIN);for(const k in DINP){const q=DINP[k],v=DIN[k];if(q.clear?!v:v&&v.host===q.host&&v.plan===q.plan&&v.what===q.what&&v.at===q.at&&(v.dir||"")===(q.dir||""))delete DINP[k]}store.set("dc-dinp",DINP)}if(j.profiles){const mine=me&&PROF[me];PROF={...j.profiles};
   if(j.psame)for(const n in PROF)PROF[n]={...PROF[n],photo:SPH[n]||""};   // photos unchanged since last time: use the ones the sheet sent then
@@ -1903,7 +1904,7 @@ const applyRS=j=>{if(!j||!j.out)return;RS=j.out;store.set("dc-rs",RS);if(j.ins&&
    if(mine&&!PROF[me]){PROF[me]=mine;if(mine.stay)sendJoin(mine.stay);sendProfile(mine)}}
   addGuests(PROF);store.set("dc-prof",PROF);setNames()}
  const gst=isGuest(me);   // a guest's yes is confirmed by the sheet's INS (v15); an older sheet can't, so it stays on this phone
- for(const k in MINE)if(gst?SHEETV>=15&&(MINE[k]==="in")===((INS[k]||[]).includes(me)):(MINE[k]==="out")===((RS[k]||[]).includes(me)))delete MINE[k];store.set("dc-mine",MINE);rerender();if(sheetOpen&&sheetIx)openRsvp(sheetIx)};
+ for(const k in MINE)if(gst?SHEETV>=15&&(MINE[k]==="in")===((INS[k]||[]).includes(me))&&(SHEETV<16||MINE[k]==="in"||(NOS[k]||[]).includes(me)):(MINE[k]==="out")===((RS[k]||[]).includes(me)))delete MINE[k];store.set("dc-mine",MINE);rerender();if(sheetOpen&&sheetIx)openRsvp(sheetIx)};
 const sendAns=async k=>{if(!rsvpOn()||!me||!MINE[k])return;
  try{const r=await fetch(RSVP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({person:me,key:k,status:MINE[k],plans:allPlans(),people:people.map(p=>p.name)})});applyRS(await r.json())}catch(err){}};
 let rsT=0,rsBusy=false,rsAgain=false;
@@ -2219,7 +2220,7 @@ const saveJoin=()=>{const n=($("jnName").value||"").trim().replace(/\s+/g," "),e
 const openWho=()=>{sheetIx=null;showSheet(`<div class="pad" style="padding-top:28px"><h2 class="fest dtitle" id="sheetT" style="font-size:1.7rem">Who are you?</h2>${(()=>{const r=store.get("dc-removed","");return r&&!people.some(p=>p.name===r)?`<p class="note gonen" role="status">Matt took ${esc(dn(r))} off the trip. If that's a mistake, ask him to add you back.</p>`:""})()}<p class="note">Your leave-by times start from where you're staying${rsvpOn()?", and you can sit out plans":""}.</p>${whoGrid()}<div class="btns" style="margin-top:16px"><button type="button" class="btn sec" id="sheetX">Cancel</button></div></div>`)};
 const openRsvp=ix=>{const {x,e}=byIx(ix);if(!e){if(sheetOpen&&sheetIx===ix){sheetIx=null;closeSheet()}return}   // (deleted while its sheet was open)
  if(!me){afterMe=()=>openRsvp(ix);openWho();return}sheetIx=ix;
- const o=outOf(x,e),g=goingOf(x,e),imOut=imOutOf(x,e),gst=isGuest(me),p=e.dir?null:places[e.place],w=whereOf(e),lv=leaveLine(x,e),away=people.filter(q=>!q.guest).map(q=>q.name).filter(n=>!here(x,e).includes(n));
+ const o=outOf(x,e),g=goingOf(x,e),imOut=imOutOf(x,e),gst=isGuest(me),p=e.dir?null:places[e.place],w=whereOf(e),lv=leaveLine(x,e),away=people.filter(q=>!q.guest).map(q=>q.name).filter(n=>!here(x,e).includes(n)),hx=here(x,e),no=people.filter(q=>q.guest&&!hx.includes(q.name)&&guestNo(x,e,q.name)).map(q=>q.name);
  const ppl=(ns,dim)=>`<div class="ppl${dim?" dim":""}">${ns.map(n=>`<div class="p">${av(n,44)}<span>${esc(n===me?"You":dn(n))}</span></div>`).join("")}</div>`;
  const grp=!!e.grp,mem=membersOf(x,e);
  showSheet(`<div class="pad" style="padding-top:28px"><p class="dk">${esc(dayLabel(x))}${!grp&&e.at?" · "+clock(e.at):!grp&&e.when?" · "+esc(e.when):""}</p><h2 class="fest dtitle" id="sheetT" style="font-size:1.8rem">${esc(grp?grpName(e.grp):e.show||e.label)}</h2>${e.host?`<p class="hostp">${hostTag(x,e,"span")}${e.dinner&&e.note?` <span class="note">${esc(e.note)}</span>`:""}</p>`:""}${grp?`<ul class="gpl">${mem.map(i=>`<li><span>${i.at?clock(i.at):esc(i.when||"")}</span>${esc(i.label)}</li>`).join("")}</ul><p class="note" style="font-size:.84rem;margin-top:6px">One answer covers ${mem.length===2?"both":"all "+mem.length}.</p>`:p||(w&&w.addr)?`<p class="note">${esc(p?p.name:w.addr)}${lv?" · "+esc(lv):""}</p>`:""}
@@ -2227,6 +2228,7 @@ const openRsvp=ix=>{const {x,e}=byIx(ix);if(!e){if(sheetOpen&&sheetIx===ix){shee
  <div class="hd"><h3>Going</h3><span>${g.length}</span></div>${g.length?ppl(g):`<p class="note" style="margin-top:6px">No one yet</p>`}
  ${!(PROF[me]&&PROF[me].photo)?`<p class="note" style="margin-top:10px;font-size:.86rem">Help everyone spot you here. <button type="button" class="lnk" data-prof style="min-height:0;padding:0;font-size:inherit">Add your photo</button></p>`:""}
  ${o.length?`<div class="hd"><h3>Sitting out</h3><span>${o.length}</span></div>${ppl(o,true)}`:""}
+ ${no.length?`<div class="hd"><h3>Not going</h3><span>${no.length}</span></div>${ppl(no,true)}`:""}
  ${away.filter(n=>n!==me).length?`<p class="note" style="margin-top:16px;font-size:.84rem">${esc(listN(away.filter(n=>n!==me)))} ${away.filter(n=>n!==me).length===1?"hasn't":"haven't"} arrived yet.</p>`:""}
  <div class="btns" style="margin-top:20px">${w&&!grp?`<a class="btn" href="${escA(w.url)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}<button type="button" class="btn sec" id="sheetX">Done</button></div>
  ${(e.dinner||e.hostable)&&!dayPast(x)&&(iHost(x.date)||!dinOf(x.date))?`<p style="text-align:center;margin-top:6px"><button type="button" class="lnk" data-dclaim="${x.date}">${dinOf(x.date)?"Change dinner plans":"Claim dinner"}</button></p>`:""}</div>`)};
@@ -2917,7 +2919,7 @@ setInterval(()=>refreshRsvp(),2500);
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.12.08-111";
+const APP_VERSION="2026.12.09-112";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>

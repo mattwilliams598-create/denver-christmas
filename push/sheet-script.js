@@ -143,6 +143,7 @@ function validPerson_(n) { return typeof n === "string" && /^[A-Za-z][A-Za-z .'-
 
 // One row per plan, one column per person. Everyone starts as ✓ (going), or "Not here yet" before they land.
 // v15: guests (people who added themselves; they have a Stay in Profiles) start blank and get ✓ only for plans they join
+// v16: a guest's "Not going" is kept as Out, so the app can list it in that plan's window (it never shows on the week view)
 function guests_(prof) { const g = {}; for (const n in prof) if (prof[n].stay && prof[n].stay !== "gone") g[n] = 1; return g; }
 function ensure_(sh, people, plans, gone, guests) {
   guests = guests || {};
@@ -204,18 +205,18 @@ function ensure_(sh, people, plans, gone, guests) {
   return head;
 }
 
-// out: who's sitting out each plan (people on the trip); ins: which guests are going (v15)
+// out: who's sitting out each plan (people on the trip); ins: which guests are going (v15); nos: which guests said they're not going (v16)
 function read_(sh, guests) {
   guests = guests || {};
-  if (sh.getLastRow() < 2) return { out: {}, ins: {} };
-  const v = sh.getDataRange().getValues(), head = v[0], out = {}, ins = {};
+  if (sh.getLastRow() < 2) return { out: {}, ins: {}, nos: {} };
+  const v = sh.getDataRange().getValues(), head = v[0], out = {}, ins = {}, nos = {};
   for (let r = 1; r < v.length; r++)
     for (let c = 3; c < head.length - 1; c++) {
       const val = String(v[r][c]).trim();
-      if (guests[head[c]]) { if (val === "✓") (ins[v[r][0]] = ins[v[r][0]] || []).push(head[c]); }
+      if (guests[head[c]]) { if (val === "✓") (ins[v[r][0]] = ins[v[r][0]] || []).push(head[c]); else if (val.toLowerCase() === "out") (nos[v[r][0]] = nos[v[r][0]] || []).push(head[c]); }
       else if (val.toLowerCase() === "out") (out[v[r][0]] = out[v[r][0]] || []).push(head[c]);
     }
-  return { out: out, ins: ins };
+  return { out: out, ins: ins, nos: nos };
 }
 
 // Dinner rotation: one row per claimed night. Plan is "home" (cooking at the house) or "out".
@@ -277,7 +278,7 @@ function doGet(e) {
   const { sh, pr, dn, id, pl } = setup_();
   const ph = e && e.parameter ? String(e.parameter.ph || "") : "";
   const prof = readProf_(pr), rs = read_(sh, guests_(prof));
-  return json_(Object.assign({ v: 15, out: rs.out, ins: rs.ins, dinners: readDin_(dn), ideas: readIdeas_(id), plans: readPlans_(pl), updated: new Date().toISOString() }, profOut_(prof, ph)));
+  return json_(Object.assign({ v: 16, out: rs.out, ins: rs.ins, nos: rs.nos, dinners: readDin_(dn), ideas: readIdeas_(id), plans: readPlans_(pl), updated: new Date().toISOString() }, profOut_(prof, ph)));
 }
 
 function doPost(e) {
@@ -312,13 +313,13 @@ function doPost(e) {
     const keys = sh.getLastRow() ? sh.getRange(1, 1, sh.getLastRow(), 1).getValues().map(r => r[0]) : [];
     const r = keys.indexOf(b.key);
     if (c >= 3 && c < head.length - 1 && r >= 1 && (b.status === "out" || b.status === "in")) {
-      const g = !!guests_(prof)[b.person], cell = sh.getRange(r + 1, c + 1), val = b.status === "out" ? (g ? "" : "Out") : "✓";
+      const g = !!guests_(prof)[b.person], cell = sh.getRange(r + 1, c + 1), val = b.status === "out" ? "Out" : "✓";
       if (cell.getValue() !== val && cell.getValue() !== "Not here yet") {
         cell.setValue(val);
         lg.appendRow([new Date(), b.person, sh.getRange(r + 1, 2).getDisplayValue() + " · " + sh.getRange(r + 1, 3).getDisplayValue(), b.status === "out" ? (g ? "Not going" : "Sitting out") : "Going"]);
       }
     }
     const pf = readProf_(pr), rs = read_(sh, guests_(pf));
-    return json_(Object.assign({ v: 15, out: rs.out, ins: rs.ins, dinners: readDin_(dn), ideas: readIdeas_(id), plans: readPlans_(pl), updated: new Date().toISOString() }, profOut_(pf, "")));
+    return json_(Object.assign({ v: 16, out: rs.out, ins: rs.ins, nos: rs.nos, dinners: readDin_(dn), ideas: readIdeas_(id), plans: readPlans_(pl), updated: new Date().toISOString() }, profOut_(pf, "")));
   } finally { lock.releaseLock(); }
 }
