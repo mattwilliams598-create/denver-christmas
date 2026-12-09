@@ -203,7 +203,11 @@ export async function run(env, now) {
         const R = await roadsReport(env, {}), v = R.ok && R.roads[roadId(x.roads.route)];
         if (v && v.status) rd = ` ${v.name}: ${v.status}.`;
       } catch (e) {}
-      const hereAm = hereAt(x.date, mt);   // people on the trip (guests don't get the morning note)
+      // people on the trip, and guests on a day they're going to something (a plan they joined, or a dinner they host)
+      await withGuests();
+      const jm = await rsvp(), dm = (jm.dinners || {})[x.date], hostsAm = dm ? String(dm.host || "").split(/\s*&\s*/) : [];
+      const guestsAm = people.filter(p => p.guest && (hostsAm.includes(p.name) || Object.entries(jm.ins || {}).some(([k, ns]) => k.startsWith(x.date + "|") && (ns || []).includes(p.name)))).map(p => p.name);
+      const hereAm = hereAt(x.date, mt).concat(guestsAm);
       msgs.push({ id: "am|" + x.date, pref: "morning", names: hereAm.filter(n => n !== LEADER), title: isLast ? "Merry Christmas" : "Today: " + x.t, body: plan + dn + wx + rd, tag: "am", url: SITE + "#today", ttl: 3 * 3600, urgency: "normal" });
       if (hereAm.includes(LEADER)) {
         let brief = "";
