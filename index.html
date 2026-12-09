@@ -1736,7 +1736,7 @@ const setStay=st=>{if(st===myStay)return;myStay=st;store.set("dc-stay",myStay);f
 
 /* WHO'S GOING: everyone counts as going to each plan once they've arrived; people tap a plan to sit it out.
    Answers go to Matt's Google Sheet through a small Apps Script web app, and everyone sees who's out. */
-const RSVP_URL="https://script.google.com/macros/s/AKfycbx5RQIwICWaMlHcPl4xfrSwI3aIa4Mry0TEJ_N4L4B6UDLDxQVT8gUR1fc_kR5SbD3v/exec";
+const RSVP_URL="https://script.google.com/macros/s/AKfycbwc49QzjGNTeacPN9oHQFNsR3L3eNKav01bQLPaVVoYDCZML_zuwL77i_DPk9xYBW-B/exec";
 /* GUESTS: anyone not in the trip data can add themselves; they live in the sheet's Profiles tab with a Stay */
 const GSTAY=["home","airbnb","hotel","other"];
 const addGuests=prof=>{let ch=false;for(const k in prof||{}){const v=prof[k];if(v&&GSTAY.includes(v.stay)&&!people.some(p=>p.name===k)){people.push({name:k,stay:v.stay,guest:true});ch=true}}
@@ -2917,7 +2917,7 @@ setInterval(()=>refreshRsvp(),2500);
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.12.08-110";
+const APP_VERSION="2026.12.08-111";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>

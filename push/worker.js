@@ -13,7 +13,7 @@
 // as a Worker secret named TOMTOM_KEY.
 
 const SITE = "https://mattwilliams598-create.github.io/denver-christmas/";
-const RSVP_URL = "https://script.google.com/macros/s/AKfycbx5RQIwICWaMlHcPl4xfrSwI3aIa4Mry0TEJ_N4L4B6UDLDxQVT8gUR1fc_kR5SbD3v/exec";
+const RSVP_URL = "https://script.google.com/macros/s/AKfycbwc49QzjGNTeacPN9oHQFNsR3L3eNKav01bQLPaVVoYDCZML_zuwL77i_DPk9xYBW-B/exec";
 // TomTom (traffic): its key is a Worker secret named TOMTOM_KEY, never in this file, since this file is public
 let TT_KEY = "", KV = null;
 const ttKey = env => String(env.TOMTOM_KEY || "").trim().replace(/^["']|["']$/g, "");
