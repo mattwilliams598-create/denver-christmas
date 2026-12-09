@@ -203,8 +203,7 @@ export async function run(env, now) {
         const R = await roadsReport(env, {}), v = R.ok && R.roads[roadId(x.roads.route)];
         if (v && v.status) rd = ` ${v.name}: ${v.status}.`;
       } catch (e) {}
-      await withGuests();
-      const hereAm = hereAt(x.date, mt).concat(people.filter(p => p.guest).map(p => p.name));   // guests get the morning note too
+      const hereAm = hereAt(x.date, mt);   // people on the trip (guests don't get the morning note)
       msgs.push({ id: "am|" + x.date, pref: "morning", names: hereAm.filter(n => n !== LEADER), title: isLast ? "Merry Christmas" : "Today: " + x.t, body: plan + dn + wx + rd, tag: "am", url: SITE + "#today", ttl: 3 * 3600, urgency: "normal" });
       if (hereAm.includes(LEADER)) {
         let brief = "";
