@@ -156,8 +156,15 @@ export async function run(env, now) {
     const pr = (await rsvp()).profiles || {};
     for (const [n, v] of Object.entries(pr)) if (v && v.stay && v.stay !== "gone" && !byName[n]) { const q = { name: n, stay: v.stay === "other" ? "home" : v.stay, guest: true }; people.push(q); byName[n] = q; }
   };
-  const hereAt = (date, hm) => people.filter(p => !p.inDate || at(date, hm) >= at(p.inDate, p.inAt)).map(p => p.name);
-  const goingTo = async (x, e) => { await withGuests(); const j = await rsvp(), outs = new Set(((j.out || {})[e.rk || x.date + "|" + e.label]) || []); return hereAt(x.date, e.at || "12:00").filter(n => !outs.has(n)); };
+  // people on the trip count once they've landed; guests (people who added themselves) only for plans they said they're
+  // going to (the sheet's ins, v15) or a dinner they're hosting
+  const hereAt = (date, hm) => people.filter(p => !p.guest && (!p.inDate || at(date, hm) >= at(p.inDate, p.inAt))).map(p => p.name);
+  const goingTo = async (x, e) => {
+    await withGuests(); const j = await rsvp(), k = e.rk || x.date + "|" + e.label, outs = new Set(((j.out || {})[k]) || []);
+    const d = (e.dinner || e.hostable) && (j.dinners || {})[x.date], hosts = d ? String(d.host || "").split(/\s*&\s*/) : [];
+    const gs = people.filter(p => p.guest && ((((j.ins || {})[k]) || []).includes(p.name) || hosts.includes(p.name))).map(p => p.name);
+    return hereAt(x.date, e.at || "12:00").filter(n => !outs.has(n)).concat(gs);
+  };
 
   if (x) {
     // 1. morning heads-up
@@ -196,7 +203,8 @@ export async function run(env, now) {
         const R = await roadsReport(env, {}), v = R.ok && R.roads[roadId(x.roads.route)];
         if (v && v.status) rd = ` ${v.name}: ${v.status}.`;
       } catch (e) {}
-      const hereAm = hereAt(x.date, mt);
+      await withGuests();
+      const hereAm = hereAt(x.date, mt).concat(people.filter(p => p.guest).map(p => p.name));   // guests get the morning note too
       msgs.push({ id: "am|" + x.date, pref: "morning", names: hereAm.filter(n => n !== LEADER), title: isLast ? "Merry Christmas" : "Today: " + x.t, body: plan + dn + wx + rd, tag: "am", url: SITE + "#today", ttl: 3 * 3600, urgency: "normal" });
       if (hereAm.includes(LEADER)) {
         let brief = "";
