@@ -2429,7 +2429,13 @@ const omPick=(res,date)=>{const D=res&&res.daily;if(!D)return null;const i=D.tim
  const g=k=>{for(const m of OM_MODELS){const a=D[k+"_"+m]||D[k];if(a&&a[i]!=null)return a[i]}return null};
  const hi=g("temperature_2m_max"),lo=g("temperature_2m_min");if(hi==null||lo==null)return null;
  const src=OM_MODELS.find(m=>{const a=D["temperature_2m_max_"+m];return a&&a[i]!=null})||OM_MODELS[0];   // which model it came from
- return {src,hi:Math.round(hi),lo:Math.round(lo),code:g("weather_code"),pop:g("precipitation_probability_max")||0,snow:g("snowfall_sum")||0,wind:Math.round(g("wind_speed_10m_max")||0)}};
+ return {src,hi:Math.round(hi),lo:Math.round(lo),code:g("weather_code"),pop:g("precipitation_probability_max"),snow:g("snowfall_sum")||0,wind:Math.round(g("wind_speed_10m_max")||0)}};
+/* Open-Meteo's daily weather code is the worst single hour of the day, so a model that shows a few flakes for one hour labels the whole day
+   "Light snow" even when the chance of any snow is low. Below a 30% chance, say it the way the chance does, so the two never disagree. */
+const omType=v=>{const k=wxKind(v.code);return v.snow>0||k==="snow"||v.hi<=34?"snow":k==="rain"||v.lo>=33?"rain":"rain or snow"};
+const omWet=v=>{const k=wxKind(v.code);return k==="snow"||k==="rain"};
+const omSky=v=>omWet(v)&&v.snow<0.1&&v.pop!=null&&v.pop<30?`Slight chance of ${omType(v)}`:(WXW[v.code]||"");
+const omIcon=v=>omWet(v)&&v.snow<0.1&&v.pop!=null&&v.pop<30?"cloud":wxKind(v.code);
 const tripFirst=days[0].date,tripLast=days[days.length-1].date;
 let wxBusy=false,nwBusy=false;
 const refreshNws=async()=>{if(nwBusy||document.hidden||!PUSH_URL||Date.now()-NW.t<15*6e4)return;
@@ -2494,8 +2500,8 @@ const wxLine=x=>{const w=x.wx;if(!w)return "";const {n,v,f}=wxPick(x);
  const al=alertsFor(x).map(a=>`<button type="button" class="wx wxal ${alertSev(a)}" data-wxal="${escA(a.id)}">${ALERTI}<span><b>${esc(a.event)}</b> · ${esc(whenEnds(a))}</span><span class="rchev" aria-hidden="true">›</span></button>`).join("");
  /* one line, the most useful first: temperatures, the sky, then snow (or the chance of it); the rest is a tap away */
  if(n)return row(WXI[n.kind]||WXI.therm,n.lo!=null?`${n.hi}° / ${n.lo}°`:`High ${n.hi}°`,[n.sky,n.snow?n.snow:n.pop>=40?`${n.pop}% chance`:""].filter(Boolean).join(" · "))+al;
- if(v){const k=wxKind(v.code),pt=v.snow>0||k==="snow"||v.hi<=34?"snow":k==="rain"||v.lo>=33?"rain":"rain or snow";
-  return row(WXI[k],`${v.hi}° / ${v.lo}°`,[WXW[v.code]||"",v.snow>=0.5?`${v.snow<1?"under 1":Math.round(v.snow)} in of snow`:v.pop>=40?`${v.pop}% chance of ${pt}`:""].filter(Boolean).join(" · "))+al}
+ if(v){const pt=omType(v);
+  return row(WXI[omIcon(v)],`${v.hi}° / ${v.lo}°`,[omSky(v),v.snow>=0.5?`${v.snow<1?"under 1":Math.round(v.snow)} in of snow`:v.pop>=40?`${v.pop}% chance of ${pt}`:""].filter(Boolean).join(" · "))+al}
  const lr=x.date>=ymd(new Date())&&WXL.d&&WXL.d[x.date];
  if(lr)return row(WXI[wxKind(lr.code)],`${lr.hi}° / ${lr.lo}°`,lr.snow>=1?`About ${Math.round(lr.snow)} in of snow`:lr.pop>=20?`${lr.pop}% chance of ${lr.snowy?"snow":"rain"}`:"Early outlook")+al;
  if(f)return row(WXI.therm,wxText(f),"")+al;
@@ -2506,12 +2512,12 @@ const openWx=date=>{const x=days.find(d=>d.date===date),w=x&&x.wx;if(!w)return;s
  let head="",sub="",src="",L=[];
  if(n){const t=w.top&&nwsOf(w.top,date);head=n.lo!=null?`${n.hi}° / ${n.lo}°`:`High ${n.hi}°`;sub=n.sky;
   const pk=n.kind==="snow"||n.hi<=34?"snow":n.kind==="rain"?"rain":"rain or snow";
-  L.push(li("Daytime",[pct(n.pop,pk)||"No snow or rain expected",n.snow&&`${n.snow} of snow`,n.wind>=10&&`wind to ${n.wind} mph`]));
+  L.push(li("Daytime",[pct(n.pop,pk)||(/snow|rain|shower|drizzle|sleet|flurr|storm/i.test(n.sky||"")?"":"No snow or rain expected"),n.snow&&`${n.snow} of snow`,n.wind>=10&&`wind to ${n.wind} mph`]));
   if(n.lo!=null)L.push(li("Tonight",[n.nsky,pct(n.npop,n.lo<=32?"snow":pk),n.nsnow&&`${n.nsnow} of snow`]));
   if(t)L.push(li("At the top",[`${t.lo!=null?t.lo+"° to ":"high "}${t.hi}°`,t.wind>=10&&`wind to ${t.wind} mph`]));
   src="National Weather Service forecast"}
- else if(v){const k=wxKind(v.code),pt=v.snow>0||k==="snow"||v.hi<=34?"snow":k==="rain"||v.lo>=33?"rain":"rain or snow";head=`${v.hi}° / ${v.lo}°`;sub=WXW[v.code]||"";
-  L.push(li("Forecast",[pct(v.pop,pt)||"No snow or rain expected",v.snow>=0.5&&`${v.snow<1?"under 1":Math.round(v.snow)} in of snow`,v.wind>=10&&`wind to ${v.wind} mph`]));
+ else if(v){const pt=omType(v);head=`${v.hi}° / ${v.lo}°`;sub=omSky(v);
+  L.push(li("Forecast",[v.pop==null?"":pct(v.pop,pt)||(omWet(v)?`Under 10% chance of ${pt}`:"No snow or rain expected"),v.snow>=0.5&&`${v.snow<1?"under 1":Math.round(v.snow)} in of snow`,v.wind>=10&&`wind to ${v.wind} mph`]));
   if(v.top)L.push(li("At the top",[`${v.top.lo}° to ${v.top.hi}°`]));
   src="Forecast from a blend of weather models (Open-Meteo); it firms up as the day gets closer"}
  else if(lr){head=`${lr.hi}° / ${lr.lo}°`;sub="Early outlook";
@@ -2549,7 +2555,7 @@ const openRoad=date=>{const x=days.find(d=>d.date===date);if(!x||!x.roads)return
   ${!lv?`<p class="note">No current report yet. It loads when the app is open with a connection.</p>`:!al.length&&!co.length?`<ul class="rdl">${li(lv.status)}</ul>`:""}
   <p class="note" style="color:var(--soft)">From CDOT's COtrip, checked every 10 minutes while the app is open</p>
   <div class="btns" style="margin-top:16px"><a class="btn sec" href="${esc(r.link)}" target="_blank" rel="noopener">COtrip Map</a><button type="button" class="btn sec" id="sheetX">Done</button></div></div>`)};
-const wxGlance=x=>{const v=WX.d[x.date]||(WXL.d&&WXL.d[x.date]);return v&&x.date>=ymd(new Date())?`<span class="wxs" aria-label="${esc(WXW[v.code]?WXW[v.code]+", high ":"High ")}${v.hi}°">${v.hi}°</span>`:""};
+const wxGlance=x=>{const v=WX.d[x.date]||(WXL.d&&WXL.d[x.date]);return v&&x.date>=ymd(new Date())?`<span class="wxs" aria-label="${esc(omSky(v)?omSky(v)+", high ":"High ")}${v.hi}°">${v.hi}°</span>`:""};
 
 /* LEAVE-BY: typical drive (from the data) until a live-traffic number comes in on the day */
 const tfm=new Intl.DateTimeFormat("en-US",{timeZone:"America/Denver",hour:"numeric",minute:"2-digit"});
