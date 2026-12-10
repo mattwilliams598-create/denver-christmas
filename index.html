@@ -2924,7 +2924,8 @@ const draw=()=>{
 };
 /* tapping a stop on the map opens a sheet with that day's summary, right where you are */
 let sheetOpen=false,sheetFrom=null;
-const openSheet=i=>{const x=days[i];sheetFrom=document.activeElement;sheetIx=null;$("sheet").classList.remove("plain");
+const openSheet=i=>{const x=days[i];if(!sheetOpen){sheetFrom=document.activeElement;SHEETY=scrollY}   /* remember where the page was, so closing returns here and not to an older sheet's spot */
+ sheetIx=null;$("sheet").classList.remove("plain");
  const items=x.ev.slice(0,4).map(e=>`<li class="row"><span class="tm${e.at?"":" slot"}">${e.at?clock(e.at):esc(e.when||"")}</span><span class="tx"><b>${esc(e.show||e.label)}</b></span></li>`).join("");
  $("sheetBody").innerHTML=`<div class="sart">${art(x.art,"art",x.t)}</div><div class="pad" style="padding-bottom:4px"><p class="dk">${esc(dayLabel(x))}${i===todayIdx?" · Today":""}</p><h2 class="fest dtitle" id="sheetT">${esc(x.t)}</h2></div><ul class="list sched">${items}</ul>${x.ev.length>4?`<p class="note" style="padding:0 16px">And ${x.ev.length-4} more</p>`:""}<div class="btns pad" style="padding-top:6px"><a class="btn" href="#day-${x.date.slice(-2)}" id="sheetGo">See Full Day</a><button class="btn sec" type="button" id="sheetX">Close</button></div>`;
  $("sheetBg").classList.add("on");$("sheet").classList.add("on");$("sheet").setAttribute("aria-hidden","false");sheetOpen=true;document.documentElement.classList.add("lock");setBar(barMax(),true);
