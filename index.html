@@ -116,6 +116,7 @@ h1,h2,h3,p{margin:0}
 .wx b{color:var(--ink);font-weight:600}
 button.wxal{width:100%;font:inherit;font-size:.84rem;text-align:left;background:none;border:0;border-top:.5px solid var(--sep);cursor:pointer;-webkit-tap-highlight-color:transparent}
 button.wxal span:first-of-type{flex:1}button.wxal .chev{flex:none;color:var(--soft);font-size:1.15rem;line-height:1}
+button.wxrd{width:100%;font:inherit;font-size:.84rem;text-align:left;background:none;border:0;border-top:.5px solid var(--sep);cursor:pointer;color:var(--soft);-webkit-tap-highlight-color:transparent}button.wxrd>span:first-of-type{flex:1;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}button.wxrd .rchev{flex:none;color:var(--soft);font-size:1.15rem;line-height:1}.rdl{list-style:none;margin:4px 0 0;padding:0}.rdl li{padding:9px 0;border-top:.5px solid var(--sep);font-size:.95rem}.rdl li:first-child{border-top:0}.rdl .bad{color:var(--tint);font-weight:600}.rdl .go{color:var(--go);font-weight:600}.rdl .ok{color:var(--ok);font-weight:600}.wxrd .s{font-weight:600}.wxrd .s.bad{color:var(--tint)}.wxrd .s.go{color:var(--go)}.wxrd .s.ok{color:var(--ok)}
 button.wxal.adv,button.wxal.adv b{color:var(--go)}button.wxal.warn,button.wxal.warn b{color:var(--tint)}
 .wxs{display:inline-flex;align-items:center;gap:4px;color:var(--soft);font-weight:600;font-size:.9rem;font-variant-numeric:tabular-nums}
 .wxs svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -2328,6 +2329,7 @@ document.addEventListener("click",ev=>{const t=ev.target;
  const gb=t.closest("[data-gback]");if(gb){const n=gb.dataset.gback;gb.disabled=true;(async()=>{try{const r=await fetch(RSVP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({person:me,restoreGuest:n,people:[...people.map(p=>p.name),n],plans:allPlans()})});applyRS(await r.json())}catch(err){gb.disabled=false}})();return}
  const pe=t.closest("[data-person]");if(pe){openPerson(pe.dataset.person);return}
  const wa=t.closest("[data-wxal]");if(wa){openAlert(wa.dataset.wxal);return}
+ const rb=t.closest("[data-road]");if(rb){openRoad(rb.dataset.road);return}
  if(t.closest("[data-idea]")){openIdea();return}
  const isv=t.closest("[data-ideasave]");if(isv){saveIdea(isv.dataset.ideasave||null);return}
  const idl=t.closest("[data-idel]");if(idl){removeIdea(idl.dataset.idel);return}
@@ -2440,6 +2442,15 @@ const openAlert=id=>{const a=NW.alerts.find(a=>a.id===id);if(!a)return;sheetIx=n
   ${a.what?`<p class="note">${para(a.what)}</p>`:""}${a.todo?`<p class="note"><b>What to do:</b> ${esc(a.todo.replace(/\n/g," "))}</p>`:""}
   <p class="note" style="color:var(--soft)">From the National Weather Service${a.from?` (${esc(a.from.replace(/^NWS /,""))})`:""}</p>
   <div class="btns" style="margin-top:16px"><button type="button" class="btn sec" id="sheetX">Done</button></div></div>`)};
+// a mountain road's full report: what's in effect (closures, chain or traction law), then the surface on each stretch
+const openRoad=date=>{const x=days.find(d=>d.date===date);if(!x||!x.roads)return;sheetIx=null;const r=x.roads,v=ROADS.r[roadId(r.route)],lv=liveRoad(r,date);
+ const li=t=>`<li class="${roadSev(t)}">${esc(t)}</li>`,al=lv&&v.alerts||[],co=lv&&v.conditions||[];
+ showSheet(`<div class="pad dsheet"><p class="dk">${lv?"COtrip · "+esc(lv.when):"Road conditions"}</p><h2 class="fest dtitle" id="sheetT">${esc(r.route)}</h2>
+  ${al.length?`<p class="lbl">In effect</p><ul class="rdl">${al.map(li).join("")}</ul>`:""}
+  ${co.length?`<p class="lbl">Road surface</p><ul class="rdl">${co.map(li).join("")}</ul>`:""}
+  ${!lv?`<p class="note">No current report yet. It loads when the app is open with a connection.</p>`:!al.length&&!co.length?`<p class="note">${esc(lv.status)}</p>`:""}
+  <p class="note" style="color:var(--soft)">From CDOT's COtrip, checked every 10 minutes while the app is open</p>
+  <div class="btns" style="margin-top:16px"><a class="btn sec" href="${esc(r.link)}" target="_blank" rel="noopener">COtrip map</a><button type="button" class="btn sec" id="sheetX">Done</button></div></div>`)};
 const wxGlance=x=>{const v=WX.d[x.date]||(WXL.d&&WXL.d[x.date]);return v&&x.date>=ymd(new Date())?`<span class="wxs" aria-label="${esc(WXW[v.code]?WXW[v.code]+", high ":"High ")}${v.hi}°">${v.hi}°</span>`:""};
 
 /* LEAVE-BY: typical drive (from the data) until a live-traffic number comes in on the day */
@@ -2500,17 +2511,17 @@ const refreshTraffic=async()=>{if(!PUSH_URL||todayIdx<0||document.hidden||Date.n
 const roadId=r=>/US-?\s?40/i.test(r||"")?"us40-berthoud":/US-?\s?36/i.test(r||"")?"us36-estes":"";
 let ROADS=store.get("dc-roads",{t:0,r:{}}),roadsT=0;
 const refreshRoads=async()=>{if(!PUSH_URL||document.hidden||Date.now()-roadsT<10*6e4)return;
- const today=ymd(new Date()),soon=ymd(new Date(Date.now()+3*864e5));
- if(!days.some(x=>x.roads&&x.date>=today&&x.date<=soon))return;roadsT=Date.now();
+ const today=ymd(new Date());
+ if(!days.some(x=>x.roads&&x.date>=today))return;roadsT=Date.now();   /* any mountain day still ahead: show what the road is like now */
  try{const r=await fetch(PUSH_URL.replace(/\/+$/,"")+"/roads",{cache:"no-store"});if(!r.ok)return;const j=await r.json();if(!j.ok||!j.roads)return;
   ROADS={t:Date.now(),r:j.roads};store.set("dc-roads",ROADS);rerender()}catch(e){}};
 // red for a closure, amber for chain or traction law, snow or ice, green when dry
 const roadSev=t=>/clos/i.test(t)?"bad":/chain|traction|avalanche|snow|ice|icy|packed|slick/i.test(t)?"go":/dry|no problems/i.test(t)?"ok":"";
-// the live line for a day's road: only today or tomorrow, and only when the last check is under 45 minutes old
+// the live line for a day's road: any day still ahead, only when the last check is under 45 minutes old; past today+1 it's marked "Right now"
 const liveRoad=(r,date)=>{const v=ROADS.r[roadId(r.route)];if(!v||!v.status||Date.now()-ROADS.t>45*6e4)return null;
- if(date<ymd(new Date())||date>ymd(new Date(Date.now()+864e5)))return null;
+ if(date<ymd(new Date()))return null;const ahead=date>ymd(new Date(Date.now()+864e5));
  const t0=new Date(v.reported||ROADS.t),t=isNaN(t0)?new Date(ROADS.t):t0,same=ymd(t)===ymd(new Date());   // (a report time that can't be read is taken as when we fetched it)
- return {status:v.status,when:(same?"":new Intl.DateTimeFormat("en-US",{timeZone:"America/Denver",month:"short",day:"numeric"}).format(t)+", ")+tf(t)}};
+ return {status:v.status,ahead,when:(same?"":new Intl.DateTimeFormat("en-US",{timeZone:"America/Denver",month:"short",day:"numeric"}).format(t)+", ")+tf(t)}};
 
 /* FLIGHTS: live status from the Worker (FlightAware or AeroDataBox, up to every minute near landing), with live.json (the hourly backup) filling any flight it hasn't got */
 let LIVE={flights:{}},flT=0;
@@ -2602,7 +2613,8 @@ const dayBody=(x,isToday,now,wk)=>{
   let cls="",next=false;
   if(isToday&&e.at){const t=+at(x.date,effHM(x,e)),end=Math.max(effEnd(x,e),t+45*6e4);if(t<=now)cls=now<end?"now":"done";else if(!nextDone){next=true;nextDone=true}}
   return evRow(e,{dir,cls,next,x})+grpFoot(x,e)}).join("")}</ul>`+wxLine(x);
- if(x.roads){const r=x.roads;o+=`<p class="lbl">Road conditions</p><ul class="list"><li class="row"><span class="tx"><b>${esc(r.route)}</b><small>${(lv=>lv?`<span class="rd ${roadSev(lv.status)}">${esc(lv.status)}</span>COtrip · ${esc(lv.when)}`:r.status?esc(r.status)+(r.checked?` · checked ${esc(r.checked)}`:""):"Live conditions and cameras from CDOT")(liveRoad(r,x.date))}</small></span><span class="acts mini"><a class="ib" href="${esc(r.link)}" target="_blank" rel="noopener" aria-label="Live road conditions for ${esc(r.route)}">${I.road}</a></span></li></ul>`}
+ if(x.roads&&x.date>=ymd(new Date())){const r=x.roads,lv=liveRoad(r,x.date);   /* (gone once the day is over) */   /* one compact row under the weather; tapping it opens this road's full COtrip report */
+  o+=`<button type="button" class="wx wxrd" data-road="${escA(x.date)}" aria-label="${escA(r.route)}: ${escA(lv?lv.status+", "+lv.when:"road conditions")}">${I.road}<span><b>${esc((r.route.match(/US-?\s?\d+/i)||[r.route])[0])}</b> · ${lv?`<span class="s ${roadSev(lv.status)}">${esc(lv.status)}</span> · ${esc(lv.when)}`:r.status?esc(r.status):"Conditions from COtrip"}</span><span class="rchev" aria-hidden="true">›</span></button>`}
  if(x.options.length)o+=`<p class="lbl">${esc(x.optTitle||"Options")}</p><ul class="list">${x.options.map(optRow).join("")}</ul>`;
  const extra=[...x.notes];if(x.dinner)extra.unshift(`Dinner: ${x.dinner}`);
  if(extra.length)o+=`<div class="foot">${extra.map(t=>`<p>${esc(t)}</p>`).join("")}</div>`;
@@ -2920,7 +2932,7 @@ setInterval(()=>refreshRsvp(),2500);
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.12.09-113";
+const APP_VERSION="2026.12.09-114";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
