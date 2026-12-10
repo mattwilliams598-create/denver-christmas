@@ -116,7 +116,8 @@ h1,h2,h3,p{margin:0}
 .wx b{color:var(--ink);font-weight:600}
 button.wxal{width:100%;font:inherit;font-size:.882rem;text-align:left;background:none;border:0;border-top:.5px solid var(--sep);cursor:pointer;-webkit-tap-highlight-color:transparent}
 button.wxal span:first-of-type{flex:1}button.wxal .chev{flex:none;color:var(--soft);font-size:1.176rem;line-height:1}
-button.wxrd{width:100%;font:inherit;font-size:.882rem;text-align:left;background:none;border:0;border-top:.5px solid var(--sep);cursor:pointer;color:var(--soft);-webkit-tap-highlight-color:transparent}button.wxd{color:var(--soft)}.wxbig{font-size:2.6rem;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:4px}button.wxrd>span:first-of-type{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}button.wxrd .rchev{flex:none;color:var(--soft);font-size:1.176rem;line-height:1}.rdl{list-style:none;margin:4px 0 0;padding:0}.rdl li{padding:9px 0;border-top:.5px solid var(--sep);font-size:.941rem}.rdl li:first-child{border-top:0}.rdl .bad{color:var(--warn);font-weight:600}.rdl .go{color:var(--go);font-weight:600}.rdl .ok{color:inherit}.rdl .rdx{display:block;margin-top:3px;color:var(--soft);font-size:.882rem;line-height:1.35}.wxrd .s{font-weight:600}.wxrd .s.bad{color:var(--warn)}.wxrd .s.go{color:var(--go)}.wxrd .s.ok{color:inherit;font-weight:400}
+button.wxrd{width:100%;font:inherit;font-size:.882rem;text-align:left;background:none;border:0;border-top:.5px solid var(--sep);cursor:pointer;color:var(--soft);-webkit-tap-highlight-color:transparent}button.wxd{color:var(--soft)}.wxbig{font-size:2.6rem;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:4px}button.wxrd>span:first-of-type{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}button.wxrd .rchev{flex:none;color:var(--soft);font-size:1.176rem;line-height:1}.rdl{list-style:none;margin:4px 0 0;padding:0}.rdl li{padding:9px 0;border-top:.5px solid var(--sep);font-size:.941rem}.rdl li:first-child{border-top:0}.rdl .bad{color:var(--warn);font-weight:600}.rdl .go{color:var(--go);font-weight:600}.rdl .ok{color:inherit}.rdl li.kv{display:flex;justify-content:space-between;align-items:baseline;gap:16px}.rdl li.kv>span:last-child{color:var(--soft);text-align:right}.wxsec .lbl{border-top:0;padding-top:16px;padding-bottom:2px}
+.rdl .rdx{display:block;margin-top:3px;color:var(--soft);font-size:.882rem;line-height:1.35}.wxrd .s{font-weight:600}.wxrd .s.bad{color:var(--warn)}.wxrd .s.go{color:var(--go)}.wxrd .s.ok{color:inherit;font-weight:400}
 button.wxal.adv,button.wxal.adv b{color:var(--go)}button.wxal.warn,button.wxal.warn b{color:var(--warn)}
 .wxs{display:inline-flex;align-items:center;gap:4px;color:var(--soft);font-weight:600;font-size:.882rem;font-variant-numeric:tabular-nums}
 .wxs svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -2423,19 +2424,28 @@ const wxKind=c=>c==null?"therm":c<=1?"sun":c===2?"part":c<=48?"cloud":((c>=71&&c
 const WXW={0:"Clear",1:"Mostly sunny",2:"Partly cloudy",3:"Cloudy",45:"Fog",48:"Fog",51:"Drizzle",53:"Drizzle",55:"Drizzle",56:"Freezing drizzle",57:"Freezing drizzle",61:"Light rain",63:"Rain",65:"Heavy rain",66:"Freezing rain",67:"Freezing rain",71:"Light snow",73:"Snow",75:"Heavy snow",77:"Snow",80:"Showers",81:"Showers",82:"Heavy showers",85:"Snow showers",86:"Heavy snow showers",95:"Thunderstorms",96:"Thunderstorms",99:"Thunderstorms"};
 const ymd=d=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Denver"}).format(d);
 const OM_MODELS=["ncep_nbm_conus","gfs_seamless"];
-const OM="https://api.open-meteo.com/v1/forecast?daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,snowfall_sum,wind_speed_10m_max&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=America%2FDenver&models="+OM_MODELS.join(",");
+const OM="https://api.open-meteo.com/v1/forecast?daily=weather_code,cloud_cover_mean,temperature_2m_max,temperature_2m_min,precipitation_probability_max,snowfall_sum,wind_speed_10m_max&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=America%2FDenver&models="+OM_MODELS.join(",");
 // with two models Open-Meteo names each series by model (temperature_2m_max_ncep_nbm_conus); take the blend's value, else the GFS's
 const omPick=(res,date)=>{const D=res&&res.daily;if(!D)return null;const i=D.time.indexOf(date);if(i<0)return null;
  const g=k=>{for(const m of OM_MODELS){const a=D[k+"_"+m]||D[k];if(a&&a[i]!=null)return a[i]}return null};
  const hi=g("temperature_2m_max"),lo=g("temperature_2m_min");if(hi==null||lo==null)return null;
  const src=OM_MODELS.find(m=>{const a=D["temperature_2m_max_"+m];return a&&a[i]!=null})||OM_MODELS[0];   // which model it came from
- return {src,hi:Math.round(hi),lo:Math.round(lo),code:g("weather_code"),pop:g("precipitation_probability_max"),snow:g("snowfall_sum")||0,wind:Math.round(g("wind_speed_10m_max")||0)}};
-/* Open-Meteo's daily weather code is the worst single hour of the day, so a model that shows a few flakes for one hour labels the whole day
-   "Light snow" even when the chance of any snow is low. Below a 30% chance, say it the way the chance does, so the two never disagree. */
+ return {src,hi:Math.round(hi),lo:Math.round(lo),code:g("weather_code"),pop:g("precipitation_probability_max"),cloud:g("cloud_cover_mean"),snow:g("snowfall_sum")||0,wind:Math.round(g("wind_speed_10m_max")||0)}};
+/* Words for a day's weather, the way the National Weather Service writes them, so the row, the card and the number never disagree.
+   Open-Meteo's daily weather code is the worst single hour of the day, so it isn't used for the sky. The chance decides whether
+   snow or rain is mentioned at all (under 20% it isn't: 20% "slight chance", 30-50% "chance", 60-70% "likely", 80%+ plain),
+   and below that the sky comes from cloud cover (0-6% sunny, 7-31% mostly sunny, 32-69% partly cloudy, 70-94% mostly cloudy, else cloudy). */
+const SKYC=c=>c==null?"":c<=6?"Sunny":c<=31?"Mostly sunny":c<=69?"Partly cloudy":c<=94?"Mostly cloudy":"Cloudy";
+const SKYK=c=>c<=31?"sun":c<=69?"part":"cloud";
 const omType=v=>{const k=wxKind(v.code);return v.snow>0||k==="snow"||v.hi<=34?"snow":k==="rain"||v.lo>=33?"rain":"rain or snow"};
-const omWet=v=>{const k=wxKind(v.code);return k==="snow"||k==="rain"};
-const omSky=v=>omWet(v)&&v.snow<0.1&&v.pop!=null&&v.pop<30?`Slight chance of ${omType(v)}`:(WXW[v.code]||"");
-const omIcon=v=>omWet(v)&&v.snow<0.1&&v.pop!=null&&v.pop<30?"cloud":wxKind(v.code);
+const codeWet=v=>{const k=wxKind(v.code);return k==="snow"||k==="rain"};
+const omWet=v=>v.pop==null?codeWet(v):v.pop>=20||v.snow>=0.1;
+const omSky=v=>{const t=omType(v),p=v.pop;
+ if(p==null)return WXW[v.code]||SKYC(v.cloud);
+ if(omWet(v))return p>=80?(codeWet(v)&&WXW[v.code]||cap(t)):p>=60?`${cap(t)} likely`:p>=30?`Chance of ${t}`:`Slight chance of ${t}`;
+ return SKYC(v.cloud)||(codeWet(v)?`${cap(t)} unlikely`:WXW[v.code]||"")};
+const omIcon=v=>omWet(v)?(codeWet(v)?wxKind(v.code):omType(v)==="snow"?"snow":"rain"):v.cloud!=null?SKYK(v.cloud):codeWet(v)?"cloud":wxKind(v.code);
+const inches=n=>n<1?"Under 1 in":`${Math.round(n)} in`;
 const tripFirst=days[0].date,tripLast=days[days.length-1].date;
 let wxBusy=false,nwBusy=false;
 const refreshNws=async()=>{if(nwBusy||document.hidden||!PUSH_URL||Date.now()-NW.t<15*6e4)return;
@@ -2499,37 +2509,39 @@ const wxLine=x=>{const w=x.wx;if(!w)return "";const {n,v,f}=wxPick(x);
  const row=(icon,main,rest)=>`<button type="button" class="wx wxrd wxd" data-wxd="${escA(x.date)}" aria-label="Weather details for ${escA(w.n)}">${icon}<span><b>${esc(main)}</b>${rest?` · ${esc(rest)}`:""}</span><span class="rchev" aria-hidden="true">›</span></button>`;
  const al=alertsFor(x).map(a=>`<button type="button" class="wx wxal ${alertSev(a)}" data-wxal="${escA(a.id)}">${ALERTI}<span><b>${esc(a.event)}</b> · ${esc(whenEnds(a))}</span><span class="rchev" aria-hidden="true">›</span></button>`).join("");
  /* one line, the most useful first: temperatures, the sky, then snow (or the chance of it); the rest is a tap away */
- if(n)return row(WXI[n.kind]||WXI.therm,n.lo!=null?`${n.hi}° / ${n.lo}°`:`High ${n.hi}°`,[n.sky,n.snow?n.snow:n.pop>=40?`${n.pop}% chance`:""].filter(Boolean).join(" · "))+al;
- if(v){const pt=omType(v);
-  return row(WXI[omIcon(v)],`${v.hi}° / ${v.lo}°`,[omSky(v),v.snow>=0.5?`${v.snow<1?"under 1":Math.round(v.snow)} in of snow`:v.pop>=40?`${v.pop}% chance of ${pt}`:""].filter(Boolean).join(" · "))+al}
+ if(n)return row(WXI[n.kind]||WXI.therm,n.lo!=null?`${n.hi}° / ${n.lo}°`:`High ${n.hi}°`,[n.sky,n.snow||""].filter(Boolean).join(" · "))+al;
+ if(v)return row(WXI[omIcon(v)],`${v.hi}° / ${v.lo}°`,[omSky(v),v.snow>=0.5?inches(v.snow)+" of snow":""].filter(Boolean).join(" · "))+al;
  const lr=x.date>=ymd(new Date())&&WXL.d&&WXL.d[x.date];
  if(lr)return row(WXI[wxKind(lr.code)],`${lr.hi}° / ${lr.lo}°`,lr.snow>=1?`About ${Math.round(lr.snow)} in of snow`:lr.pop>=20?`${lr.pop}% chance of ${lr.snowy?"snow":"rain"}`:"Early outlook")+al;
  if(f)return row(WXI.therm,wxText(f),"")+al;
  return (w.typ?row(WXI.therm,`${w.typ[0]}° / ${w.typ[1]}°`,"Typical"):"")+al};
 // a day's weather in full: daytime and night, the top of the mountain, alerts, and what's typical, with where it comes from
 const openWx=date=>{const x=days.find(d=>d.date===date),w=x&&x.wx;if(!w)return;sheetIx=null;const {n,v,lr,f}=wxPick(x),al=alertsFor(x);
- const pct=(p,t)=>p>=10?`${p}% chance of ${t}`:"",li=(k,a)=>{a=a.filter(Boolean);return a.length?`<li><b>${esc(k)}</b><small class="rdx">${esc(a.join(" · "))}</small></li>`:""};
- let head="",sub="",src="",L=[];
+ /* the card: the big temperatures and the same words as the row, then grouped label and value rows with the numbers behind them (no sentence says the words again) */
+ const kv=(k,val)=>val?`<li class="kv"><span>${esc(k)}</span><span>${esc(val)}</span></li>`:"",
+  sec=(t,rows)=>{rows=rows.filter(Boolean).join("");return rows?`<p class="lbl">${esc(t)}</p><ul class="rdl">${rows}</ul>`:""},
+  chance=(p,t)=>p!=null&&p>0?kv(`Chance of ${t}`,`${p}%`):"",wind=m=>m>=10?kv("Wind",`Up to ${m} mph`):"";
+ let head="",sub="",src="",S=[];
  if(n){const t=w.top&&nwsOf(w.top,date);head=n.lo!=null?`${n.hi}° / ${n.lo}°`:`High ${n.hi}°`;sub=n.sky;
   const pk=n.kind==="snow"||n.hi<=34?"snow":n.kind==="rain"?"rain":"rain or snow";
-  L.push(li("Daytime",[pct(n.pop,pk)||(/snow|rain|shower|drizzle|sleet|flurr|storm/i.test(n.sky||"")?"":"No snow or rain expected"),n.snow&&`${n.snow} of snow`,n.wind>=10&&`wind to ${n.wind} mph`]));
-  if(n.lo!=null)L.push(li("Tonight",[n.nsky,pct(n.npop,n.lo<=32?"snow":pk),n.nsnow&&`${n.nsnow} of snow`]));
-  if(t)L.push(li("At the top",[`${t.lo!=null?t.lo+"° to ":"high "}${t.hi}°`,t.wind>=10&&`wind to ${t.wind} mph`]));
+  S.push(sec(n.lo!=null?"Daytime":"Today",[chance(n.pop,pk),kv("Snowfall",n.snow),wind(n.wind)]));
+  if(n.lo!=null)S.push(sec("Tonight",[kv("Conditions",n.nsky),chance(n.npop,n.lo<=32?"snow":pk),kv("Snowfall",n.nsnow)]));
+  if(t)S.push(sec("At the top",[kv("Temperature",`${t.lo!=null?t.lo+"° to ":"High "}${t.hi}°`),wind(t.wind)]));
   src="National Weather Service forecast"}
  else if(v){const pt=omType(v);head=`${v.hi}° / ${v.lo}°`;sub=omSky(v);
-  L.push(li("Forecast",[v.pop==null?"":pct(v.pop,pt)||(omWet(v)?`Under 10% chance of ${pt}`:"No snow or rain expected"),v.snow>=0.5&&`${v.snow<1?"under 1":Math.round(v.snow)} in of snow`,v.wind>=10&&`wind to ${v.wind} mph`]));
-  if(v.top)L.push(li("At the top",[`${v.top.lo}° to ${v.top.hi}°`]));
-  src="Forecast from a blend of weather models (Open-Meteo); it firms up as the day gets closer"}
+  S.push(sec("Details",[v.pop!=null?kv(`Chance of ${pt}`,`${v.pop}%`):"",v.snow>=0.1?kv("Snowfall",inches(v.snow)):"",v.cloud!=null&&omWet(v)?kv("Sky",SKYC(v.cloud)):"",wind(v.wind)]));
+  if(v.top)S.push(sec("At the top",[kv("Temperature",`${v.top.lo}° to ${v.top.hi}°`)]));
+  src="Forecast from NOAA's blend of weather models, through Open-Meteo. It firms up as the day gets closer"}
  else if(lr){head=`${lr.hi}° / ${lr.lo}°`;sub="Early outlook";
-  L.push(li("Outlook",[lr.snow>=1?`about ${Math.round(lr.snow)} in of snow`:pct(lr.pop,lr.snowy?"snow":"rain")]));
+  S.push(sec("Outlook",[lr.pop!=null?kv(`Chance of ${lr.snowy?"snow":"rain"}`,`${lr.pop}%`):"",lr.snow>=1?kv("Snowfall",`About ${Math.round(lr.snow)} in`):""]));
   src="Long-range outlook, the average of many model runs. Expect it to change"}
  else if(f){head=wxText(f);src="Trip planning forecast"}
- if(w.typ&&head)L.push(li(`Typical for ${new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",timeZone:"UTC"}).format(new Date(date+"T12:00:00Z"))}`,[`${w.typ[0]}° / ${w.typ[1]}°`]));
+ if(w.typ&&head)S.push(sec(`Typical for ${new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",timeZone:"UTC"}).format(new Date(date+"T12:00:00Z"))}`,[kv("High / low",`${w.typ[0]}° / ${w.typ[1]}°`)]));
  if(!head&&w.typ){head=`${w.typ[0]}° / ${w.typ[1]}°`;sub="Typical";src="No forecast reaches this day yet, so this is what's typical"}
  showSheet(`<div class="pad dsheet"><p class="dk">${esc(dayLabel(x))} · ${esc(w.n)}</p><h2 class="dtitle wxbig" id="sheetT">${esc(head)}</h2>${sub?`<p class="note" style="margin-top:2px">${esc(sub)}</p>`:""}
   ${al.map(a=>`<button type="button" class="wx wxal ${alertSev(a)}" data-wxal="${escA(a.id)}" style="margin-top:12px;border-radius:12px;border:0;background:var(--card2)">${ALERTI}<span><b>${esc(a.event)}</b> · ${esc(whenEnds(a))}</span><span class="rchev" aria-hidden="true">›</span></button>`).join("")}
-  <ul class="rdl" style="margin-top:12px">${L.join("")}</ul>
-  <p class="note" style="color:var(--soft)">${esc(src)}</p>
+  <div class="wxsec">${S.join("")}</div>
+  <p class="note" style="color:var(--soft);margin-top:12px">${esc(src)}</p>
   <div class="btns" style="margin-top:16px"><a class="btn sec" href="https://forecast.weather.gov/MapClick.php?lat=${w.lat}&lon=${w.lon}" target="_blank" rel="noopener">weather.gov</a><button type="button" class="btn sec" id="sheetX">Done</button></div></div>`)};
 const openAlert=id=>{const a=NW.alerts.find(a=>a.id===id);if(!a)return;sheetIx=null;
  const para=t=>esc(t).replace(/\n{2,}/g,"</p><p class=\"note\">").replace(/\n/g," ").replace(/\* ([A-Z ]+)\.\.\./g,"<b>$1:</b> ").replace(/<b>([A-Z ]+):<\/b>/g,(m,w)=>`<b>${w.charAt(0)+w.slice(1).toLowerCase()}:</b>`);
