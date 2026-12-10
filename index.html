@@ -2442,12 +2442,20 @@ const openAlert=id=>{const a=NW.alerts.find(a=>a.id===id);if(!a)return;sheetIx=n
   ${a.what?`<p class="note">${para(a.what)}</p>`:""}${a.todo?`<p class="note"><b>What to do:</b> ${esc(a.todo.replace(/\n/g," "))}</p>`:""}
   <p class="note" style="color:var(--soft)">From the National Weather Service${a.from?` (${esc(a.from.replace(/^NWS /,""))})`:""}</p>
   <div class="btns" style="margin-top:16px"><button type="button" class="btn sec" id="sheetX">Done</button></div></div>`)};
+// short explainers for the legal statuses, from CDOT (codot.gov/travel/winter-driving/tractionlaw and /colorado-chain-law); only the ones on this road's report are shown
+const ROADLAW=[
+ [/traction/i,"Traction law","Every car needs one of these: tires with at least 3/16\u2033 of tread rated all-weather, winter tires (mountain-snowflake, M+S or M/S), or chains or an approved traction device such as an AutoSock in the car. Fine $133, or $657 if a car without them blocks a lane."],
+ [/chain/i,"Chain law","The step before CDOT closes the road. Every passenger vehicle, including AWD and 4WD, must have chains or an approved traction device on at least two drive tires.",t=>!/commercial|truck|cmv/i.test(t)],
+ [/chain/i,"Commercial chain law","Trucks and other commercial vehicles must chain up. It doesn't apply to cars.",t=>/commercial|truck|cmv/i.test(t)],
+ [/clos/i,"Closed","CDOT has shut the road, often for avalanche work or plowing. Wait for it to reopen or take another route."]];
+const roadLaws=ts=>ROADLAW.filter(([re,,,f])=>ts.some(t=>re.test(t)&&(!f||f(t))));
 // a mountain road's full report: what's in effect (closures, chain or traction law), then the surface on each stretch
 const openRoad=date=>{const x=days.find(d=>d.date===date);if(!x||!x.roads)return;sheetIx=null;const r=x.roads,v=ROADS.r[roadId(r.route)],lv=liveRoad(r,date);
  const li=t=>`<li class="${roadSev(t)}">${esc(t)}</li>`,al=lv&&v.alerts||[],co=lv&&v.conditions||[];
  showSheet(`<div class="pad dsheet"><p class="dk">${lv?"COtrip · "+esc(lv.when):"Road conditions"}</p><h2 class="fest dtitle" id="sheetT">${esc(r.route)}</h2>
   ${al.length?`<p class="lbl">In effect</p><ul class="rdl">${al.map(li).join("")}</ul>`:""}
   ${co.length?`<p class="lbl">Road surface</p><ul class="rdl">${co.map(li).join("")}</ul>`:""}
+  ${(L=>L.length?`<p class="lbl">What this means</p>${L.map(([,h,b])=>`<p class="note"><b>${esc(h)}:</b> ${esc(b)}</p>`).join("")}`:"")(lv?roadLaws([lv.status,...al,...co]):[])}
   ${!lv?`<p class="note">No current report yet. It loads when the app is open with a connection.</p>`:!al.length&&!co.length?`<p class="note">${esc(lv.status)}</p>`:""}
   <p class="note" style="color:var(--soft)">From CDOT's COtrip, checked every 10 minutes while the app is open</p>
   <div class="btns" style="margin-top:16px"><a class="btn sec" href="${esc(r.link)}" target="_blank" rel="noopener">COtrip map</a><button type="button" class="btn sec" id="sheetX">Done</button></div></div>`)};
@@ -2932,7 +2940,7 @@ setInterval(()=>refreshRsvp(),2500);
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.12.09-114";
+const APP_VERSION="2026.12.09-115";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
