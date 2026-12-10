@@ -116,7 +116,7 @@ h1,h2,h3,p{margin:0}
 .wx b{color:var(--ink);font-weight:600}
 button.wxal{width:100%;font:inherit;font-size:.84rem;text-align:left;background:none;border:0;border-top:.5px solid var(--sep);cursor:pointer;-webkit-tap-highlight-color:transparent}
 button.wxal span:first-of-type{flex:1}button.wxal .chev{flex:none;color:var(--soft);font-size:1.15rem;line-height:1}
-button.wxrd{width:100%;font:inherit;font-size:.84rem;text-align:left;background:none;border:0;border-top:.5px solid var(--sep);cursor:pointer;color:var(--soft);-webkit-tap-highlight-color:transparent}button.wxrd>span:first-of-type{flex:1;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}button.wxrd .rchev{flex:none;color:var(--soft);font-size:1.15rem;line-height:1}.rdl{list-style:none;margin:4px 0 0;padding:0}.rdl li{padding:9px 0;border-top:.5px solid var(--sep);font-size:.95rem}.rdl li:first-child{border-top:0}.rdl .bad{color:var(--tint);font-weight:600}.rdl .go{color:var(--go);font-weight:600}.rdl .ok{color:var(--ok);font-weight:600}.wxrd .s{font-weight:600}.wxrd .s.bad{color:var(--tint)}.wxrd .s.go{color:var(--go)}.wxrd .s.ok{color:var(--ok)}
+button.wxrd{width:100%;font:inherit;font-size:.84rem;text-align:left;background:none;border:0;border-top:.5px solid var(--sep);cursor:pointer;color:var(--soft);-webkit-tap-highlight-color:transparent}button.wxrd>span:first-of-type{flex:1;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}button.wxrd .rchev{flex:none;color:var(--soft);font-size:1.15rem;line-height:1}.rdl{list-style:none;margin:4px 0 0;padding:0}.rdl li{padding:9px 0;border-top:.5px solid var(--sep);font-size:.95rem}.rdl li:first-child{border-top:0}.rdl .bad{color:var(--tint);font-weight:600}.rdl .go{color:var(--go);font-weight:600}.rdl .ok{color:inherit}.rdl .rdx{display:block;margin-top:3px;color:var(--soft);font-size:.84rem;line-height:1.35}.wxrd .s{font-weight:600}.wxrd .s.bad{color:var(--tint)}.wxrd .s.go{color:var(--go)}.wxrd .s.ok{color:inherit;font-weight:400}
 button.wxal.adv,button.wxal.adv b{color:var(--go)}button.wxal.warn,button.wxal.warn b{color:var(--tint)}
 .wxs{display:inline-flex;align-items:center;gap:4px;color:var(--soft);font-weight:600;font-size:.9rem;font-variant-numeric:tabular-nums}
 .wxs svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -2451,12 +2451,13 @@ const ROADLAW=[
 const roadLaws=ts=>ROADLAW.filter(([re,,,f])=>ts.some(t=>re.test(t)&&(!f||f(t))));
 // a mountain road's full report: what's in effect (closures, chain or traction law), then the surface on each stretch
 const openRoad=date=>{const x=days.find(d=>d.date===date);if(!x||!x.roads)return;sheetIx=null;const r=x.roads,v=ROADS.r[roadId(r.route)],lv=liveRoad(r,date);
- const li=t=>`<li class="${roadSev(t)}">${esc(t)}</li>`,al=lv&&v.alerts||[],co=lv&&v.conditions||[];
+ const al=lv&&v.alerts||[],co=lv&&v.conditions||[],done=new Set();
+ const li=t=>{const L=roadLaws([t]).filter(l=>!done.has(l[1]));L.forEach(l=>done.add(l[1]));   /* each law explained once, under the first line that names it */
+  return `<li><span class="${roadSev(t)}">${esc(t)}</span>${L.map(([,,b])=>`<small class="rdx">${esc(b)}</small>`).join("")}</li>`};
  showSheet(`<div class="pad dsheet"><p class="dk">${lv?"COtrip · "+esc(lv.when):"Road conditions"}</p><h2 class="fest dtitle" id="sheetT">${esc(r.route)}</h2>
   ${al.length?`<p class="lbl">In effect</p><ul class="rdl">${al.map(li).join("")}</ul>`:""}
   ${co.length?`<p class="lbl">Road surface</p><ul class="rdl">${co.map(li).join("")}</ul>`:""}
-  ${(L=>L.length?`<p class="lbl">What this means</p>${L.map(([,h,b])=>`<p class="note"><b>${esc(h)}:</b> ${esc(b)}</p>`).join("")}`:"")(lv?roadLaws([lv.status,...al,...co]):[])}
-  ${!lv?`<p class="note">No current report yet. It loads when the app is open with a connection.</p>`:!al.length&&!co.length?`<p class="note">${esc(lv.status)}</p>`:""}
+  ${!lv?`<p class="note">No current report yet. It loads when the app is open with a connection.</p>`:!al.length&&!co.length?`<ul class="rdl">${li(lv.status)}</ul>`:""}
   <p class="note" style="color:var(--soft)">From CDOT's COtrip, checked every 10 minutes while the app is open</p>
   <div class="btns" style="margin-top:16px"><a class="btn sec" href="${esc(r.link)}" target="_blank" rel="noopener">COtrip map</a><button type="button" class="btn sec" id="sheetX">Done</button></div></div>`)};
 const wxGlance=x=>{const v=WX.d[x.date]||(WXL.d&&WXL.d[x.date]);return v&&x.date>=ymd(new Date())?`<span class="wxs" aria-label="${esc(WXW[v.code]?WXW[v.code]+", high ":"High ")}${v.hi}°">${v.hi}°</span>`:""};
@@ -2940,7 +2941,7 @@ setInterval(()=>refreshRsvp(),2500);
 </script>
 <script>
 /* app: offline copy; APP_VERSION is bumped with every update so phones pick up changes */
-const APP_VERSION="2026.12.09-115";
+const APP_VERSION="2026.12.09-116";
 if("serviceWorker" in navigator){addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js?v="+APP_VERSION).catch(()=>{})}catch(e){}})}
 </script>
 </body>
