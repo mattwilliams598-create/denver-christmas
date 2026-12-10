@@ -462,6 +462,7 @@ a.fl::after,p .lnk::after{content:"";position:absolute;inset:-13px -6px}
 .sbar .sc,.sbar .ss{min-height:44px;padding:0 8px;border:0;background:none;font:inherit;font-size:1rem;color:var(--tint);cursor:pointer}
 .sbar .ss{font-weight:600}.sbar .ss[disabled]{color:var(--soft)}
 .sheet.chrome .grab{top:6px}
+.grab{position:sticky;display:block;left:auto;margin:6px auto -11px}
 .sheet.chrome .sbar+.pad{padding-top:4px!important}
 .sheet .sxf{position:absolute;top:4px;right:8px;z-index:4;width:44px;height:44px;display:grid;place-items:center;border:0;background:none;padding:0;cursor:pointer;color:var(--soft)}
 .sheet .sxf span{width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:var(--fill);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
@@ -2301,8 +2302,7 @@ const openRsvp=ix=>{const {x,e}=byIx(ix);if(!e){if(sheetOpen&&sheetIx===ix){shee
  ${canAnswer(x,e)?`<p class="q">Are you going?</p><div class="seg" role="radiogroup" aria-label="Are you going?"><button type="button" role="radio" aria-checked="${!imOut}" data-ans="in" data-ix="${escA(ix)}">Going</button><button type="button" role="radio" aria-checked="${imOut}" data-ans="out" data-ix="${escA(ix)}">${gst?"Not Going":"Sitting Out"}</button></div>`:`<p class="note" style="margin-top:14px">You land after this one.</p>`}
  <div class="hd"><h3>Going</h3><span>${g.length}</span></div>${g.length?ppl(g):`<p class="note" style="margin-top:6px">No one yet</p>`}
  ${!(PROF[me]&&PROF[me].photo)?`<p class="note" style="margin-top:10px;font-size:.882rem">Help everyone spot you here. <button type="button" class="lnk" data-prof style="min-height:0;padding:0;font-size:inherit">Add Your Photo</button></p>`:""}
- ${o.length?`<div class="hd"><h3>Sitting Out</h3><span>${o.length}</span></div>${ppl(o,true)}`:""}
- ${no.length?`<div class="hd"><h3>Not Going</h3><span>${no.length}</span></div>${ppl(no,true)}`:""}
+ ${o.length+no.length?`<div class="hd"><h3>Not Going</h3><span>${o.length+no.length}</span></div>${ppl([...o,...no],true)}`:""}
  ${away.filter(n=>n!==me).length?`<p class="note" style="margin-top:16px;font-size:.882rem">${esc(listN(away.filter(n=>n!==me)))} ${away.filter(n=>n!==me).length===1?"hasn't":"haven't"} arrived yet.</p>`:""}
  <div class="btns" style="margin-top:20px">${w&&!grp?`<a class="btn" href="${escA(w.url)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}<button type="button" class="btn sec" id="sheetX">Done</button></div>
  ${(e.dinner||e.hostable)&&!dayPast(x)&&(iHost(x.date)||!dinOf(x.date))?`<p style="text-align:center;margin-top:6px"><button type="button" class="lnk" data-dclaim="${x.date}">${dinOf(x.date)?"Change dinner plans":"Claim Dinner"}</button></p>`:""}</div>`)};
