@@ -81,10 +81,29 @@ h1,h2,h3,p{margin:0}
 .tile .lab{display:block;font-weight:600;color:#eef4f0;margin-top:4px}
 .tile small{display:block;color:#b9cfc5;font-size:.882rem;margin-top:2px}
 
+/* Santa's night, Nice List, Venmo */
+.santabar{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:700}
+.santabar .snch{font-style:normal;color:var(--gold);font-weight:700}
+.santabar .sbt{animation:sbtIn .45s ease-out}
+@keyframes sbtIn{from{opacity:0;transform:translateY(4px)}}
+.sdotl{width:9px;height:9px;border-radius:50%;background:#ff5a52;box-shadow:0 0 0 0 rgba(255,90,82,.7);animation:sdot 1.6s infinite;flex:none}
+@keyframes sdot{70%{box-shadow:0 0 0 8px rgba(255,90,82,0)}100%{box-shadow:0 0 0 0 rgba(255,90,82,0)}}
+@media(prefers-reduced-motion:reduce){.sdotl,.santabar .sbt{animation:none}}
+.snight .sub{margin:2px 0 12px;color:var(--soft)}
+.snbox{background:radial-gradient(120% 100% at 50% 0%,#14324a 0%,#0a1626 60%,#060d18 100%);border-radius:16px;padding:10px 8px;overflow:hidden}
+.snmap{display:block;width:100%;height:auto}
+.snmap .gr line{stroke:rgba(255,255,255,.07);stroke-width:.4}
+.snmap .dt circle{fill:rgba(255,255,255,.3)}.snmap .dt circle.on{fill:#f5c451;filter:drop-shadow(0 0 1.5px rgba(245,196,81,.9))}
+.snmap .hm circle{fill:#ff6b6b;stroke:#fff;stroke-width:.8}.snmap .hm text{fill:#fff;font:700 7px -apple-system,system-ui,sans-serif}
+.snmap .sglow{fill:rgba(255,226,140,.28)}.snmap .sdot{fill:#fff6d8;filter:drop-shadow(0 0 3px #ffd56b)}
+.sngrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.sntile{background:var(--card2);border-radius:14px;padding:10px 12px;min-height:66px}
+.sntile small{display:block;color:var(--soft);font-size:.8235rem}.sntile b{display:block;font-size:1.176rem;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px}.sntile .s2{margin-top:1px}
+.vpill{display:inline-flex;align-items:center;min-height:30px;padding:0 12px;border-radius:999px;background:var(--tintbg);color:var(--tint);font-weight:600;font-size:.882rem;text-decoration:none;white-space:nowrap;position:relative;flex:none}.vpill::after{content:"";position:absolute;inset:-7px -4px}.vpill.done{background:var(--fill);color:var(--soft)}.vline{margin:8px 0 0}
 /* route + Santa */
 .routebox{position:relative;background:var(--pine)}
 .routebox.inset{margin:4px 16px 18px;border-radius:16px;overflow:hidden}
-.santabar{position:absolute;left:12px;right:12px;top:10px;z-index:2;pointer-events:none;background:rgba(8,28,23,.84);border:1px solid #2b5a49;border-radius:12px;padding:8px 12px;color:#eef2ee;font-size:.882rem;line-height:1.3;width:max-content;max-width:calc(100% - 24px)}
+.santabar{position:absolute;left:12px;right:12px;top:10px;z-index:2;text-align:left;font:inherit;cursor:pointer;background:rgba(8,28,23,.84);border:1px solid #2b5a49;border-radius:12px;padding:8px 12px;color:#eef2ee;font-size:.882rem;line-height:1.3;width:max-content;max-width:calc(100% - 24px)}
 .santabar[hidden]{display:none}
 .santabar span{font-variant-numeric:tabular-nums;color:#d9e7e0}
 .santabar b{color:var(--gold);font-weight:700;font-variant-numeric:tabular-nums}
@@ -489,7 +508,7 @@ a.fl::after,p .lnk::after{content:"";position:absolute;inset:-13px -6px}
     <div class="tile" id="tile" aria-live="polite"><b class="num" id="c1">--</b><span class="lab" id="l1">until Denver Christmas begins</span><small id="s1">Thu Dec 17, 7:30 PM · first plane lands</small></div>
   </header>
   <div class="routebox" id="routebox">
-    <p class="santabar" id="santabar" aria-live="polite">Santa</p>
+    <button type="button" class="santabar" id="santabar" data-santa aria-live="polite">Santa</button>
     <div class="routewrap" id="routewrap"><svg id="route" role="img" aria-label="The week as a route across the Front Range, with Santa's sleigh"></svg></div>
     <p class="hint">Tap a stop to see that day's plan</p>
   </div>
@@ -1907,6 +1926,7 @@ const openPerson=n=>{const p=people.find(q=>q.name===n);if(!p)return;sheetIx=nul
  const out=[],going=[];days.forEach(x=>{if(dayPast(x))return;x.ev.forEach(e=>{if(e.rsvp===false||!canRsvp(x,e)||anchorOf(x,e)!==e)return;const L=`${x.d}, ${x.n} · ${planName(e)}`;
   try{if(p.guest){const d=(e.dinner||e.hostable)&&dinOf(x.date);if(here(x,e).includes(n)&&!(d&&hostNames(d.host).includes(n)))going.push(L)}else if(!e.dinner&&(RS[evKey(x,e)]||[]).includes(n))out.push(L)}catch(err){}})});
  const mine=IDEAS.filter(d=>d.by===n).map(d=>d.title);
+
  const row=(k,v,extra)=>`<li class="row"><span class="tx"><small class="k">${esc(k)}</small>${v}</span>${extra?`<span class="acts mini">${extra}</span>`:""}</li>`;
  let rows="";
  if(f&&f.arrive)rows+=row("Arrives",`<b>${esc(f.arrive)}</b><small>${f.inFlight?flLink(f.inFlight):""}${f.pickup?(f.inFlight?" · ":"")+esc(f.pickup==="Rental car"?"Rental car":"Pickup: "+f.pickup):""}</small>`);
@@ -1934,10 +1954,17 @@ const CHEV='<svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 
 // iOS-style pop-up button: shows your answer, tap for Going / Sitting out
 const CHEVD='<svg class="chd" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>';
 const pillLabel=(x,e)=>{const n=membersOf(x,e).length,out=imOutOf(x,e);if(out&&isGuest(me))return "Not Going";return out?(n>1?`Sitting Out ${n===2?"both":"all "+n}`:"Sitting Out"):(n>2?`Going to all ${n}`:n===2?"Going to both":"Going")};
-const rsvpBits=(x,e,foot)=>{if(!rsvpOn()||!canRsvp(x,e)||(e.grp&&!foot))return "";const a=anchorOf(x,e),o=outOf(x,e),canAns=canAnswer(x,e);
+/* a paid reservation (its party line says "$X each"): if you're going and outside Matt's household, a small pill beside your answer
+   opens Venmo with Matt, your share and the plan filled in. Venmo still asks you to confirm. After you've opened it, it shows a check. */
+const VENMO_TO="mattwill96",VENMO_NAME="Matt";
+const vpill=(x,e)=>{const b=e&&BK[e.booking];if(!b||b.status!=="booked"||!me||hhOf(VENMO_NAME).includes(me)||dayPast(x))return "";const m=String(b.party||"").match(/\$\s?(\d+(?:\.\d{1,2})?)\s*each/i);if(!m)return "";
+ try{if(!goingOf(x,e).includes(me))return ""}catch(err){return ""}
+ const amt=(+m[1]).toFixed(2),done=(store.get("dc-venmo",{}))[b.id],u=`https://venmo.com/${VENMO_TO}?txn=pay&amount=${amt}&note=${encodeURIComponent(b.what||e.label)}`;
+ return `<a class="vpill${done?" done":""}" href="${escA(u)}" target="_blank" rel="noopener" data-venmo="${escA(b.id)}" aria-label="Venmo ${VENMO_NAME} $${amt} for ${escA(b.what||e.label)}">${done?"\u2713 ":""}Venmo $${amt}</a>`};
+const rsvpBits=(x,e,foot,wk)=>{if(!rsvpOn()||!canRsvp(x,e)||(e.grp&&!foot))return "";const a=anchorOf(x,e),o=outOf(x,e),canAns=canAnswer(x,e);
  const rest=o.length?rsvpRest(x,e):"";if(!canAns&&!rest)return "";
- return `${canAns?`<button type="button" class="gopill${imOutOf(x,e)?" out":""}" data-pill="${ixOf(x,a)}" aria-haspopup="menu" aria-expanded="false">${pillLabel(x,e)}${CHEVD}</button>`:""}${rest?`<span class="who">${esc(rest)}</span>`:""}`};
-const rsvpLine=(x,e,foot)=>{const b=rsvpBits(x,e,foot);return b?`<span class="rsvpl">${b}</span>`:""};
+ return `${canAns?`<button type="button" class="gopill${imOutOf(x,e)?" out":""}" data-pill="${ixOf(x,a)}" aria-haspopup="menu" aria-expanded="false">${pillLabel(x,e)}${CHEVD}</button>`:""}${wk?"":vpill(x,e)}${rest?`<span class="who">${esc(rest)}</span>`:""}`};   /* Venmo only on Today, not in Week */
+const rsvpLine=(x,e,foot,wk)=>{const b=rsvpBits(x,e,foot,wk);return b?`<span class="rsvpl">${b}</span>`:""};
 const upStrip=(x,e)=>{if(!rsvpOn()||!canRsvp(x,e))return "";const a=anchorOf(x,e),ix=ixOf(x,a),canAns=canAnswer(x,e),out=imOutOf(x,e);
  return `<div class="upr"><button type="button" class="upw" data-open="${ix}">${stack(goingOf(x,e))}<span class="t">${esc(rsvpRest(x,e))}</span></button>${canAns?`<button type="button" class="gopill${out?" out":""}" data-pill="${ix}" aria-haspopup="menu" aria-expanded="false">${pillLabel(x,e)}${CHEVD}</button>`:""}</div>`};
 let menuFor=null;
@@ -2400,6 +2427,8 @@ document.addEventListener("click",ev=>{const t=ev.target;
  const gk=t.closest("[data-gdelok]");if(gk){const n=gk.dataset.gdelok;closeSheet();(async()=>{try{const r=await fetch(RSVP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({person:me,removeGuest:n,people:people.filter(p=>p.name!==n).map(p=>p.name),plans:allPlans()})});applyRS(await r.json())}catch(err){}})();return}
  const gb=t.closest("[data-gback]");if(gb){const n=gb.dataset.gback;gb.disabled=true;(async()=>{try{const r=await fetch(RSVP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({person:me,restoreGuest:n,people:[...people.map(p=>p.name),n],plans:allPlans()})});applyRS(await r.json())}catch(err){gb.disabled=false}})();return}
  const pe=t.closest("[data-person]");if(pe){openPerson(pe.dataset.person);return}
+ if(t.closest("[data-santa]")){openSanta();return}
+ {const v=t.closest("[data-venmo]");if(v){const o=store.get("dc-venmo",{});o[v.dataset.venmo]=1;store.set("dc-venmo",o);setTimeout(rerender,600)}}
  const wa=t.closest("[data-wxal]");if(wa){openAlert(wa.dataset.wxal);return}
  const rb=t.closest("[data-road]");if(rb){openRoad(rb.dataset.road);return}
  const wd=t.closest("[data-wxd]");if(wd){openWx(wd.dataset.wxd);return}
@@ -2687,7 +2716,7 @@ const upCard=(u,now)=>{const {x,e,t}=u,p=e.dir?null:places[e.place],w=whereOf(e)
  let lv="";if(e.drive&&notMyPickup(x,e))lv=`<p class="uplv"><span>${pickupText(x,e)}</span></p>`;else if(e.drive){const L=leaveAt(x,e),dl=Math.round((L.t-now)/6e4);
   const head=u.tomorrow||dl>60?`${L.land?"Leave at":"Leave by"} ${tf(L.t)}`:dl>0?`Leave in ${dl} min`:"Leave now";
   lv=`<p class="uplv"><b${!u.tomorrow&&dl<=15?' class="soon"':""}>${head}</b><span class="${L.live?"livetag":""}">${L.land?(L.after?`When ${esc(L.after)} land${/ and /.test(L.after)?"":"s"} · `:"When the flight lands · "):""}${L.live?`${L.m} min in traffic now`:`About ${L.m} min drive`} from ${esc(fromName(origin(e)))}</span></p>`}
- return `<article class="card up"><div class="pad"><p class="dk">Up next · ${esc(when)}</p><h2 class="fest dtitle">${esc(e.show||e.label)}</h2>${p?`<p class="note">${esc(p.name)}${p.addr&&p.addr!==p.name?" · "+esc(p.addr):""}</p>`:e.dir&&dirText(e.dir)!==e.dir?`<p class="note">${esc(dirText(e.dir))}</p>`:""}${e.note?`<p class="note">${esc(e.note)}</p>`:""}${e.host?`<p class="hostp">${hostTag(x,e,"span")}</p>`:""}${e.allHands?`<p class="hostp"><span class="hostl on">${HANDS}<span>${esc(e.allHands)}</span></span></p>`:""}${evLegs(x,e).length?`<p class="upfl">${legLines(x,e)}</p>`:""}${(()=>{const o=e.who&&e.at?pickupGroup(x,e).filter(q=>q!==e):[];return o.map(q=>`<p class="note">${esc(q.who)} land${/ and /.test(q.who)?"":"s"} ${landOf(x,q)===landOf(x,e)?"at the same time":"at "+clock(landOf(x,q))}, same pickup</p>`).join("")})()}${lv}${upStrip(x,e)}<div class="btns">${w?`<a class="btn" href="${escA(w.url)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}${b&&b.link?`<a class="btn sec" href="${esc(b.link)}" target="_blank" rel="noopener">${b.linkLabel==="Tickets"?I.tix:I.res}${esc(b.linkLabel)}</a>`:""}${(()=>{const l=evLegs(x,e).find(g=>g.fn);return l?`<a class="btn sec" href="${gfl(l.fn)}" target="_blank" rel="noopener">${I.plane}Track Flight</a>`:""})()}</div></div></article>`};
+ return `<article class="card up"><div class="pad"><p class="dk">Up next · ${esc(when)}</p><h2 class="fest dtitle">${esc(e.show||e.label)}</h2>${p?`<p class="note">${esc(p.name)}${p.addr&&p.addr!==p.name?" · "+esc(p.addr):""}</p>`:e.dir&&dirText(e.dir)!==e.dir?`<p class="note">${esc(dirText(e.dir))}</p>`:""}${e.note?`<p class="note">${esc(e.note)}</p>`:""}${e.host?`<p class="hostp">${hostTag(x,e,"span")}</p>`:""}${e.allHands?`<p class="hostp"><span class="hostl on">${HANDS}<span>${esc(e.allHands)}</span></span></p>`:""}${evLegs(x,e).length?`<p class="upfl">${legLines(x,e)}</p>`:""}${(()=>{const o=e.who&&e.at?pickupGroup(x,e).filter(q=>q!==e):[];return o.map(q=>`<p class="note">${esc(q.who)} land${/ and /.test(q.who)?"":"s"} ${landOf(x,q)===landOf(x,e)?"at the same time":"at "+clock(landOf(x,q))}, same pickup</p>`).join("")})()}${lv}${upStrip(x,e)}<div class="btns">${w?`<a class="btn" href="${escA(w.url)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}${vpill(x,e)?vpill(x,e).replace('class="vpill','class="btn sec vbtn'):b&&b.link?`<a class="btn sec" href="${esc(b.link)}" target="_blank" rel="noopener">${b.linkLabel==="Tickets"?I.tix:I.res}${esc(b.linkLabel)}</a>`:""}${(()=>{const l=evLegs(x,e).find(g=>g.fn);return l?`<a class="btn sec" href="${gfl(l.fn)}" target="_blank" rel="noopener">${I.plane}Track Flight</a>`:""})()}</div></div></article>`};
 
 const lvSoon=(x,e)=>{const n=Date.now(),L=leaveAt(x,e),dl=(L.t-n)/6e4;return dl<=15&&n<+at(x.date,e.at)};
 /* one row style for everything in a day: a time (or a short slot label), what, where, and up to two actions */
@@ -2697,7 +2726,7 @@ const evRow=(e,opts={})=>{const p=places[e.place],b=BK[e.booking],L=e.show||e.la
  const lv=opts.x&&opts.cls!=="done"&&opts.cls!=="now"?leaveLine(opts.x,e):"";
  const fl=opts.x&&opts.cls!=="done"?legLines(opts.x,e,true):"";
  const rv=opts.x&&rsvpOn()&&canRsvp(opts.x,e),rix=rv?ixOf(opts.x,anchorOf(opts.x,e)):"";
- return `<li class="row ${opts.cls||""}"${rv?` data-rsvp="${rix}" tabindex="0" aria-label="${esc(L)}: who's going"`:""}><span class="tm${e.at?"":" slot"}">${e.at?clock(e.at):esc(e.when||"")}</span><span class="tx">${(opts.dir&&(e.place||e.dir))||e.link?`<span class="acts mini fl">${opts.dir&&(e.place||e.dir)?(e.dir?dirUrlBtn(e.dir,L):dirBtn(e.place)):""}${linkBtn(e.link,L,/alltrails/i.test(e.link||""))}</span>`:""}<b>${esc(L)}</b>${bits.length?`<small>${bits.join(" · ")}</small>`:""}${opts.x?hostTag(opts.x,e):""}${e.allHands?`<span class="hostl on">${HANDS}<span>${esc(e.allHands)}</span></span>`:""}${fl}${lv?`<small class="lv${lvSoon(opts.x,e)?" soon":""}">${esc(lv)}</small>`:""}${opts.x?rsvpLine(opts.x,e):""}${opts.x?claimBtn(opts.x,e):""}</span></li>`};
+ return `<li class="row ${opts.cls||""}"${rv?` data-rsvp="${rix}" tabindex="0" aria-label="${esc(L)}: who's going"`:""}><span class="tm${e.at?"":" slot"}">${e.at?clock(e.at):esc(e.when||"")}</span><span class="tx">${(opts.dir&&(e.place||e.dir))||e.link?`<span class="acts mini fl">${opts.dir&&(e.place||e.dir)?(e.dir?dirUrlBtn(e.dir,L):dirBtn(e.place)):""}${linkBtn(e.link,L,/alltrails/i.test(e.link||""))}</span>`:""}<b>${esc(L)}</b>${bits.length?`<small>${bits.join(" · ")}</small>`:""}${opts.x?hostTag(opts.x,e):""}${e.allHands?`<span class="hostl on">${HANDS}<span>${esc(e.allHands)}</span></span>`:""}${fl}${lv?`<small class="lv${lvSoon(opts.x,e)?" soon":""}">${esc(lv)}</small>`:""}${opts.x?rsvpLine(opts.x,e,false,opts.wk):""}${opts.x?claimBtn(opts.x,e):""}</span></li>`};
 // who's hosting: a tinted pill with a checkmark once claimed (the hosts can tap it to change plans)
 const CKM='<svg class="ckm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const HANDS='<svg class="ckm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="8.5" r="2.5"/><path d="M2.5 19c.6-3.4 2.8-5.5 5.5-5.5s4.9 2.1 5.5 5.5M13.6 14.2c.9-.5 1.8-.7 2.9-.7 2.4 0 4.3 1.8 5 5"/></svg>';
@@ -2732,7 +2761,7 @@ const dayBody=(x,isToday,now,wk)=>{
   const dir=!!(e.place||e.dir)&&(e.dir||e.place!==lastPlace);if(e.place)lastPlace=e.place;
   let cls="",next=false;
   if(isToday&&e.at){const t=+at(x.date,effHM(x,e)),end=Math.max(effEnd(x,e),t+45*6e4);if(t<=now)cls=now<end?"now":"done";else if(!nextDone){next=true;nextDone=true}}
-  return evRow(e,{dir,cls,next,x})+grpFoot(x,e)}).join("")}</ul>`+wxLine(x);
+  return evRow(e,{dir,cls,next,x,wk})+grpFoot(x,e)}).join("")}</ul>`+wxLine(x);
  if(x.roads&&x.date>=ymd(new Date())){const r=x.roads,lv=liveRoad(r,x.date),rv=ROADS.r[roadId(r.route)];   /* (gone once the day is over) */   /* one compact row under the weather; tapping it opens this road's full COtrip report */
   o+=`<button type="button" class="wx wxrd" data-road="${escA(x.date)}" aria-label="${escA(r.route)}: ${escA(lv?lv.status+", "+lv.when:"road conditions")}">${I.road}<span><b>${esc((r.route.match(/US-?\s?\d+/i)||[r.route])[0])}</b> · ${lv?`<span class="s ${roadSev(roadLead(rv,lv.status))}">${esc(roadLead(rv,lv.status))}</span> · ${esc(lv.when)}`:r.status?esc(r.status):"Conditions from COtrip"}</span><span class="rchev" aria-hidden="true">›</span></button>`}
  if(x.options.length)o+=`<p class="lbl">${esc(x.optTitle||"Options")}</p><ul class="list">${x.options.map(optRow).join("")}</ul>`;
@@ -2792,7 +2821,7 @@ const renderBookings=()=>{
   const when=[d?dayLabel(d):"",b.at?clock(b.at):""].filter(Boolean).join(" · "),k="b:"+b.id;
   if(E){const [del,go]=delBtns(k,b.what);return `<article class="card erow bked${EREV===k?" rev":""}" data-xk="${escA(k)}" data-k="${escA(k)}" tabindex="0"><div class="ein">${del}<div class="tx">${when?`<p class="dk">${esc(when)}</p>`:""}<h3 class="bt">${esc(b.what)}</h3><p class="meta">${bkBadge(b)}</p></div><span class="echev" aria-hidden="true">›</span></div>${go}</article>`}
   const lbl=b.link?(b.linkLabel||(b.status==="todo"?"Reserve":"Reservation")):"";
-  return `<article class="card" data-k="${escA(k)}" data-hold="res"><div class="pad">${when?`<p class="dk">${esc(when)}</p>`:""}<h3 class="bt">${esc(b.what)}</h3><p class="meta">${bkBadge(b)}${b.status==="gate"?"":headcount(b)}</p>
+  return `<article class="card" data-k="${escA(k)}" data-hold="res"><div class="pad">${when?`<p class="dk">${esc(when)}</p>`:""}<h3 class="bt">${esc(b.what)}</h3><p class="meta">${bkBadge(b)}${b.status==="gate"?"":headcount(b)}</p>${(()=>{const x=days.find(d=>d.ev.some(e=>e.booking===b.id)),v=x?vpill(x,x.ev.find(e=>e.booking===b.id)):"";return v?`<p class="vline">${v}</p>`:""})()}
   ${w&&w.addr||b.ref?`<p class="note">${w&&w.addr?esc(w.addr):""}${b.ref?`${w&&w.addr?" · ":""}Confirmation <b class="ref">${esc(b.ref)}</b>`:""}</p>`:""}${b.note?`<p class="note">${esc(b.note)}</p>`:""}
   ${b.link||w?`<div class="btns">${b.link?`<a class="btn sec" href="${escA(b.link)}" target="_blank" rel="noopener">${lbl==="Tickets"?I.tix:I.res}${esc(lbl)}</a>`:""}${w?`<a class="btn sec" href="${escA(w.url)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}</div>`:""}</div></article>`};
  let firstSec=true;
@@ -2846,6 +2875,12 @@ const renderInfo=()=>{
 const svg=$("route"),rw=$("routewrap");
 let pts=[],firstDraw=true,geo=null;
 // Santa reaches each place at about local midnight on Christmas Eve, east to west. December UTC offsets; lon east.
+const SLAT={"Kiritimati":1.9,"Nuku'alofa":-21.1,"Auckland":-36.8,"Apia":-13.8,"Suva":-18.1,"Sydney":-33.9,"Melbourne":-37.8,"Adelaide":-34.9,"Brisbane":-27.5,"Port Moresby":-9.4,
+ "Tokyo":35.7,"Seoul":37.6,"Manila":14.6,"Hong Kong":22.3,"Beijing":39.9,"Perth":-31.95,"Jakarta":-6.2,"Bangkok":13.8,"Kathmandu":27.7,"New Delhi":28.6,"Mumbai":19.1,"Karachi":24.9,
+ "Dubai":25.2,"Tehran":35.7,"Nairobi":-1.3,"Moscow":55.8,"Istanbul":41,"Johannesburg":-26.2,"Cairo":30,"Athens":38,"Berlin":52.5,"Rome":41.9,"Paris":48.9,"Lagos":6.5,
+ "London":51.5,"Dublin":53.3,"Accra":5.6,"Reykjavík":64.1,"Azores":37.7,"Rio de Janeiro":-22.9,"São Paulo":-23.6,"Buenos Aires":-34.6,"Santiago":-33.4,"Halifax":44.6,"Caracas":10.5,
+ "New York City":40.7,"Toronto":43.7,"Atlanta":33.7,"Bogotá":4.7,"Lima":-12,"Chicago":41.9,"Mexico City":19.4,"Dallas":32.8,"our house in Westminster":39.9,"Phoenix":33.4,
+ "Los Angeles":34.1,"Seattle":47.6,"Vancouver":49.3,"Anchorage":61.2,"Honolulu":21.3,"Pago Pago":-14.3};
 const STOPS=[
  ["Kiritimati, Kiribati",14,-157.4,0.01],["Nuku'alofa, Tonga",13,-175.2,0.02],["Auckland, New Zealand",13,174.8,1.1],["Apia, Samoa",13,-171.8,0.05],
  ["Suva, Fiji",12,178.4,0.3],["Sydney, Australia",11,151.2,1.6],["Melbourne, Australia",11,145,1.5],["Adelaide, Australia",10.5,138.6,0.4],["Brisbane, Australia",10,153,0.7],["Port Moresby, Papua New Guinea",10,147.2,1.8],
@@ -2859,14 +2894,41 @@ const STOPS=[
  ["Chicago",-6,-87.6,4],["Mexico City, Mexico",-6,-99.1,12],["Dallas",-6,-96.8,3],
  ["our house in Westminster",-7,-105.04,0.4],["Phoenix",-7,-112.1,2],
  ["Los Angeles",-8,-118.2,6],["Seattle",-8,-122.3,2],["Vancouver, Canada",-8,-123.1,1],["Anchorage, Alaska",-9,-149.9,0.2],["Honolulu, Hawaii",-10,-157.9,0.4],["Pago Pago, American Samoa",-11,-170.7,0.02]
-].map(([name,off,lon,w])=>{const d=((off*15-lon+540)%360)-180;const min=Math.max(-40,Math.min(40,d*4));return {name,w,t:new Date(Date.UTC(2026,11,25)-off*36e5+min*6e4)}}).sort((a,b)=>a.t-b.t);
+].map(([name,off,lon,w])=>{const d=((off*15-lon+540)%360)-180;const min=Math.max(-40,Math.min(40,d*4));return {name,w,lon,lat:SLAT[name.split(",")[0]]??0,t:new Date(Date.UTC(2026,11,25)-off*36e5+min*6e4)}}).sort((a,b)=>a.t-b.t);
 const GIFTS=7.4e9,WSUM=STOPS.reduce((a,x)=>a+x.w,0);let acc=0;STOPS.forEach(x=>{acc+=x.w;x.cum=acc/WSUM});
 const home=STOPS.find(x=>x.name.startsWith("our house"));
+{const R=3959,rad=Math.PI/180;let m=0,pv={lat:90,lon:0};STOPS.forEach(x=>{const a=Math.sin((x.lat-pv.lat)*rad/2)**2+Math.cos(pv.lat*rad)*Math.cos(x.lat*rad)*Math.sin((x.lon-pv.lon)*rad/2)**2;m+=2*R*Math.asin(Math.sqrt(a));x.mi=m;pv=x})}
 const tSanta=new Date(STOPS[0].t-60*6e4),tHouse=home.t,tLast=STOPS[STOPS.length-1].t,tSantaEnd=new Date(+tLast+60*6e4);
 const santaNow=now=>{let i=STOPS.findIndex(x=>x.t>now);if(i<0)i=STOPS.length;const prev=STOPS[i-1],next=STOPS[i];
  const c0=prev?prev.cum:0,c1=next?next.cum:1,t0=prev?+prev.t:+tSanta,t1=next?+next.t:+tLast;
  const f=t1>t0?Math.min(1,Math.max(0,(now-t0)/(t1-t0))):1;return {prev,next,gifts:GIFTS*(c0+(c1-c0)*f)}};
 const giftsFmt=g=>Math.round(g).toLocaleString("en-US");
+/* Santa's night: the map of his whole route (a glowing dot for each city, gold once he's been), where he is now, and a few live numbers.
+   It's our own playful model of the night, not NORAD's tracker. */
+const MX=lon=>(lon+180)*1,MY=lat=>(75-lat)*1;
+const santaNight=now=>{const st=santaNow(now),i=st.next?STOPS.indexOf(st.next):STOPS.length,pv=st.prev,nx=st.next;
+ const f=pv&&nx?Math.min(1,Math.max(0,(now-pv.t)/(nx.t-pv.t))):0;
+ let sx,sy;if(pv&&nx){let dl=nx.lon-pv.lon;if(dl>180)dl-=360;if(dl<-180)dl+=360;let lo=pv.lon+dl*f;if(lo<-180)lo+=360;if(lo>180)lo-=360;sx=MX(lo);sy=MY(pv.lat+(nx.lat-pv.lat)*f)}else{const q=pv||nx;sx=MX(q.lon);sy=MY(q.lat)}
+ const miles=pv&&nx?pv.mi+(nx.mi-pv.mi)*f:pv?pv.mi:0;
+ /* midnight runs east to west across the map; Santa rides it, so a soft band marks where it's midnight now */
+ const mlon=pv||nx?(()=>{const lo=(sx/1)-180;return lo})():0;
+ const grid=[-60,-30,0,30,60].map(l=>`<line x1="0" x2="360" y1="${MY(l)}" y2="${MY(l)}"/>`).join("")+[-120,-60,0,60,120].map(l=>`<line y1="0" y2="140" x1="${MX(l)}" x2="${MX(l)}"/>`).join("");
+ const dots=STOPS.map((x,k)=>x===home?"":`<circle cx="${MX(x.lon).toFixed(1)}" cy="${MY(x.lat).toFixed(1)}" r="${(1.3+Math.sqrt(x.w)*.34).toFixed(2)}" class="${k<i?"on":""}"/>`).join("");
+ const hx=MX(home.lon),hy=MY(home.lat),atHome=pv===home&&now-pv.t<4*6e4;
+ const map=`<svg class="snmap" viewBox="0 0 360 140" role="img" aria-label="Map of Santa's route tonight"><defs><linearGradient id="mband" x1="0" x2="1"><stop offset="0" stop-color="#ffd56b" stop-opacity="0"/><stop offset=".5" stop-color="#ffd56b" stop-opacity=".16"/><stop offset="1" stop-color="#ffd56b" stop-opacity="0"/></linearGradient></defs>
+  <g class="gr">${grid}</g>${now>=tSanta&&now<tSantaEnd?`<rect x="${(sx-18).toFixed(1)}" y="0" width="36" height="140" fill="url(#mband)"/>`:""}<g class="dt">${dots}</g>
+  <g class="hm"><circle cx="${hx}" cy="${hy}" r="2.6"/><text x="${hx+4}" y="${hy-3}">Us</text></g>${now<tSantaEnd&&now>=tSanta?`<circle class="sglow" cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="7"/><circle class="sdot" cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="2.8"/>`:""}</svg>`;
+ const line=!pv?`Santa leaves the North Pole in ${fmt(tSanta-now)}`:atHome?"Santa is at our house!":!nx?"Santa is flying home to the North Pole":`${now-pv.t<4*6e4?"Delivering in":"Just left"} ${pv.name.replace(/^our house in /,"")}`;
+ const tile=(k,v,sm)=>`<div class="sntile"><small>${esc(k)}</small><b>${esc(v)}</b>${sm?`<small class="s2">${esc(sm)}</small>`:""}</div>`;
+ const ours=now<tHouse?tile("Our house",`in ${fmt(tHouse-now)}`,`About ${clockOf(tHouse)}`):tile("Our house","Delivered",clockOf(tHouse));
+ return `<p class="dk">${now>=tSanta&&now<tSantaEnd?"Live · ":""}${esc(clockOf(now))}</p><h2 class="fest dtitle" id="sheetT">Santa Tracker</h2><p class="sub">${esc(line)}</p>
+  <div class="snbox">${map}</div>
+  <div class="sngrid">${tile("Gifts delivered",giftsFmt(st.gifts))}${tile("Miles flown",Math.round(miles).toLocaleString("en-US"))}${nx?tile("Next stop",nx.name.replace(/^our house in /,"Our house, ").split(",")[0],`in ${fmt(Math.max(6e4,nx.t-now))}`):tile("Stops","All "+STOPS.length)}${ours}</div>
+  <p class="note" style="color:var(--soft)">${i} of ${STOPS.length} stops so far. Santa reaches each place around local midnight. This is our own tracker, just for fun.</p>`};
+const clockOf=d=>new Intl.DateTimeFormat("en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/Denver"}).format(d);
+let snTimer=0;
+const openSanta=()=>{sheetIx=null;showSheet(`<div class="pad dsheet snight" id="snight">${santaNight(new Date())}</div>`);clearInterval(snTimer);
+ snTimer=setInterval(()=>{const e=$("snight");if(!e||!sheetOpen){clearInterval(snTimer);return}e.innerHTML=santaNight(new Date())},1000)};
 const santaX=now=>{const {W,hx}=geo;if(now<tHouse)return -120+(hx+120)*(now-tSanta)/(tHouse-tSanta);return hx+(W+260-hx)*Math.min(1,(now-tHouse)/(tSantaEnd-tHouse))};
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const skyY=x=>{const {W,H,hx,hy}=geo;const base=H*.2+18*Math.sin(x/W*Math.PI*3);const k=Math.max(0,1-Math.abs(x-hx)/170);return base*(1-k*k*(3-2*k))+(hy-26)*(k*k*(3-2*k))};
@@ -2884,17 +2946,17 @@ const f=reduce?.35:((performance.now()-t0)%lap)/lap;const x=-120+(geo.W+380)*f;$
   const x=santaX(now),y=skyY(Math.min(Math.max(x,-120),W+260));
   g.setAttribute("transform",`translate(${x.toFixed(1)} ${y.toFixed(1)})`);
   let d="";for(let xx=-120;xx<=x-70;xx+=12)d+=(d?" L":"M")+xx.toFixed(0)+" "+(skyY(xx)+8).toFixed(0);tr.setAttribute("d",d);
-  const st=santaNow(now);const at2=st.prev&&now-st.prev.t<4*6e4;
-  let l1;if(!st.prev)l1=`<b>Live: Santa has left the North Pole.</b> First stop ${esc(st.next.name)} in ${fmt(st.next.t-now)}`;
-  else if(!st.next)l1=`<b>Live: Santa is flying home.</b> Last stop was ${esc(st.prev.name)}`;
-  else if(st.prev===home&&at2)l1=`<b>Live: Santa is at our house!</b>`;
-  else l1=`<b>Live: Santa ${at2?"is delivering in":"just left"} ${esc(st.prev.name)}.</b> Next: ${esc(st.next.name)} in ${fmt(Math.max(6e4,st.next.t-now))}`;
-  const l2=`${giftsFmt(st.gifts)} gifts delivered${now<tHouse?` · our house ${tHouse-now<6e4?"any second now":"in "+fmt(tHouse-now)}${now>at("2026-12-24","20:00")?", so off to bed!":""}`:""}`;
-  bar.innerHTML=`${l1}<br><span>${l2}</span>`;
+  const st=santaNow(now),at2=st.prev&&now-st.prev.t<4*6e4,city=q=>q.name.replace(/^our house in /,"").split(",")[0];
+  const bil=g=>g>=1e9?(g/1e9).toFixed(1)+" billion":Math.round(g/1e6)+" million";
+  const say=!st.prev?["Santa's taking off!",`First stop: ${city(st.next)}`]:!st.next?["Santa's heading home"]:st.prev===home&&at2?["Santa's at our house!"]
+   :[`Santa's over ${city(st.prev)}`,`${bil(st.gifts)} gifts so far`,now<tHouse?`Our house in ${fmt(tHouse-now)}`:`Next stop: ${city(st.next)}`];
+  const t=say[Math.floor(now/4500)%say.length];   /* a new line every few seconds */
+  if(bar.dataset.t!==t){bar.dataset.t=t;bar.innerHTML=`<span class="sdotl" aria-hidden="true"></span><span class="sbt">${esc(t)}</span><i class="snch" aria-hidden="true">›</i>`;bar.setAttribute("aria-label","Santa Tracker: "+t)}
+
  }else{
   if(drift){cancelAnimationFrame(drift);clearTimeout(drift);drift=null}
   g.setAttribute("transform",`translate(${W+400} 0)`);tr.setAttribute("d","");
-  bar.hidden=now>=at("2026-12-26","00:00");bar.innerHTML=`<b>He made it. Merry Christmas!</b>`;
+  bar.hidden=now>=at("2026-12-26","00:00");bar.dataset.t="";bar.innerHTML=`<span class="sbt">He made it. Merry Christmas!</span><i class="snch" aria-hidden="true">›</i>`;
  }
 };
 const draw=()=>{
