@@ -2556,14 +2556,14 @@ const ROADLAW=[
  [/chain/i,"Commercial chain law","Trucks and other commercial vehicles must chain up. It doesn't apply to cars.",t=>/commercial|truck|cmv/i.test(t)],
  [/clos/i,"Closed","CDOT has shut the road, often for avalanche work or plowing. Wait for it to reopen or take another route."]];
 const roadLaws=ts=>ROADLAW.filter(([re,,,f])=>ts.some(t=>re.test(t)&&(!f||f(t))));
-// a mountain road's full report: what's in effect (closures, chain or traction law), then the surface on each stretch
+// a mountain road's full report: the surface on each stretch, then what's in effect (closures, chain or traction law)
 const openRoad=date=>{const x=days.find(d=>d.date===date);if(!x||!x.roads)return;sheetIx=null;const r=x.roads,v=ROADS.r[roadId(r.route)],lv=liveRoad(r,date);
  const al=lv&&v.alerts||[],co=lv&&v.conditions||[],done=new Set();
  const li=t=>{const L=roadLaws([t]).filter(l=>!done.has(l[1]));L.forEach(l=>done.add(l[1]));   /* each law explained once, under the first line that names it */
   return `<li><span class="${roadSev(t)}">${esc(t)}</span>${L.map(([,,b])=>`<small class="rdx">${esc(b)}</small>`).join("")}</li>`};
  showSheet(`<div class="pad dsheet"><p class="dk">${lv?"COtrip · "+esc(lv.when):"Road conditions"}</p><h2 class="fest dtitle" id="sheetT">${esc(r.route)}</h2>
-  ${al.length?`<p class="lbl">In effect</p><ul class="rdl">${al.map(li).join("")}</ul>`:""}
   ${co.length?`<p class="lbl">Road surface</p><ul class="rdl">${co.map(li).join("")}</ul>`:""}
+  ${al.length?`<p class="lbl">In effect</p><ul class="rdl">${al.map(li).join("")}</ul>`:""}
   ${!lv?`<p class="note">No current report yet. It loads when the app is open with a connection.</p>`:!al.length&&!co.length?`<ul class="rdl">${li(lv.status)}</ul>`:""}
   <p class="note" style="color:var(--soft)">From CDOT's COtrip, checked every 10 minutes while the app is open</p>
   <div class="btns" style="margin-top:16px"><a class="btn sec" href="${esc(r.link)}" target="_blank" rel="noopener">COtrip Map</a><button type="button" class="btn sec" id="sheetX">Done</button></div></div>`)};
@@ -2633,7 +2633,9 @@ const refreshRoads=async()=>{if(!PUSH_URL||document.hidden||Date.now()-roadsT<10
   ROADS={t:Date.now(),r:j.roads};store.set("dc-roads",ROADS);rerender()}catch(e){}};
 // red for a closure, amber for chain or traction law, snow or ice, green when dry
 // the one thing to know about a road, for its one-line row: what's in effect, else the first part of the surface report
-const roadLead=(v,st)=>String((v&&v.alerts&&v.alerts[0])||String(st||"").split(/,\s*/)[0]).replace(/\s+in effect$/i,"").replace(/^./,c=>c.toUpperCase());
+/* the row leads with the road itself ("Snow packed"); laws like traction or chains are in the report. A closure still leads, since it changes the plan */
+const roadLead=(v,st)=>{const al=(v&&v.alerts)||[],co=(v&&v.conditions)||[],cl=al.find(t=>/clos/i.test(t));
+ return String(cl||(co.length?co[0]:String(st||"")).split(/,\s*/)[0]).replace(/\s+in effect$/i,"").replace(/^./,c=>c.toUpperCase())};
 const roadSev=t=>/clos/i.test(t)?"bad":/chain|traction|avalanche|snow|ice|icy|packed|slick/i.test(t)?"go":/dry|no problems/i.test(t)?"ok":"";
 // the live line for a day's road: any day still ahead, only when the last check is under 45 minutes old; past today+1 it's marked "Right now"
 const liveRoad=(r,date)=>{const v=ROADS.r[roadId(r.route)];if(!v||!v.status||Date.now()-ROADS.t>45*6e4)return null;
