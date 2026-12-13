@@ -81,6 +81,24 @@ h1,h2,h3,p{margin:0}
 .tile .lab{display:block;font-weight:600;color:#eef4f0;margin-top:4px}
 .tile small{display:block;color:#b9cfc5;font-size:.882rem;margin-top:2px}
 
+/* grouped form rows (Edit Dinner) */
+.sbar .sbt2{flex:1;text-align:center;font-weight:600;font-size:1rem}
+.fgrp{background:var(--card2);border-radius:12px;overflow:hidden;margin:0 0 20px}
+.fgrp .fr{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 14px;width:100%;border:0;background:none;font:inherit;font-size:1rem;color:var(--ink);text-align:left;cursor:pointer}
+.fgrp .fr+.fr,.fgrp .fr+input+.fr{border-top:.5px solid var(--sep)}
+.fgrp .fr[hidden]{display:none}
+.fgrp .fr .k{flex:none;font-weight:400}.fgrp .fr .v{margin-left:auto;color:var(--soft);display:flex;align-items:center;gap:6px;min-width:0;text-align:right}
+.fgrp .fr .v.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.fgrp .chv{color:var(--chev);font-size:1.25rem;line-height:1}
+.fgrp .tnt{color:var(--tint);font-weight:600}
+.fgrp .fin{display:block;border:0;background:none;font:inherit;font-size:1rem;width:100%;padding:14px;color:var(--ink)}
+.fgrp .rin{border:0;background:none;font:inherit;font-size:1rem;color:var(--ink);text-align:right;flex:1;min-width:0;padding:12px 0}
+.fgrp .rlink{margin-left:auto;border:0;background:none;font:inherit;font-size:1rem;color:var(--soft);padding:12px 0;cursor:pointer}
+.fgrp .psel{padding-right:28px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 10 14%27%3E%3Cpath d=%27M2 5l3-3 3 3M2 9l3 3 3-3%27 fill=%27none%27 stroke=%27%238e8e93%27 stroke-width=%271.6%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 9px center!important;background-size:9px 13px!important}
+.fgrp .psel,.fgrp .ptime{-webkit-appearance:none;appearance:none;border:0;background:var(--fill);color:var(--ink);border-radius:8px;padding:6px 10px;font:inherit;font-size:1rem;min-height:34px}
+.fgrp .act{justify-content:center;color:var(--tint)}.fgrp .delr{justify-content:center;color:#d70015}
+@media(prefers-color-scheme:dark){.fgrp .delr{color:#ff6961}}
+.fcap{font-size:.8235rem;color:var(--soft);margin:-14px 4px 20px}
 /* Santa's night, Nice List, Venmo */
 .santabar{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:700}
 .santabar .snch{font-style:normal;color:var(--gold);font-weight:700}
@@ -1872,7 +1890,8 @@ const here=(x,e)=>{const a=anchorOf(x,e);return people.filter(p=>p.guest?guestIn
 const guestNo=(x,e,n)=>{const k=evKey(x,e);if(n===me&&MINE[k])return MINE[k]==="out";return (NOS[k]||[]).includes(n)};   /* a guest who said Not going: shown in the plan window, never on the week view */
 const canAnswer=(x,e)=>!me||isGuest(me)||here(x,e).includes(me);
 const imOutOf=(x,e)=>!!me&&(isGuest(me)?!here(x,e).includes(me):outOf(x,e).includes(me));
-const outOf=(x,e)=>{const k=evKey(x,e),s=new Set(RS[k]||[]);if(me&&MINE[k]==="out")s.add(me);if(me&&MINE[k]==="in")s.delete(me);return here(x,e).filter(n=>s.has(n))};
+const outOf=(x,e)=>{const k=evKey(x,e),s=new Set(RS[k]||[]);if(me&&MINE[k]==="out")s.add(me);if(me&&MINE[k]==="in")s.delete(me);if(e.dinner||e.hostable){const d=dinOf(x.date);if(d)hostNames(d.host).forEach(n=>s.delete(n))}   /* hosts are going to their own dinner */
+ return here(x,e).filter(n=>s.has(n))};
 const goingOf=(x,e)=>{const o=outOf(x,e);return here(x,e).filter(n=>!o.includes(n))};
 const listN=a=>a.length<2?a.join(""):a.length===2?a.join(" and "):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
 const shortList=a=>a.length>3?listN([...a.slice(0,2),`${a.length-2} more`]):listN(a);
@@ -2030,7 +2049,7 @@ const sheetChrome=()=>{const sh=$("sheet"),body=$("sheetBody");sh.classList.remo
  const x=$("sheetX");if(!x)return;
  const row=x.closest(".btns"),bar=document.createElement("div");bar.className="sbar";
  if(/^cancel$/i.test(x.textContent.trim())){const prim=row&&[...row.children].find(b=>b!==x&&b.classList.contains("btn")&&!b.classList.contains("sec")&&!b.classList.contains("danger"));
-  x.className="sc";bar.append(x,document.createElement("span"));
+  const bt=document.createElement("span");bt.className="sbt2";bt.textContent=(body.querySelector("[data-bartitle]")||{dataset:{}}).dataset.bartitle||"";x.className="sc";bar.append(x,bt);
   if(prim){prim.classList.remove("btn");prim.classList.add("ss");prim.querySelectorAll("svg").forEach(v=>v.remove());bar.append(prim)}}
  else{x.className="sr";x.textContent="Close";body.prepend(x);if(row&&!row.children.length)row.remove();return}   /* read-only: swipe down or tap outside to close; the button stays for VoiceOver and keyboards only */
  body.prepend(bar);sh.classList.add("chrome");if(row&&!row.children.length)row.remove()};
@@ -2137,22 +2156,31 @@ const openDinPlan=(date,id)=>{closeMenu();if(!me){afterMe=()=>openDinPlan(date,i
  const f=findPlan(id);if(!f)return;const {x,e}=f,d=dinOf(x.date);const po=effPlans()[id]||{};DPF={id,date:x.date,show:planName(e),when:e.at?"Time":(e.when||"Evening"),where:po.dir?dirText(po.dir):e.hostable&&e.place&&places[e.place]?places[e.place].q:""};
  const opts=["Time",...WHENS];if(DPF.when!=="Time"&&!opts.includes(DPF.when))opts.push(DPF.when);
  const ch=!!effPlans()[id];   // changed in edit mode (title, time or place in the day)
- showSheet(`<div class="pad dsheet isheet"><p class="dk" id="sheetT">${esc(dayFull(x))}</p>
- <label class="q" for="dpLabel" style="display:block">Plan</label><input id="dpLabel" class="fld" maxlength="60" autocapitalize="sentences" value="${escA(DPF.show)}">
- <p class="q" id="dpWhenL">When</p><div class="seg" role="radiogroup" aria-labelledby="dpWhenL">${opts.map(w=>`<button type="button" role="radio" data-dpwhen="${escA(w)}" aria-checked="${w===DPF.when}">${esc(w)}</button>`).join("")}</div>
- <div class="prow"><span id="dpTimeW"${DPF.when==="Time"?"":" hidden"}><input id="dpTime" class="fld" type="time" aria-label="Time" value="${e.at||""}"></span></div>
- ${d&&d.at?`<p class="note" style="color:var(--soft)">The host set ${esc(clock(d.at))}; change it with Hosting below.</p>`:""}
- <label class="q" for="dpWhere" style="display:block">Directions <span class="optl">Optional</span></label><input id="dpWhere" class="fld" autocapitalize="words" autocomplete="off" maxlength="400" placeholder="Address, or paste a Maps link" value="${escA(DPF.where)}">
- ${d&&d.dir?`<p class="note" style="color:var(--soft)">The host's directions are used${dirText(d.dir)!==d.dir?": "+esc(dirText(d.dir)):""}.</p>`:""}
+ /* laid out like editing an event in iOS Calendar: the name, then grouped rows for time, place, who's going and who's hosting */
+ const isUrl=/^https?:\/\//i.test(DPF.where),hostAt=d&&/^\d\d:\d\d$/.test(d.at||"")?d.at:"",hostDir=d&&d.dir?d.dir:"";
+ const hostName=d?listN(hostNames(d.host)):"",gk=rsvpOn()&&canRsvp(x,e)?anchorOf(x,e):null;
+ const whenSel=`<select id="dpWhenSel" class="psel" aria-label="Time of day">${opts.map(w=>`<option value="${escA(w)}"${w===DPF.when?" selected":""}>${w==="Time"?"Exact time":esc(w)}</option>`).join("")}</select>`;
+ showSheet(`<div class="pad dsheet isheet" data-bartitle="Edit Dinner"><p class="dk" id="sheetT">${esc(dayFull(x))}</p>
+ <div class="fgrp"><input id="dpLabel" class="fin" maxlength="60" autocapitalize="sentences" aria-label="Name" value="${escA(DPF.show)}"></div>
+ <div class="fgrp">${hostAt?`<div class="fr"><span class="k">Time</span><span class="v">${esc(clock(hostAt))}</span></div>`
+  :`<div class="fr"><span class="k">Time</span><span class="v">${whenSel}</span></div><div class="fr" id="dpTimeW"${DPF.when==="Time"?"":" hidden"}><span class="k">Starts</span><span class="v"><input id="dpTime" class="ptime" type="time" aria-label="Starts" value="${e.at||""}"></span></div>`}
+  ${hostDir?`<div class="fr"><span class="k">Location</span><span class="v one">${esc(/^https?:/i.test(hostDir)&&dirText(hostDir)===hostDir?"Maps link":dirText(hostDir))}</span></div><input id="dpWhere" type="hidden" value="${escA(DPF.where)}">`
+  :`<label class="fr" for="dpWhere"><span class="k">Location</span>${isUrl?`<button type="button" class="rlink" data-dpshow>Maps link</button>`:""}<input id="dpWhere" class="rin" autocapitalize="words" autocomplete="off" maxlength="400" placeholder="Address or Maps link" value="${escA(DPF.where)}"${isUrl?" hidden":""}></label>`}</div>
+ ${hostAt||hostDir?`<p class="fcap">${esc(hostName)} set the ${hostAt&&hostDir?"time and place":hostAt?"time":"place"} when claiming it. Change ${hostAt&&hostDir?"them":"it"} under Host.</p>`:""}
+ <div class="fgrp">${gk?`<button type="button" class="fr" data-rsvp="${ixOf(x,gk)}"><span class="k">Going</span><span class="v">${goingOf(x,e).length}<span class="chv" aria-hidden="true">›</span></span></button>`:""}
+  <button type="button" class="fr" data-dclaim="${x.date}"><span class="k">Host</span><span class="v">${d?esc(e.host||hostName):`No host yet <b class="tnt">Claim</b>`}<span class="chv" aria-hidden="true">›</span></span></button></div>
+ <div class="fgrp">${ch?`<button type="button" class="fr act" data-prevert="${escA(id)}">Restore Original</button>`:""}<button type="button" class="fr delr" data-pdelsheet>Delete Plan</button></div>
  <p class="note derr" id="dpErr" role="alert"></p>
- <div class="btns"><button type="button" class="btn" data-dpsave>Save</button><button type="button" class="btn sec" id="sheetX">Cancel</button></div>
- <p class="dclr pdcl"><button type="button" class="lnk" data-dclaim="${x.date}">${d?"Hosting: "+esc(e.host||"Change"):"Claim this dinner"}</button>${ch?`<button type="button" class="lnk" data-prevert="${escA(id)}">Restore Original</button>`:""}<button type="button" class="lnk del" data-pdelsheet>Delete Plan</button></p></div>`);
+ <div class="btns"><button type="button" class="btn" data-dpsave>Save</button><button type="button" class="btn sec" id="sheetX">Cancel</button></div></div>`);
+ {const sel=$("dpWhenSel");if(sel)sel.onchange=()=>{DPF.when=sel.value;const w=$("dpTimeW");if(w)w.hidden=DPF.when!=="Time";if(DPF.when==="Time"&&$("dpTime"))$("dpTime").focus()}}
+ if(hostAt){DPF.when=e.at?"Time":DPF.when}
  PF={id,date0:x.date}};   // (Delete Plan and Restore Original use the plan sheet's own buttons)
 const saveDinPlan=()=>{if(!DPF)return;const err=t=>{$("dpErr").textContent=t};
  const label=($("dpLabel").value||"").trim().replace(/\s+/g," ");if(!label){err("Name the plan first.");$("dpLabel").focus();return}
- const at=DPF.when==="Time"?($("dpTime").value||"").slice(0,5):"",when=DPF.when==="Time"?"":DPF.when;
- if(DPF.when==="Time"&&!/^\d\d:\d\d$/.test(at)){err("Pick a time, or choose a part of the day.");$("dpTime").focus();return}
  const f=findPlan(DPF.id);if(!f){closeSheet();DPF=null;return}const e=f.e,o={...(effPlans()[DPF.id]||{})};delete o.del;
+ const fixed=!$("dpWhenSel");   // the host set the time, so it isn't edited here
+ const at=fixed?(e.at||""):DPF.when==="Time"?($("dpTime").value||"").slice(0,5):"",when=fixed?(e.at?"":e.when||""):DPF.when==="Time"?"":DPF.when;
+ if(!fixed&&DPF.when==="Time"&&!/^\d\d:\d\d$/.test(at)){err("Pick a time, or choose a part of the day.");$("dpTime").focus();return}
  if(label!==DPF.show)o.label=label.slice(0,60);   // only a title someone typed is kept: the automatic one follows the claim
  const moved=(e.at||"")!==at||(!at&&(e.when||"")!==when);
  if(moved){o.at=at;o.when=when;o.pos=posFor(f.x,at,when,DPF.id)}
@@ -2428,6 +2456,7 @@ document.addEventListener("click",ev=>{const t=ev.target;
  const dp=t.closest("[data-dplan]");if(dp&&DF){DF.plan=dp.dataset.dplan;document.querySelectorAll("[data-dplan]").forEach(b=>b.setAttribute("aria-checked",b===dp));$("dHome").hidden=DF.plan!=="home";$("dOut").hidden=DF.plan!=="out";return}
  const dO=t.closest("[data-dopt]");if(dO&&DF){DF.where=+dO.dataset.dopt;document.querySelectorAll("[data-dopt]").forEach(b=>b.setAttribute("aria-checked",b===dO));$("dErr").textContent="";
   const cu=$("dCustom"),x=days.find(d=>d.date===DF.date),isC=!!(x&&x.dinOpts[DF.where]&&x.dinOpts[DF.where].custom);if(cu){cu.hidden=!isC;if(isC)setTimeout(()=>{try{$("dChoice").focus({preventScroll:true})}catch(e){}},50)}return}
+ if(t.closest("[data-dpshow]")){const i=$("dpWhere");t.closest("[data-dpshow]").remove();i.hidden=false;i.focus();i.select();return}
  if(t.closest("[data-dsave]")){saveDin(false);return}
  const gd=t.closest("[data-gdel]");if(gd){const n=gd.dataset.gdel;sheetIx=null;showSheet(`<div class="pad dsheet"><h2 class="fest dtitle" id="sheetT">Remove ${esc(dn(n))}?</h2><p class="note">They'll come off Who's going and everyone's app, and any dinner they claimed opens back up. You can add them back from this list.</p><div class="btns"><button type="button" class="btn danger" data-gdelok="${escA(n)}">Remove</button><button type="button" class="btn sec" id="sheetX">Cancel</button></div></div>`);return}
  const gk=t.closest("[data-gdelok]");if(gk){const n=gk.dataset.gdelok;closeSheet();(async()=>{try{const r=await fetch(RSVP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({person:me,removeGuest:n,people:people.filter(p=>p.name!==n).map(p=>p.name),plans:allPlans()})});applyRS(await r.json())}catch(err){}})();return}
