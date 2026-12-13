@@ -1658,6 +1658,12 @@ const typedDrive=(x,e)=>{if(e.place||!e.dir)return;if(!e.from){const pv=x.ev.sli
  const m=DRVD[drvdKey(x,e)];if(m!=null)e.drive=m;else delete e.drive};   // (an old drive time no longer fits)
 const applyEdits=()=>{const P=effPlans(),b=editsOf("bk|",BK0,BKKEYS,P);bookings.length=0;bookings.push(...b.out);BKGONE=b.gone;
  for(const k in BK)delete BK[k];for(const x of bookings)BK[x.id]=x;const st=editsOf("st|",ST0,STKEYS,P);SHOWST=st.out;STGONE=st.gone;
+ /* a plan and a reservation added separately (in edit mode) join up when they're on the same day with the same name,
+    e.g. the plan "Dinner at Rhein Haus" and the reservation "Dinner at Rhein Haus", so the plan gets the Booked tag, headcount and Reservation button */
+ {const nm=t=>String(t||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim(),taken=new Set();for(const x of days)for(const e of x.ev)if(e.booking)taken.add(e.booking);
+  for(const x of days)for(const e of x.ev){if(e.booking&&BK[e.booking])continue;const L=nm(e.label);if(!L)continue;
+   const m=bookings.find(b=>!taken.has(b.id)&&b.date===x.date&&(W=>W&&(W===L||(L.length>5&&W.includes(L))||(W.length>5&&L.includes(W))))(nm(b.what)));
+   if(m){e.booking=m.id;taken.add(m.id);if(e.dinner){delete e.dinner;e.hostable=1;e.rsvp=true}}}}   /* an open dinner night with a reservation becomes a planned dinner out, like Acreage: Going answers, and a household can still claim it */
  for(const x of days)for(const e of x.ev){const bk=e.booking&&BK[e.booking];if(bk){bk.date=x.date;if(e.at)bk.at=e.at}   // the plan owns a reservation's day and time
   const o=e.booking&&P["bk|"+e.booking],own=P[e.id];
   if(o&&!o.del&&"dir" in o&&!(own&&("dir" in own||"place" in own))){if(e.rsvp==null)e.rsvp=canRsvp(x,e);e.place=o.place||null;e.dir=o.dir||""}   // a reservation's new address goes to its plan, unless the plan has its own
@@ -2855,7 +2861,7 @@ const renderInfo=()=>{
  {const nights=days.filter(x=>dinEv(x)||x.ev.some(e=>e.allHands));if(nights.length&&rsvpOn())o+=`<div class="sh"><h2>Dinner rotation</h2></div><p class="secsub">Each household claims a night to cook or take everyone out.</p><div class="card"><ul class="list">${nights.map(x=>{const ah=!dinEv(x)&&x.ev.find(e=>e.allHands);
   if(ah)return `<li class="row"><span class="tx"><b>${esc(ah.label)}</b><small>${esc(`${x.d}, ${x.n}`)}${ah.at?" · "+clock(ah.at):""}<span class="hostc">${HANDS}${esc(ah.allHands)}</span></small></span></li>`;
   const e=dinEv(x),d=dinOf(x.date),past=dayPast(x);
-  const t=e.hostable?e.rotTitle||e.label:d?e.show:x.dinTitle||"Open night",sub=[esc(`${x.d}, ${x.n}`)+(e.at?" · "+clock(e.at):""),d?`<span class="hostc">${CKM}${esc(e.host)}</span>`+(e.dinner&&e.note?" · "+esc(e.note):""):e.hostable?"No host yet":x.dinOpts?(a=>a.length<3?a.join(" or "):a.slice(0,-1).join(", ")+" or "+a[a.length-1])(x.dinOpts.map(o=>o.label)):"Cook or eat out"].join(" · ").replace(' · <span class="hostc">','<span class="hostc">');
+  const tl=(effPlans()[e.id]||{}).label,t=e.hostable?(tl||e.rotTitle||e.label):d?e.show:e.show||x.dinTitle||"Open night",sub=[esc(`${x.d}, ${x.n}`)+(e.at?" · "+clock(e.at):""),d?`<span class="hostc">${CKM}${esc(e.host)}</span>`+(e.dinner&&e.note?" · "+esc(e.note):""):e.hostable||tl?"No host yet":x.dinOpts?(a=>a.length<3?a.join(" or "):a.slice(0,-1).join(", ")+" or "+a[a.length-1])(x.dinOpts.map(o=>o.label)):"Cook or eat out"].join(" · ").replace(' · <span class="hostc">','<span class="hostc">');
   const btn=past?"":!d?`<button type="button" class="chip" data-dclaim="${x.date}">Claim</button>`:iHost(x.date)?`<button type="button" class="chip gray" data-dclaim="${x.date}">Edit</button>`:"";
   return `<li class="row"><span class="tx"><b>${esc(t)}</b><small>${sub}</small></span>${btn?`<span class="acts">${btn}</span>`:""}</li>`}).join("")}</ul></div>`}
  if(EDIT==="stay"&&!canEditMore())EDIT=null;const SE=EDIT==="stay";
