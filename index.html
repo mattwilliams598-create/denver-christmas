@@ -1843,7 +1843,7 @@ const cap=t=>t?t[0].toUpperCase()+t.slice(1):t;
 const applyDin=()=>{const P=effPlans();for(const x of days){const e=dinEv(x);if(!e)continue;const d=dinOf(x.date),po=P[e.id]||{},tl=po.label&&!po.del?po.label:"";
   const hs=d?hostNames(d.host):[],who=cap(listN(you(hs))),are=hs.length>1||hs.includes(me)?"are":"is";
   if(e.hostable){e.host=d?`${who} ${are} hosting`:"";if(tl)e.show=tl;continue}   // a planned dinner out: only the host changes
-  delete e.at;delete e.place;delete e.dir;delete e.show;delete e.drive;delete e.from;e.rsvp=!!d;e.note="";const pdir=!po.del&&po.dir||"";
+  delete e.at;delete e.place;delete e.dir;delete e.show;delete e.drive;delete e.from;e.rsvp=true;e.note="";   /* answer Going or Sitting out for any dinner night, claimed or not */const pdir=!po.del&&po.dir||"";
   if(!d){e.host=dayPast(x)?"":"Open night";if(x.dinTitle)e.show=x.dinTitle;if(tl)e.show=tl;if(po.at)e.at=po.at;if(pdir)e.dir=pdir;typedDrive(x,e);continue}
   if(/^\d\d:\d\d$/.test(d.at))e.at=d.at;else if(po.at)e.at=po.at;   // the host's time, else one set in edit mode
   const dd=d.dir||pdir;if(dd)e.dir=dd;   // the host's own directions win, then ones set in edit mode, then the trip's
