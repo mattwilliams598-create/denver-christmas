@@ -220,7 +220,17 @@ p.rsvp{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.882rem;
 .dhd{position:relative}
 .donebar{display:flex;justify-content:flex-end;margin:-6px 20px 10px}
 .sh .chip{align-self:center;min-height:30px;margin:-6px 0}
-#weekBody details.day>summary,[data-hold]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;transition:transform .2s}
+#weekBody details.day>summary,[data-hold],#weekBody .sched .row{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;transition:transform .2s}
+/* edit mode keeps each row as it is; only the action spot changes (red delete, and a grip for untimed plans), and answers can't be tapped */
+.list.edit li.erow.ev2{display:flex;padding:12px 16px;overflow:visible;gap:12px;align-items:flex-start;min-height:52px;position:relative}
+.list.edit .erow.ev2 .tm{flex:0 0 72px;padding-top:2px}
+.list.edit li.erow.ev2+li.erow.ev2{background:linear-gradient(var(--sep),var(--sep)) 100px 0/calc(100% - 100px) .5px no-repeat,var(--card)}
+.sched.edit2 .rsvpl,.sched.edit2 .hostl,.sched.edit2 .hostp{pointer-events:none}
+.acts.mini .edel2{position:relative;width:32px;height:32px;border:0;border-radius:50%;background:#d70015;cursor:pointer;padding:0}
+.acts.mini .edel2::before{content:"";position:absolute;left:10px;right:10px;top:15px;height:2.4px;border-radius:2px;background:#fff}
+.acts.mini .ehand2{display:flex;margin-top:8px;flex-direction:column;justify-content:center;gap:4px;width:32px;height:32px;padding:0 7px;touch-action:none;cursor:grab;background:var(--fill);border-radius:50%}
+.acts.mini .ehand2 i{display:block;width:14px;height:2px;border-radius:2px;background:var(--soft);align-self:center;flex:none}
+.acts.mini .elk2{display:grid;place-items:center;width:32px;height:32px;color:var(--soft)}.acts.mini .elk2 svg{width:14px;height:14px}
 .press{transform:scale(.97);transition:transform .45s ease-out}
 article.bked{position:relative;overflow:hidden;cursor:pointer;padding:0}
 article.bked .ein{padding:14px 16px;gap:12px;align-items:center}article.bked .tx{flex:1;min-width:0}article.bked .meta{margin-top:4px}
@@ -2121,11 +2131,10 @@ const doneBtn=`<button type="button" class="chip" data-edone>Done</button>`;
 const delBtns=(k,L)=>[`<button type="button" class="edel" data-xdel="${escA(k)}" aria-label="Delete ${escA(L)}"></button>`,`<button type="button" class="edelgo" data-xdelgo="${escA(k)}" tabindex="-1">Delete</button>`];
 const LOCKI='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 10V7a5 5 0 0 1 10 0v3h1.5A1.5 1.5 0 0 1 20 11.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 20.5v-9A1.5 1.5 0 0 1 5.5 10zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>';
 const planName=e=>e.dinner?(e.show||"Dinner"):e.label;
-const editList=x=>{const rows=x.ev.map(e=>{const lock=!!e.who,L=planName(e),nt=e.dinner?(e.host||""):(e.note||"");
-  return `<li class="row erow${lock?" lk":""}${EREV===e.id?" rev":""}" data-pid="${escA(e.id)}" data-date="${x.date}"${lock?"":` tabindex="0"`}><div class="ein">${lock?`<span class="elk" role="img" aria-label="Comes from the flight details">${LOCKI}</span>`:`<button type="button" class="edel" data-pdel="${escA(e.id)}" data-pday="${x.date}" aria-label="Delete ${escA(L)}"></button>`}<span class="tm${e.at?"":" slot"}">${e.at?clock(e.at):esc(e.when||"")}</span><span class="tx"><b>${esc(L)}</b>${nt?`<small class="one">${esc(nt)}</small>`:""}</span>${lock?"":`<span class="echev" aria-hidden="true">›</span>`}${!lock&&!e.at?`<span class="ehand" data-drag role="img" aria-label="Drag to move ${escA(L)}"><i></i><i></i><i></i></span>`:`<span class="ehand off"></span>`}</div>${lock?"":`<button type="button" class="edelgo" data-pdelgo="${escA(e.id)}" tabindex="-1">Delete</button>`}</li>`}).join("");
+const editList=x=>{const rows=x.ev.map(e=>evRow(e,{dir:true,x,wk:true,edit:true})).join("");
  const add=`<li><button type="button" class="row addrow" data-padd="${x.date}"><span class="addic" aria-hidden="true">+</span><span class="tx"><b>Add a plan</b><small class="one">To ${esc(dayFull(x))}</small></span></button></li>`;
  const gone=(x.gone||[]).map(b=>`<li class="row egone"><span class="tx"><small class="gk">Deleted</small><b>${esc(planName(b))}</b>${b.at||b.when?`<small>${b.at?clock(b.at):esc(b.when)}</small>`:""}</span><button type="button" class="chip" data-prest="${escA(b.id)}">Restore</button></li>`).join("");
- return `<ul class="list sched edit">${rows}${add}${gone}</ul>`};
+ return `<ul class="list sched edit edit2">${rows}${add}${gone}</ul>`};
 const dayFull=x=>new Intl.DateTimeFormat("en-US",{weekday:"long",month:"short",day:"numeric",timeZone:"UTC"}).format(new Date(x.date+"T12:00:00Z"));
 let PLANB=false;
 const sendPlans=async()=>{if(PLANB||!PLANP.length||!rsvpOn()||!me)return;PLANB=true;let ok=false;const q=PLANP[0];
@@ -2306,6 +2315,7 @@ const addRows=(attr,title,sub,gone,pre,name)=>`<li><button type="button" class="
 let HOLD=null,HELDAT=0;
 const holdKind=t=>{if(!t.closest||t.closest("a,button,input,select,textarea,label,[data-drag]"))return null;
  const sm=t.closest("#weekBody details.day:not(.past)>summary");if(sm)return canEditPlans()?{k:"week",el:sm}:null;
+ const rw=t.closest("#weekBody details.day:not(.past) .sched:not(.edit) .row");if(rw)return canEditPlans()?{k:"week",el:rw}:null;
  const h=t.closest("[data-hold]");if(!h)return null;const k=h.dataset.hold;
  return (k==="ideas"?rsvpOn()&&myIdeas():canEditMore())?{k,el:h}:null};
 const holdOff=()=>{if(HOLD){clearTimeout(HOLD.t);HOLD.el.classList.remove("press");HOLD=null}};
@@ -2315,7 +2325,7 @@ document.addEventListener("pointerdown",ev=>{holdOff();HELDAT=0;if(ev.button)ret
 document.addEventListener("pointermove",ev=>{if(HOLD&&Math.hypot(ev.clientX-HOLD.x,ev.clientY-HOLD.y)>10)holdOff()},{passive:true});
 ["pointerup","pointercancel","scroll"].forEach(n=>addEventListener(n,holdOff,{passive:true,capture:true}));
 addEventListener("click",ev=>{if(HELDAT&&Date.now()-HELDAT<900){ev.preventDefault();ev.stopPropagation()}HELDAT=0},true);
-document.addEventListener("contextmenu",ev=>{if(ev.target.closest&&ev.target.closest("[data-hold],#weekBody details.day>summary"))ev.preventDefault()});
+document.addEventListener("contextmenu",ev=>{if(ev.target.closest&&ev.target.closest("[data-hold],#weekBody details.day>summary,#weekBody .sched .row"))ev.preventDefault()});
 // dragging a plan without a set time up or down in edit mode
 document.addEventListener("pointerdown",ev=>{const h=ev.target.closest("[data-drag]");if(!h)return;const li=h.closest("li.erow"),ul=li.parentNode;ev.preventDefault();
  const rows=[...ul.querySelectorAll(":scope > li.erow")],mids=rows.map(r=>{const b=r.getBoundingClientRect();return b.top+b.height/2});
@@ -2425,6 +2435,7 @@ document.addEventListener("click",ev=>{const t=ev.target;
  const xdg=t.closest("[data-xdelgo]");if(xdg){EREV=null;delRow(xdg.dataset.xdelgo);return}
  const xdl=t.closest("[data-xdel]");if(xdl){const r=xdl.closest(".erow"),open=EREV===xdl.dataset.xdel;closeRev();if(!open&&r){EREV=xdl.dataset.xdel;r.classList.add("rev")}return}
  const pdg=t.closest("[data-pdelgo]");if(pdg){const f=findPlan(pdg.dataset.pdelgo);EREV=null;if(f)planOp(f.e.id,f.e.u?null:{...(effPlans()[f.e.id]||{}),del:1});return}
+ {const d2=t.closest("[data-pdel2]");if(d2){askDelPlan(d2.dataset.pday,d2.dataset.pdel2);return}}
  const pdl=t.closest("[data-pdel]");if(pdl){const r=pdl.closest("li.erow"),open=EREV===pdl.dataset.pdel;closeRev();if(!open&&r){EREV=pdl.dataset.pdel;r.classList.add("rev")}return}
  if(EREV){closeRev();return}   // like iOS: a tap anywhere else puts the Delete away
  if(EREV)closeRev();
@@ -2772,8 +2783,10 @@ const evRow=(e,opts={})=>{const p=places[e.place],b=BK[e.booking],L=e.show||e.la
  const tags=b&&b.status==="booked"?`<span class="badge">Booked</span>`:b&&b.status==="todo"?`<span class="badge go">Unbooked</span>`:"";
  const lv=opts.x&&opts.cls!=="done"&&opts.cls!=="now"?leaveLine(opts.x,e):"";
  const fl=opts.x&&opts.cls!=="done"?legLines(opts.x,e,true):"";
- const rv=opts.x&&rsvpOn()&&canRsvp(opts.x,e),rix=rv?ixOf(opts.x,anchorOf(opts.x,e)):"";
- return `<li class="row ${opts.cls||""}"${rv?` data-rsvp="${rix}" tabindex="0" aria-label="${esc(L)}: who's going"`:""}><span class="tm${e.at?"":" slot"}">${e.at?clock(e.at):esc(e.when||"")}</span><span class="tx">${(opts.dir&&(e.place||e.dir))||e.link?`<span class="acts mini fl">${opts.dir&&(e.place||e.dir)?(e.dir?dirUrlBtn(e.dir,L):dirBtn(e.place)):""}${linkBtn(e.link,L,/alltrails/i.test(e.link||""))}</span>`:""}<b>${esc(L)}</b>${bits.length?`<small>${bits.join(" · ")}</small>`:""}${opts.x?hostTag(opts.x,e):""}${e.allHands?`<span class="hostl on">${HANDS}<span>${esc(e.allHands)}</span></span>`:""}${fl}${lv?`<small class="lv${lvSoon(opts.x,e)?" soon":""}">${esc(lv)}</small>`:""}${opts.x?rsvpLine(opts.x,e,false,opts.wk):""}${opts.x?claimBtn(opts.x,e):""}</span></li>`};
+ const rv=!opts.edit&&opts.x&&rsvpOn()&&canRsvp(opts.x,e),rix=rv?ixOf(opts.x,anchorOf(opts.x,e)):"",lock=!!e.who;
+ const acts=opts.edit?`<span class="acts mini fl">${lock?`<span class="ib elk2" role="img" aria-label="Comes from the flight details">${LOCKI}</span>`:`<button type="button" class="ib edel2" data-pdel2="${escA(e.id)}" data-pday="${opts.x.date}" aria-label="Delete ${escA(L)}"></button>`}${!lock&&!e.at?`<span class="ib ehand2" data-drag role="img" aria-label="Drag to move ${escA(L)}"><i></i><i></i><i></i></span>`:""}</span>`
+  :(opts.dir&&(e.place||e.dir))||e.link?`<span class="acts mini fl">${opts.dir&&(e.place||e.dir)?(e.dir?dirUrlBtn(e.dir,L):dirBtn(e.place)):""}${linkBtn(e.link,L,/alltrails/i.test(e.link||""))}</span>`:"";
+ return `<li class="row ${opts.cls||""}${opts.edit?` erow ev2${lock?" lk":""}`:""}"${opts.edit?` data-pid="${escA(e.id)}" data-date="${opts.x.date}"${lock?"":` tabindex="0" aria-label="Edit ${escA(L)}"`}`:""}${rv?` data-rsvp="${rix}" tabindex="0" aria-label="${esc(L)}: who's going"`:""}><span class="tm${e.at?"":" slot"}">${e.at?clock(e.at):esc(e.when||"")}</span><span class="tx">${acts}<b>${esc(L)}</b>${bits.length?`<small>${bits.join(" · ")}</small>`:""}${opts.x?hostTag(opts.x,e):""}${e.allHands?`<span class="hostl on">${HANDS}<span>${esc(e.allHands)}</span></span>`:""}${fl}${lv?`<small class="lv${lvSoon(opts.x,e)?" soon":""}">${esc(lv)}</small>`:""}${opts.x?rsvpLine(opts.x,e,false,opts.wk):""}${opts.x?claimBtn(opts.x,e):""}</span></li>`};
 // who's hosting: a tinted pill with a checkmark once claimed (the hosts can tap it to change plans)
 const CKM='<svg class="ckm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const HANDS='<svg class="ckm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="8.5" r="2.5"/><path d="M2.5 19c.6-3.4 2.8-5.5 5.5-5.5s4.9 2.1 5.5 5.5M13.6 14.2c.9-.5 1.8-.7 2.9-.7 2.4 0 4.3 1.8 5 5"/></svg>';
@@ -2802,7 +2815,7 @@ const optRow=o=>`<li class="row"><span class="tx">${o.place?`<span class="acts m
 /* a day: schedule, then options, then anything else worth knowing. Shared by Today and Week. */
 const dayBody=(x,isToday,now,wk)=>{
  let o="";
- if(wk&&EDIT==="week"&&canEditPlans()&&!dayPast(x))return o+editList(x);
+ if(wk&&EDIT==="week"&&canEditPlans()&&!dayPast(x))return o+editList(x)+wxLine(x);   // the weather and road rows stay too, so the day looks the same
  let lastPlace=null,nextDone=false;
  o+=`<ul class="list sched">${x.ev.map(e=>{
   const dir=!!(e.place||e.dir)&&(e.dir||e.place!==lastPlace);if(e.place)lastPlace=e.place;
