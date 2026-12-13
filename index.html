@@ -84,7 +84,7 @@ h1,h2,h3,p{margin:0}
 /* touch-and-hold menu and swipe to delete */
 .cmveil{position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.16);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);animation:cmIn .2s ease-out}
 .cmlift{position:fixed;z-index:901;background:var(--card);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.28);overflow:hidden;pointer-events:none;animation:cmLift .22s cubic-bezier(.2,.8,.2,1) both}
-.cmlift .list,.cmlift details{margin:0}.cmlift .row{background:var(--card)!important;background-image:none!important;border-top:0}
+.cmlift .list,.cmlift details,.cmlift details.day{margin:0}.cmlift .row{background:var(--card)!important;background-image:none!important;border-top:0}
 .cmlift.iscard>.card{margin:0;box-shadow:none}.cmlift details>summary{list-style:none}
 .cmenu{position:fixed;z-index:902;min-width:240px;max-width:300px;border-radius:14px;background:rgba(242,242,247,.88);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);box-shadow:0 12px 40px rgba(0,0,0,.25);overflow:hidden;animation:cmMenu .22s cubic-bezier(.2,.8,.2,1) both}
 @media(prefers-color-scheme:dark){.cmenu{background:rgba(44,44,46,.9)}}
@@ -95,7 +95,8 @@ h1,h2,h3,p{margin:0}
 .cmenu .red{color:#d70015}@media(prefers-color-scheme:dark){.cmenu .red{color:#ff6961}}
 .cmveil.out,.cmlift.out,.cmenu.out{opacity:0;transition:opacity .16s}
 @keyframes cmIn{from{opacity:0}}@keyframes cmLift{from{transform:scale(.97)}to{transform:scale(1.02)}}@keyframes cmMenu{from{opacity:0;transform:scale(.9);transform-origin:top}}
-html.ctxon{overflow:hidden}
+html.ctxon{overflow:hidden}html.ctxon,html.ctxon *,.cmveil,.cmlift,.cmlift *,.cmenu,.cmenu *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
+.dnote{margin:0;padding:12px 16px 2px;color:var(--soft);font-size:.941rem;line-height:1.35}
 #weekBody .sched .row[data-pk]{position:relative;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
 #weekBody .sched .row.swo,#weekBody .sched .row[style*="translateX"]{background-color:var(--card)}
 .swdel{position:absolute;top:0;bottom:0;right:-88px;width:88px;border:0;background:#d70015;color:#fff;font:inherit;font-weight:600;font-size:1rem;cursor:pointer}
@@ -1703,7 +1704,10 @@ const editsOf=(pre,base,keys,P)=>{const out=[],gone=[];
 // a plan at an address someone typed in: it leaves from the plan before it (or the house), with the drive time looked up
 const typedDrive=(x,e)=>{if(e.place||!e.dir)return;if(!e.from){const pv=x.ev.slice(0,x.ev.indexOf(e)).reverse().find(q=>(q.place&&q.place!=="den")||q.dir);e.from=pv?pv.place||pv.dir:"home"}
  const m=DRVD[drvdKey(x,e)];if(m!=null)e.drive=m;else delete e.drive};   // (an old drive time no longer fits)
-const applyEdits=()=>{const P=effPlans(),b=editsOf("bk|",BK0,BKKEYS,P);bookings.length=0;bookings.push(...b.out);BKGONE=b.gone;
+const applyEdits=()=>{const P=effPlans();
+ /* Edit Day: a day's own name and a note, kept in the Plans tab as "<date>|#day" */
+ for(const x of days){if(x.t0==null)x.t0=x.t;const o=P[x.date+"|#day"];x.t=o&&!o.del&&o.label?o.label:x.t0;x.unote=o&&!o.del&&o.note||""}
+ const b=editsOf("bk|",BK0,BKKEYS,P);bookings.length=0;bookings.push(...b.out);BKGONE=b.gone;
  for(const k in BK)delete BK[k];for(const x of bookings)BK[x.id]=x;const st=editsOf("st|",ST0,STKEYS,P);SHOWST=st.out;STGONE=st.gone;
  /* a plan and a reservation added separately (in edit mode) join up when they're on the same day with the same name,
     e.g. the plan "Dinner at Rhein Haus" and the reservation "Dinner at Rhein Haus", so the plan gets the Booked tag, headcount and Reservation button */
@@ -2249,6 +2253,22 @@ const openPlan=(date,id)=>{closeMenu();if(!me){afterMe=()=>openPlan(date,id);ope
  <p class="note derr" id="pErr" role="alert"></p>
  <div class="btns"><button type="button" class="btn" data-psave>${e?"Save":"Add"}</button><button type="button" class="btn sec" id="sheetX">Cancel</button></div></div>`);
  {const sel=$("pWhenSel");sel.onchange=()=>{PF.when=sel.value;$("pTimeW").hidden=PF.when!=="Time";if(PF.when==="Time")$("pTime").focus()}}};
+/* EDIT DAY: the day's name (like "Golden") and a short note shown at the top of the day */
+let DAYF=null;
+const openDay=date=>{closeMenu();if(!me){afterMe=()=>openDay(date);openWho();return}sheetIx=null;const x=days.find(d=>d.date===date);if(!x)return;
+ DAYF={date};const o=effPlans()[date+"|#day"]||{},ch=!!(o.label||o.note);
+ showSheet(`<div class="pad dsheet isheet" data-bartitle="Edit Day"><h2 class="sr" id="sheetT">Edit Day</h2>
+ <p class="dk" style="margin:2px 2px 8px">${esc(dayFull(x))}</p>
+ <div class="fgrp"><input id="dyName" class="fin" maxlength="40" autocapitalize="words" aria-label="Day name" placeholder="${escA(x.t0)}" value="${escA(x.t)}"></div>
+ <div class="fgrp"><input id="dyNote" class="fin" maxlength="140" autocapitalize="sentences" aria-label="Note" placeholder="Note for everyone (optional)" value="${escA(x.unote)}"></div>
+ <p class="fcap">The note shows at the top of the day.${o.label?` Original name: ${esc(x.t0)}.`:""}</p>
+ ${ch?`<div class="fgrp"><button type="button" class="fr act" data-dyrevert>Restore Original</button></div>`:""}
+ <div class="btns"><button type="button" class="btn" data-dysave>Save</button><button type="button" class="btn sec" id="sheetX">Cancel</button></div></div>`)};
+const saveDay=()=>{if(!DAYF)return;const x=days.find(d=>d.date===DAYF.date),id=DAYF.date+"|#day";
+ const name=($("dyName").value||"").trim().replace(/\s+/g," ").slice(0,40),note=($("dyNote").value||"").trim().replace(/\s+/g," ").slice(0,140);
+ const label=name&&name!==x.t0?name:"",old=effPlans()[id]||{};closeSheet();DAYF=null;
+ if((old.label||"")===label&&(old.note||"")===note)return;
+ planOp(id,label||note?{label,note}:null)};
 const savePlan=()=>{if(!PF)return;const err=t=>{$("pErr").textContent=t};
  const label=($("pLabel").value||"").trim().replace(/\s+/g," "),note=($("pNote").value||"").trim().replace(/\s+/g," "),where=($("pWhere").value||"").trim(),date=$("pDay").value;
  if(!label){err("Name the plan first.");$("pLabel").focus();return}
@@ -2354,7 +2374,7 @@ const CTXI={edit:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L1
 const wkday=date=>new Intl.DateTimeFormat("en-US",{weekday:"long",timeZone:"UTC"}).format(new Date(date+"T12:00:00Z"));
 const ctxItems=H=>{const el=H.el,I2=(label,ic,fn,red)=>({label,ic,fn,red});
  if(H.k==="day"){const x=days.find(d=>"day-"+d.date.slice(-2)===el.closest("details").id);if(!x)return [];
-  return [I2(`Add a Plan to ${wkday(x.date)}`,"add",()=>openPlan(x.date,null)),...((x.gone||[]).length?[I2(`Show Deleted Plans (${x.gone.length})`,"back",()=>openGone("plan",x))]:[])]}
+  return [I2("Edit Day","edit",()=>openDay(x.date)),I2(`Add a Plan to ${wkday(x.date)}`,"add",()=>openPlan(x.date,null)),...((x.gone||[]).length?[I2(`Show Deleted Plans (${x.gone.length})`,"back",()=>openGone("plan",x))]:[])]}
  if(H.k==="plan"){const date=el.dataset.pd,id=el.dataset.pk,f=findPlan(id);if(!f)return [];const lock=!!f.e.who;
   return [...(lock?[]:[I2("Edit Plan","edit",()=>openPlanRow(date,id))]),I2(`Add a Plan to ${wkday(date)}`,"add",()=>openPlan(date,null)),...(lock?[]:["-",I2("Delete Plan","del",()=>askDelPlan(date,id),1)])]}
  if(H.k==="res"){const id=el.dataset.k.slice(2);return [I2("Edit Reservation","edit",()=>openRes(id)),I2("Add a Reservation","add",()=>openRes(null)),"-",I2("Delete Reservation","del",()=>askDelRow("b:"+id),1)]}
@@ -2366,11 +2386,11 @@ const ctxItems=H=>{const el=H.el,I2=(label,ic,fn,red)=>({label,ic,fn,red});
  return []};
 let CTX=null;
 const closeCtx=()=>{if(!CTX)return;const c=CTX;CTX=null;c.nodes.forEach(n=>{n.classList.add("out");setTimeout(()=>n.remove(),180)});document.documentElement.classList.remove("ctxon");if(c.el&&c.el.focus)try{c.el.focus({preventScroll:true})}catch(e){}};
-const openCtx=H=>{const items=ctxItems(H);if(!items.length)return;closeCtx();closeSwipe();
+const openCtx=H=>{const items=ctxItems(H);if(!items.length)return;closeCtx();closeSwipe();try{getSelection().removeAllRanges()}catch(e){}
  const el=H.el,b=el.getBoundingClientRect(),veil=document.createElement("div");veil.className="cmveil";
  const lift=document.createElement("div");lift.className="cmlift"+(el.matches("article.card")?" iscard":"");lift.setAttribute("aria-hidden","true");
  if(el.matches("li")){const ul=document.createElement("ul");ul.className=el.parentNode.className;ul.appendChild(el.cloneNode(true));lift.appendChild(ul)}
- else if(el.matches("summary")){const d=document.createElement("details");d.className="day";d.appendChild(el.cloneNode(true));lift.appendChild(d)}
+ else if(el.matches("summary")){const d=document.createElement("details");d.className="day";d.open=!!el.parentNode.open;d.appendChild(el.cloneNode(true));lift.appendChild(d)}
  else lift.appendChild(el.cloneNode(true));
  const menu=document.createElement("div");menu.className="cmenu";menu.setAttribute("role","menu");
  menu.innerHTML=items.map((it,i)=>it==="-"?`<div class="cmgap" role="separator"></div>`:`<button type="button" role="menuitem" class="${it.red?"red":""}" data-ci="${i}"><span>${esc(it.label)}</span>${CTXI[it.ic]||""}</button>`).join("");
@@ -2384,6 +2404,8 @@ const openCtx=H=>{const items=ctxItems(H);if(!items.length)return;closeCtx();clo
  menu.addEventListener("click",ev=>{const bt=ev.target.closest("[data-ci]");if(!bt)return;const it=items[+bt.dataset.ci];closeCtx();setTimeout(it.fn,60)});
  if(H.kb)setTimeout(()=>{const f=menu.querySelector("button");if(f)f.focus({preventScroll:true})},50)};   // (focus the first item only when opened from the keyboard)
 addEventListener("keydown",ev=>{if(ev.key==="Escape"&&CTX)closeCtx()});
+/* while a hold is under way or the menu is up, the phone doesn't start selecting text or show Copy / Look Up */
+for(const n of ["selectstart","contextmenu"])document.addEventListener(n,ev=>{if(CTX||HOLD||(ev.target.closest&&holdKind(ev.target)))ev.preventDefault()});
 // the deleted plans, reservations or places, to bring back
 const openGone=(kind,x)=>{sheetIx=null;const L=kind==="plan"?(x.gone||[]).map(b=>({k:b.id,a:"data-prest",n:planName(b),s:b.at?clock(b.at):b.when||""}))
   :(kind==="bk"?BKGONE:STGONE).map(g=>({k:(kind==="bk"?"bk|":"st|")+g.id,a:"data-xrest",n:kind==="bk"?g.what:g.label||(places[g.place]||{}).name||"",s:""}));
@@ -2525,6 +2547,8 @@ document.addEventListener("click",ev=>{const t=ev.target;
  const pad=t.closest("[data-padd]");if(pad){openPlan(pad.dataset.padd,null);return}
  const pw=t.closest("[data-pwhen]");if(pw&&PF){PF.when=pw.dataset.pwhen;document.querySelectorAll("[data-pwhen]").forEach(b=>b.setAttribute("aria-checked",b===pw));$("pTimeW").hidden=PF.when!=="Time";if(PF.when==="Time")$("pTime").focus();return}
  const psv=t.closest("[data-psave]");if(psv){savePlan();return}
+ if(t.closest("[data-dysave]")){saveDay();return}
+ if(t.closest("[data-dyrevert]")){const d=DAYF&&DAYF.date;closeSheet();DAYF=null;if(d)planOp(d+"|#day",null);return}
  if(t.closest("[data-dpsave]")){saveDinPlan();return}
  const dpw=t.closest("[data-dpwhen]");if(dpw&&DPF){DPF.when=dpw.dataset.dpwhen;document.querySelectorAll("[data-dpwhen]").forEach(b=>b.setAttribute("aria-checked",b===dpw));const w=$("dpTimeW");if(w)w.hidden=DPF.when!=="Time";return}
  const prv=t.closest("[data-prevert]");if(prv){closeSheet();planOp(prv.dataset.prevert,null);return}
@@ -2896,7 +2920,7 @@ const myIdeas=()=>!!me&&IDEAS.some(d=>d.by===me&&!d.pending&&!d.saving);
 const optRow=o=>`<li class="row"><span class="tx">${o.place?`<span class="acts mini fl">${dirBtn(o.place)}</span>`:""}<b>${esc(o.label)}</b>${o.note?`<small>${esc(o.note)}</small>`:(o.place?`<small>${esc(places[o.place].addr)}</small>`:"")}</span></li>`;
 /* a day: schedule, then options, then anything else worth knowing. Shared by Today and Week. */
 const dayBody=(x,isToday,now,wk)=>{
- let o="";
+ let o=x.unote?`<p class="dnote">${esc(x.unote)}</p>`:"";
  if(wk&&EDIT==="week"&&canEditPlans()&&!dayPast(x))return o+editList(x)+wxLine(x);   // the weather and road rows stay too, so the day looks the same
  let lastPlace=null,nextDone=false;
  o+=`<ul class="list sched">${x.ev.map(e=>{
