@@ -81,6 +81,25 @@ h1,h2,h3,p{margin:0}
 .tile .lab{display:block;font-weight:600;color:#eef4f0;margin-top:4px}
 .tile small{display:block;color:#b9cfc5;font-size:.882rem;margin-top:2px}
 
+/* touch-and-hold menu and swipe to delete */
+.cmveil{position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.16);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);animation:cmIn .2s ease-out}
+.cmlift{position:fixed;z-index:901;background:var(--card);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.28);overflow:hidden;pointer-events:none;animation:cmLift .22s cubic-bezier(.2,.8,.2,1) both}
+.cmlift .list,.cmlift details{margin:0}.cmlift .row{background:var(--card)!important;background-image:none!important;border-top:0}
+.cmlift.iscard>.card{margin:0;box-shadow:none}.cmlift details>summary{list-style:none}
+.cmenu{position:fixed;z-index:902;min-width:240px;max-width:300px;border-radius:14px;background:rgba(242,242,247,.88);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);box-shadow:0 12px 40px rgba(0,0,0,.25);overflow:hidden;animation:cmMenu .22s cubic-bezier(.2,.8,.2,1) both}
+@media(prefers-color-scheme:dark){.cmenu{background:rgba(44,44,46,.9)}}
+.cmenu button{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;min-height:44px;padding:0 16px;border:0;border-top:.5px solid var(--sep);background:none;color:var(--ink);font:inherit;font-size:1.0625rem;text-align:left;cursor:pointer}
+.cmenu button:first-child,.cmenu .cmgap+button{border-top:0}.cmenu button:focus{outline:none}.cmenu button:focus-visible{background:rgba(120,120,128,.2)}.cmenu button:active{background:rgba(120,120,128,.2)}
+.cmenu .cmgap{height:8px;background:rgba(120,120,128,.14)}
+.cmenu svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.cmenu .red{color:#d70015}@media(prefers-color-scheme:dark){.cmenu .red{color:#ff6961}}
+.cmveil.out,.cmlift.out,.cmenu.out{opacity:0;transition:opacity .16s}
+@keyframes cmIn{from{opacity:0}}@keyframes cmLift{from{transform:scale(.97)}to{transform:scale(1.02)}}@keyframes cmMenu{from{opacity:0;transform:scale(.9);transform-origin:top}}
+html.ctxon{overflow:hidden}
+#weekBody .sched .row[data-pk]{position:relative;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+#weekBody .sched .row.swo,#weekBody .sched .row[style*="translateX"]{background-color:var(--card)}
+.swdel{position:absolute;top:0;bottom:0;right:-88px;width:88px;border:0;background:#d70015;color:#fff;font:inherit;font-weight:600;font-size:1rem;cursor:pointer}
+@media(prefers-reduced-motion:reduce){.cmveil,.cmlift,.cmenu{animation:none}}
 /* grouped form rows (Edit Dinner) */
 .sbar .sbt2{flex:1;text-align:center;font-weight:600;font-size:1rem}
 .fgrp{background:var(--card2);border-radius:12px;overflow:hidden;margin:0 0 20px}
@@ -2156,7 +2175,7 @@ const baseOf=id=>{for(const x of days){const b=(x.base||[]).find(q=>q.id===id);i
 const posFor=(x,at,when,id)=>{const L=x.ev.filter(q=>q.id!==id),t=at||SLOT[when]||"18:00";const i=L.findIndex(q=>roughAt(x,q)>t);
  if(i<0)return (L.length?L[L.length-1].pos:0)+10;return ((i?L[i-1].pos:L[i].pos-20)+L[i].pos)/2};
 const askDelPlan=(date,id,fromSheet)=>{const f=findPlan(id);if(!f)return;const own=f.e.u,L=planName(f.e);
- actSheet(`Delete “${L}” for everyone?${own?"":" You can restore it while editing."}`,"Delete Plan",()=>{if(fromSheet)closeSheet();planOp(id,own?null:{...(effPlans()[id]||{}),del:1})})};
+ actSheet(`Delete “${L}” for everyone?${own?"":" To bring it back, touch and hold the day."}`,"Delete Plan",()=>{if(fromSheet)closeSheet();planOp(id,own?null:{...(effPlans()[id]||{}),del:1})})};
 // a small iOS-style action sheet that asks before something is deleted
 const actSheet=(msg,label,fn)=>{const w=document.createElement("div");w.className="asht";
  w.innerHTML=`<div class="asbg"></div><div class="asp" role="alertdialog" aria-modal="true" aria-label="${escA(msg)}"><div class="asg"><p>${esc(msg)}</p><button type="button" class="asd">${esc(label)}</button></div><button type="button" class="asc">Cancel</button></div>`;
@@ -2254,7 +2273,7 @@ const openRow=k=>{const r=rowOf(k);if(r.t==="i")openIdea(r.id);else if(r.t==="b"
 // Delete: one people added goes away; the trip's own is marked deleted, and can be restored while editing
 const delRow=k=>{const r=rowOf(k);if(r.t==="i"){removeIdea(r.id);return}if(!r.e)return;planOp(r.pre+r.id,r.e.u?null:{...(effPlans()[r.pre+r.id]||{}),del:1})};
 const askDelRow=k=>{const r=rowOf(k);if(!r.e)return;const L=r.t==="b"?r.e.what:r.e.label;
- actSheet(`Delete “${L}” for everyone?${r.e.u?"":" You can restore it while editing."}`,r.t==="b"?"Delete Reservation":"Delete Place",()=>{closeSheet();delRow(k)})};
+ actSheet(`Delete “${L}” for everyone?${r.e.u?"":r.t==="b"?" To bring it back, touch and hold the Reservations heading.":" To bring it back, touch and hold Where we're staying."}`,r.t==="b"?"Delete Reservation":"Delete Place",()=>{closeSheet();delRow(k)})};
 const fieldsSame=(a,b,keys)=>keys.every(k=>(a[k]||"")===(b[k]||""));
 const dirInto=(d,x,wh)=>{if(x&&x.place&&!x.dir&&places[x.place]&&wh===places[x.place].q){d.place=x.place;d.dir="";return true}
  if(!wh){d.place=null;d.dir="";return true}const dl=dirLink(wh);if(dl.length>400)return false;d.place=null;d.dir=dl;return true};
@@ -2313,15 +2332,78 @@ const addRows=(attr,title,sub,gone,pre,name)=>`<li><button type="button" class="
  gone.map(g=>`<li class="row egone"><span class="tx"><small class="gk">Deleted</small><b>${esc(name(g))}</b></span><button type="button" class="chip" data-xrest="${escA(pre+g.id)}">Restore</button></li>`).join("");
 /* touch and hold: after about half a second, the section goes into edit mode (the tap that ends the hold does nothing else) */
 let HOLD=null,HELDAT=0;
-const holdKind=t=>{if(!t.closest||t.closest("a,button,input,select,textarea,label,[data-drag]"))return null;
- const sm=t.closest("#weekBody details.day:not(.past)>summary");if(sm)return canEditPlans()?{k:"week",el:sm}:null;
- const rw=t.closest("#weekBody details.day:not(.past) .sched:not(.edit) .row");if(rw)return canEditPlans()?{k:"week",el:rw}:null;
+/* TOUCH AND HOLD, like iOS: the item lifts, the page blurs, and a short menu offers what you can do with it (Edit, Add, Delete).
+   On a Week plan, a day's header, a reservation, one of your ideas or a place we're staying. */
+const holdKind=t=>{if(!t.closest||t.closest("a,button,input,select,textarea,label,[data-drag],.cmenu"))return null;
+ const sm=t.closest("#weekBody details.day:not(.past)>summary");if(sm)return canEditPlans()?{k:"day",el:sm}:null;
+ const rw=t.closest("#weekBody details.day:not(.past) .sched .row[data-pk]");if(rw)return canEditPlans()?{k:"plan",el:rw}:null;
  const h=t.closest("[data-hold]");if(!h)return null;const k=h.dataset.hold;
- return (k==="ideas"?rsvpOn()&&myIdeas():canEditMore())?{k,el:h}:null};
+ if(k==="ideas"){const r=t.closest("[data-iid]");return r&&rsvpOn()?{k:"idea",el:r}:null}
+ if(!canEditMore())return null;
+ if(k==="res"){const c=t.closest("article.card[data-k^='b:']");return c?{k:"res",el:c}:{k:"reshead",el:h}}
+ if(k==="stay"){const r=t.closest("[data-sk]");return r?{k:"stay",el:r}:{k:"stayhead",el:h}}
+ return null};
 const holdOff=()=>{if(HOLD){clearTimeout(HOLD.t);HOLD.el.classList.remove("press");HOLD=null}};
 document.addEventListener("pointerdown",ev=>{holdOff();HELDAT=0;if(ev.button)return;const H=holdKind(ev.target);if(!H||EDIT===H.k)return;H.el.classList.add("press");
  HOLD={x:ev.clientX,y:ev.clientY,el:H.el,t:setTimeout(()=>{if(!HOLD)return;HOLD=null;H.el.classList.remove("press");HELDAT=Date.now();
-  try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}const dd=H.k==="week"&&H.el.closest("details");if(dd)dd.open=true;setEdit(H.k,H.el)},480)}},{passive:true});
+  try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}openCtx(H)},480)}},{passive:true});
+const CTXI={edit:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>',
+ add:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+ del:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>',
+ back:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>'};
+const wkday=date=>new Intl.DateTimeFormat("en-US",{weekday:"long",timeZone:"UTC"}).format(new Date(date+"T12:00:00Z"));
+const ctxItems=H=>{const el=H.el,I2=(label,ic,fn,red)=>({label,ic,fn,red});
+ if(H.k==="day"){const x=days.find(d=>"day-"+d.date.slice(-2)===el.closest("details").id);if(!x)return [];
+  return [I2(`Add a Plan to ${wkday(x.date)}`,"add",()=>openPlan(x.date,null)),...((x.gone||[]).length?[I2(`Show Deleted Plans (${x.gone.length})`,"back",()=>openGone("plan",x))]:[])]}
+ if(H.k==="plan"){const date=el.dataset.pd,id=el.dataset.pk,f=findPlan(id);if(!f)return [];const lock=!!f.e.who;
+  return [...(lock?[]:[I2("Edit Plan","edit",()=>openPlanRow(date,id))]),I2(`Add a Plan to ${wkday(date)}`,"add",()=>openPlan(date,null)),...(lock?[]:["-",I2("Delete Plan","del",()=>askDelPlan(date,id),1)])]}
+ if(H.k==="res"){const id=el.dataset.k.slice(2);return [I2("Edit Reservation","edit",()=>openRes(id)),I2("Add a Reservation","add",()=>openRes(null)),"-",I2("Delete Reservation","del",()=>askDelRow("b:"+id),1)]}
+ if(H.k==="reshead")return [I2("Add a Reservation","add",()=>openRes(null)),...(BKGONE.length?[I2(`Show Deleted Reservations (${BKGONE.length})`,"back",()=>openGone("bk"))]:[])];
+ if(H.k==="idea"){const id=el.dataset.iid,d=IDEAS.find(q=>q.id===id);if(!d)return [];
+  return [I2("Edit Idea","edit",()=>openIdea(id)),"-",I2("Delete Idea","del",()=>actSheet(`Delete “${d.title}” for everyone?`,"Delete Idea",()=>{closeSheet();removeIdea(id)}),1)]}
+ if(H.k==="stay"){const id=el.dataset.sk;return [I2("Edit Place","edit",()=>openStay(id)),I2("Add a Place to Stay","add",()=>openStay(null)),"-",I2("Delete Place","del",()=>askDelRow("s:"+id),1)]}
+ if(H.k==="stayhead")return [I2("Add a Place to Stay","add",()=>openStay(null)),...(STGONE.length?[I2(`Show Deleted Places (${STGONE.length})`,"back",()=>openGone("st"))]:[])];
+ return []};
+let CTX=null;
+const closeCtx=()=>{if(!CTX)return;const c=CTX;CTX=null;c.nodes.forEach(n=>{n.classList.add("out");setTimeout(()=>n.remove(),180)});document.documentElement.classList.remove("ctxon");if(c.el&&c.el.focus)try{c.el.focus({preventScroll:true})}catch(e){}};
+const openCtx=H=>{const items=ctxItems(H);if(!items.length)return;closeCtx();closeSwipe();
+ const el=H.el,b=el.getBoundingClientRect(),veil=document.createElement("div");veil.className="cmveil";
+ const lift=document.createElement("div");lift.className="cmlift"+(el.matches("article.card")?" iscard":"");lift.setAttribute("aria-hidden","true");
+ if(el.matches("li")){const ul=document.createElement("ul");ul.className=el.parentNode.className;ul.appendChild(el.cloneNode(true));lift.appendChild(ul)}
+ else if(el.matches("summary")){const d=document.createElement("details");d.className="day";d.appendChild(el.cloneNode(true));lift.appendChild(d)}
+ else lift.appendChild(el.cloneNode(true));
+ const menu=document.createElement("div");menu.className="cmenu";menu.setAttribute("role","menu");
+ menu.innerHTML=items.map((it,i)=>it==="-"?`<div class="cmgap" role="separator"></div>`:`<button type="button" role="menuitem" class="${it.red?"red":""}" data-ci="${i}"><span>${esc(it.label)}</span>${CTXI[it.ic]||""}</button>`).join("");
+ document.body.append(veil,lift,menu);
+ const mh=menu.offsetHeight,lh=Math.min(b.height,innerHeight*.5),room=innerHeight-24;let top=b.top;
+ if(top+lh+12+mh>room)top=Math.max(56,room-mh-12-lh);if(top<56)top=56;
+ Object.assign(lift.style,{left:b.left+"px",width:b.width+"px",top:top+"px",maxHeight:lh+"px"});
+ const right=b.left+b.width/2>innerWidth/2;Object.assign(menu.style,{top:(top+lh+12)+"px",[right?"right":"left"]:Math.max(12,right?innerWidth-b.right+8:b.left+8)+"px"});
+ document.documentElement.classList.add("ctxon");CTX={nodes:[veil,lift,menu],el};
+ veil.addEventListener("click",closeCtx);
+ menu.addEventListener("click",ev=>{const bt=ev.target.closest("[data-ci]");if(!bt)return;const it=items[+bt.dataset.ci];closeCtx();setTimeout(it.fn,60)});
+ if(H.kb)setTimeout(()=>{const f=menu.querySelector("button");if(f)f.focus({preventScroll:true})},50)};   // (focus the first item only when opened from the keyboard)
+addEventListener("keydown",ev=>{if(ev.key==="Escape"&&CTX)closeCtx()});
+// the deleted plans, reservations or places, to bring back
+const openGone=(kind,x)=>{sheetIx=null;const L=kind==="plan"?(x.gone||[]).map(b=>({k:b.id,a:"data-prest",n:planName(b),s:b.at?clock(b.at):b.when||""}))
+  :(kind==="bk"?BKGONE:STGONE).map(g=>({k:(kind==="bk"?"bk|":"st|")+g.id,a:"data-xrest",n:kind==="bk"?g.what:g.label||(places[g.place]||{}).name||"",s:""}));
+ showSheet(`<div class="pad dsheet"><p class="dk">${kind==="plan"?esc(dayFull(x)):"Deleted"}</p><h2 class="fest dtitle" id="sheetT">${kind==="plan"?"Deleted Plans":kind==="bk"?"Deleted Reservations":"Deleted Places"}</h2>
+  <ul class="list rdl">${L.map(r=>`<li class="row"><span class="tx"><b>${esc(r.n)}</b>${r.s?`<small>${esc(r.s)}</small>`:""}</span><span class="acts"><button type="button" class="chip" ${r.a}="${escA(r.k)}">Restore</button></span></li>`).join("")}</ul>
+  <div class="btns"><button type="button" class="btn sec" id="sheetX">Done</button></div></div>`)};
+/* swipe a Week plan left to show a red Delete, like Mail and Reminders */
+const closeSwipe=()=>document.querySelectorAll(".row.swo").forEach(r=>{r.classList.remove("swo");r.style.transform="";const d=r.querySelector(".swdel");if(d)setTimeout(()=>d.remove(),250)});
+{let sw=null;const W=88;
+ document.addEventListener("touchstart",ev=>{const t0=ev.target;if(t0.closest&&t0.closest(".swdel"))return;const r=t0.closest&&t0.closest("#weekBody details.day:not(.past) .sched .row[data-pk]");
+  if(!r||!canEditPlans()){closeSwipe();sw=null;return}const f=findPlan(r.dataset.pk);if(!f||f.e.who){closeSwipe();sw=null;return}
+  if(!r.classList.contains("swo"))closeSwipe();const t=ev.touches[0];sw={r,f,x:t.clientX,y:t.clientY,dx:0,on:false,open:r.classList.contains("swo")}},{passive:true});
+ document.addEventListener("touchmove",ev=>{if(!sw)return;const t=ev.touches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y;
+  if(!sw.on){if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.5){sw.on=true;holdOff();if(!sw.r.querySelector(".swdel")){const d=document.createElement("button");d.type="button";d.className="swdel";d.dataset.swdel=sw.r.dataset.pk;d.dataset.swday=sw.r.dataset.pd;d.textContent="Delete";sw.r.appendChild(d)}}
+   else{if(Math.abs(dy)>10)sw=null;return}}
+  ev.preventDefault();sw.dx=Math.min(0,Math.max(-W*1.5,(sw.open?-W:0)+dx));sw.r.style.transition="none";sw.r.style.transform=`translateX(${sw.dx}px)`},{passive:false});
+ document.addEventListener("touchend",()=>{if(!sw)return;const s=sw;sw=null;if(!s.on)return;s.r.style.transition="";HELDAT=Date.now();
+  if(s.dx<-W/2){s.r.style.transform=`translateX(${-W}px)`;s.r.classList.add("swo")}else{s.r.style.transform="";s.r.classList.remove("swo")}});
+ addEventListener("click",ev=>{const sd=ev.target.closest&&ev.target.closest("[data-swdel]");if(sd){ev.preventDefault();ev.stopPropagation();const k=sd.dataset.swdel,d=sd.dataset.swday;closeSwipe();askDelPlan(d,k);return}
+  if(document.querySelector(".row.swo")){ev.preventDefault();ev.stopPropagation();closeSwipe()}},true)}
 document.addEventListener("pointermove",ev=>{if(HOLD&&Math.hypot(ev.clientX-HOLD.x,ev.clientY-HOLD.y)>10)holdOff()},{passive:true});
 ["pointerup","pointercancel","scroll"].forEach(n=>addEventListener(n,holdOff,{passive:true,capture:true}));
 addEventListener("click",ev=>{if(HELDAT&&Date.now()-HELDAT<900){ev.preventDefault();ev.stopPropagation()}HELDAT=0},true);
@@ -2439,7 +2521,7 @@ document.addEventListener("click",ev=>{const t=ev.target;
  const pdl=t.closest("[data-pdel]");if(pdl){const r=pdl.closest("li.erow"),open=EREV===pdl.dataset.pdel;closeRev();if(!open&&r){EREV=pdl.dataset.pdel;r.classList.add("rev")}return}
  if(EREV){closeRev();return}   // like iOS: a tap anywhere else puts the Delete away
  if(EREV)closeRev();
- const prs=t.closest("[data-prest]");if(prs){planOp(prs.dataset.prest,null);return}
+ const prs=t.closest("[data-prest]");if(prs){if(sheetOpen)closeSheet();planOp(prs.dataset.prest,null);return}
  const pad=t.closest("[data-padd]");if(pad){openPlan(pad.dataset.padd,null);return}
  const pw=t.closest("[data-pwhen]");if(pw&&PF){PF.when=pw.dataset.pwhen;document.querySelectorAll("[data-pwhen]").forEach(b=>b.setAttribute("aria-checked",b===pw));$("pTimeW").hidden=PF.when!=="Time";if(PF.when==="Time")$("pTime").focus();return}
  const psv=t.closest("[data-psave]");if(psv){savePlan();return}
@@ -2449,7 +2531,7 @@ document.addEventListener("click",ev=>{const t=ev.target;
  const pdd=t.closest("[data-pdelsheet]");if(pdd){askDelPlan(PF.date0,PF.id,true);return}
  const er=t.closest("li.erow[data-pid]");if(er&&!t.closest("a,button")){openPlanRow(er.dataset.date,er.dataset.pid);return}
  const xr=t.closest(".erow[data-xk]");if(xr&&!t.closest("a,button")){openRow(xr.dataset.xk);return}
- const xrs=t.closest("[data-xrest]");if(xrs){planOp(xrs.dataset.xrest,null);return}
+ const xrs=t.closest("[data-xrest]");if(xrs){if(sheetOpen)closeSheet();planOp(xrs.dataset.xrest,null);return}
  if(t.closest("[data-badd]")){openRes(null);return}
  if(t.closest("[data-sadd]")){openStay(null);return}
  const bst=t.closest("[data-bst]");if(bst&&BF){BF.status=bst.dataset.bst;document.querySelectorAll("[data-bst]").forEach(b=>b.setAttribute("aria-checked",b===bst));return}
@@ -2786,7 +2868,7 @@ const evRow=(e,opts={})=>{const p=places[e.place],b=BK[e.booking],L=e.show||e.la
  const rv=!opts.edit&&opts.x&&rsvpOn()&&canRsvp(opts.x,e),rix=rv?ixOf(opts.x,anchorOf(opts.x,e)):"",lock=!!e.who;
  const acts=opts.edit?`<span class="acts mini fl">${lock?`<span class="ib elk2" role="img" aria-label="Comes from the flight details">${LOCKI}</span>`:`<button type="button" class="ib edel2" data-pdel2="${escA(e.id)}" data-pday="${opts.x.date}" aria-label="Delete ${escA(L)}"></button>`}${!lock&&!e.at?`<span class="ib ehand2" data-drag role="img" aria-label="Drag to move ${escA(L)}"><i></i><i></i><i></i></span>`:""}</span>`
   :(opts.dir&&(e.place||e.dir))||e.link?`<span class="acts mini fl">${opts.dir&&(e.place||e.dir)?(e.dir?dirUrlBtn(e.dir,L):dirBtn(e.place)):""}${linkBtn(e.link,L,/alltrails/i.test(e.link||""))}</span>`:"";
- return `<li class="row ${opts.cls||""}${opts.edit?` erow ev2${lock?" lk":""}`:""}"${opts.edit?` data-pid="${escA(e.id)}" data-date="${opts.x.date}"${lock?"":` tabindex="0" aria-label="Edit ${escA(L)}"`}`:""}${rv?` data-rsvp="${rix}" tabindex="0" aria-label="${esc(L)}: who's going"`:""}><span class="tm${e.at?"":" slot"}">${e.at?clock(e.at):esc(e.when||"")}</span><span class="tx">${acts}<b>${esc(L)}</b>${bits.length?`<small>${bits.join(" · ")}</small>`:""}${opts.x?hostTag(opts.x,e):""}${e.allHands?`<span class="hostl on">${HANDS}<span>${esc(e.allHands)}</span></span>`:""}${fl}${lv?`<small class="lv${lvSoon(opts.x,e)?" soon":""}">${esc(lv)}</small>`:""}${opts.x?rsvpLine(opts.x,e,false,opts.wk):""}${opts.x?claimBtn(opts.x,e):""}</span></li>`};
+ return `<li class="row ${opts.cls||""}${opts.edit?` erow ev2${lock?" lk":""}`:""}"${opts.edit?` data-pid="${escA(e.id)}" data-date="${opts.x.date}"${lock?"":` tabindex="0" aria-label="Edit ${escA(L)}"`}`:opts.wk&&opts.x&&e.id?` data-pk="${escA(e.id)}" data-pd="${opts.x.date}"`:""}${rv?` data-rsvp="${rix}" tabindex="0" aria-label="${esc(L)}: who's going"`:""}><span class="tm${e.at?"":" slot"}">${e.at?clock(e.at):esc(e.when||"")}</span><span class="tx">${acts}<b>${esc(L)}</b>${bits.length?`<small>${bits.join(" · ")}</small>`:""}${opts.x?hostTag(opts.x,e):""}${e.allHands?`<span class="hostl on">${HANDS}<span>${esc(e.allHands)}</span></span>`:""}${fl}${lv?`<small class="lv${lvSoon(opts.x,e)?" soon":""}">${esc(lv)}</small>`:""}${opts.x?rsvpLine(opts.x,e,false,opts.wk):""}${opts.x?claimBtn(opts.x,e):""}</span></li>`};
 // who's hosting: a tinted pill with a checkmark once claimed (the hosts can tap it to change plans)
 const CKM='<svg class="ckm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const HANDS='<svg class="ckm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="8.5" r="2.5"/><path d="M2.5 19c.6-3.4 2.8-5.5 5.5-5.5s4.9 2.1 5.5 5.5M13.6 14.2c.9-.5 1.8-.7 2.9-.7 2.4 0 4.3 1.8 5 5"/></svg>';
@@ -2809,7 +2891,7 @@ const userIdea=d=>{const mine=d.by===me&&!d.pending&&!d.saving,{dir,link}=ideaLi
  const icons=dirUrlBtn(dir,d.title)+linkBtn(link,d.title,/alltrails/i.test(link||""));
  const txt=`<b>${esc(d.title)}</b>${d.note?`<small>${esc(d.note)}</small>`:""}<small class="by">Added by ${esc(d.by===me?"you":dn(d.by))}${d.pending||d.saving?" · Saving…":""}</small>`;
  if(mine&&EDIT==="ideas"){const [del,go]=delBtns("i:"+d.id,d.title);return `<li class="row erow${EREV==="i:"+d.id?" rev":""}" data-xk="i:${escA(d.id)}" tabindex="0"><div class="ein">${del}<span class="tx">${txt}</span><span class="echev" aria-hidden="true">›</span></div>${go}</li>`}
- return `<li class="row"><span class="tx">${icons?`<span class="acts mini fl">${icons}</span>`:""}${txt}</span></li>`};
+ return `<li class="row"${mine?` data-iid="${escA(d.id)}"`:""}><span class="tx">${icons?`<span class="acts mini fl">${icons}</span>`:""}${txt}</span></li>`};
 const myIdeas=()=>!!me&&IDEAS.some(d=>d.by===me&&!d.pending&&!d.saving);
 const optRow=o=>`<li class="row"><span class="tx">${o.place?`<span class="acts mini fl">${dirBtn(o.place)}</span>`:""}<b>${esc(o.label)}</b>${o.note?`<small>${esc(o.note)}</small>`:(o.place?`<small>${esc(places[o.place].addr)}</small>`:"")}</span></li>`;
 /* a day: schedule, then options, then anything else worth knowing. Shared by Today and Week. */
@@ -2922,7 +3004,7 @@ const renderInfo=()=>{
  o+=`${pushSection()}<div class="sh" data-k="sh-stay" data-hold="stay"><h2>Where we're staying</h2>${SE?doneBtn:""}</div><div class="card" data-k="stays" data-hold="stay"><ul class="list${SE?" edit":""}">${SHOWST.map(s=>{const w=whereOf(s),L=s.label||(places[s.place]||{}).name||"",k="s:"+s.id;
   const txt=`<b>${esc(L)}</b>${s.who?`<small>${esc(s.who)}</small>`:""}${w&&w.addr?`<small>${esc(w.addr)}</small>`:""}${s.note?`<small>${esc(s.note)}</small>`:""}`;
   if(SE){const [del,go]=delBtns(k,L);return `<li class="row erow${EREV===k?" rev":""}" data-xk="${escA(k)}" tabindex="0"><div class="ein">${del}<span class="tx">${txt}</span><span class="echev" aria-hidden="true">›</span></div>${go}</li>`}
-  return `<li class="row"><span class="tx">${txt}</span>${w?`<span class="acts mini">${s.place&&!s.dir?dirBtn(s.place):dirUrlBtn(w.url,L)}</span>`:""}</li>`}).join("")}${SE?addRows("data-sadd","Add a place to stay","A hotel, Airbnb or someone's house",STGONE,"st|",g=>g.label||(places[g.place]||{}).name||""):""}</ul></div>`;
+  return `<li class="row" data-sk="${escA(s.id)}"><span class="tx">${txt}</span>${w?`<span class="acts mini">${s.place&&!s.dir?dirBtn(s.place):dirUrlBtn(w.url,L)}</span>`:""}</li>`}).join("")}${SE?addRows("data-sadd","Add a place to stay","A hotel, Airbnb or someone's house",STGONE,"st|",g=>g.label||(places[g.place]||{}).name||""):""}</ul></div>`;
  o+=`<div class="sh"><h2>Packing</h2></div><ul class="card list">${linkRow("#pack","Packing list",packN===packT?`All ${packT} packed`:`${packN} of ${packT} packed`)}</ul>`;
  o+=`<div class="sh"><h2>Good to know</h2></div><div class="card">${tips.map(a=>`<div class="tip"><h3>${esc(a.h)}</h3><p>${esc(a.p)}</p></div>`).join("")}</div>`;
  o+=`<div class="sh"><h2>Altitude 101</h2><span>We're a mile up</span></div><div class="card">${altitude.map(a=>`<div class="tip"><h3>${esc(a.h)}</h3><p>${esc(a.p)}</p></div>`).join("")}</div>`;
