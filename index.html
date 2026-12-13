@@ -1681,10 +1681,15 @@ const applyEdits=()=>{const P=effPlans(),b=editsOf("bk|",BK0,BKKEYS,P);bookings.
  {const nm=t=>String(t||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim(),taken=new Set();for(const x of days)for(const e of x.ev)if(e.booking)taken.add(e.booking);
   for(const x of days)for(const e of x.ev){if(e.booking&&BK[e.booking])continue;const L=nm(e.label);if(!L)continue;
    const m=bookings.find(b=>!taken.has(b.id)&&b.date===x.date&&(W=>W&&(W===L||(L.length>5&&W.includes(L))||(W.length>5&&L.includes(W))))(nm(b.what)));
-   if(m){e.booking=m.id;taken.add(m.id);if(e.dinner){delete e.dinner;e.hostable=1;e.rsvp=true}}}}   /* an open dinner night with a reservation becomes a planned dinner out, like Acreage: Going answers, and a household can still claim it */
+   if(m){e.booking=m.id;taken.add(m.id)}}}
+ /* a dinner night that's been given its own plan (a reservation, or a name set in edit mode, before anyone claimed it) becomes a planned
+    dinner out, like Acreage: its name, time and place stay as set, and claiming it just picks who's hosting */
+ for(const x of days)for(const e of x.ev){if(!e.dinner)continue;const po=P[e.id]||{},d=dinOf(x.date);
+  if((e.booking&&BK[e.booking])||(po.label&&!po.del&&(!d||(d.plan==="out"&&d.what===e.label)))){delete e.dinner;e.hostable=1;e.rsvp=true}}
  for(const x of days)for(const e of x.ev){const bk=e.booking&&BK[e.booking];if(bk){bk.date=x.date;if(e.at)bk.at=e.at}   // the plan owns a reservation's day and time
   const o=e.booking&&P["bk|"+e.booking],own=P[e.id];
   if(o&&!o.del&&"dir" in o&&!(own&&("dir" in own||"place" in own))){if(e.rsvp==null)e.rsvp=canRsvp(x,e);e.place=o.place||null;e.dir=o.dir||""}   // a reservation's new address goes to its plan, unless the plan has its own
+  else if(bk&&own&&("dir" in own||"place" in own)){bk.place=e.place||null;bk.dir=e.dir||""}   // and a plan's new address goes to its reservation
   typedDrive(x,e)}
  setTimeout(()=>driveWork(),0)};
 applyPlans();
@@ -1865,7 +1870,7 @@ const applyDin=()=>{const P=effPlans();for(const x of days){const e=dinEv(x);if(
   if(!d){e.host=dayPast(x)?"":"Open night";if(x.dinTitle)e.show=x.dinTitle;if(tl)e.show=tl;if(po.at)e.at=po.at;if(pdir)e.dir=pdir;typedDrive(x,e);continue}
   if(/^\d\d:\d\d$/.test(d.at))e.at=d.at;else if(po.at)e.at=po.at;   // the host's time, else one set in edit mode
   const dd=d.dir||pdir;if(dd)e.dir=dd;   // the host's own directions win, then ones set in edit mode, then the trip's
-  if(d.plan==="out"){const o=(x.dinOpts||[]).find(o=>o.label===d.what);e.show=o&&o.show||(d.what?`Dinner at ${d.what}`:"Dinner out");if(o&&o.place&&!dd)e.place=o.place;e.host=`${who} ${are} hosting`}
+  if(d.plan==="out"){const o=(x.dinOpts||[]).find(o=>o.label===d.what);e.show=o&&o.show||(d.what?(/^dinner\b/i.test(d.what)?d.what:`Dinner at ${d.what}`):"Dinner out");if(o&&o.place&&!dd)e.place=o.place;e.host=`${who} ${are} hosting`}
   else{const oh=(x.dinOpts||[]).find(o=>o.plan==="home");e.show=dd?"Dinner":oh&&oh.show||"Dinner at the house";if(myStay!=="home"&&!dd)e.place="home";/* a host who gave directions isn't at the house */e.host=`${who} ${are} cooking`;if(d.what)e.note=d.what}
   if(tl)e.show=tl;typedDrive(x,e)}for(const x of days)timeSort(x)};   // a title set in edit mode wins over the automatic one
 // plans with a set time run in time order (a claimed dinner's time, or an added plan whose saved spot no longer fits);
@@ -2002,7 +2007,7 @@ const openMenu=btn=>{closeMenu();const ix=btn.dataset.pill,{x,e}=byIx(ix);if(!e)
  m.style.left=Math.max(12,Math.min(innerWidth-mw-12,r.left))+"px";m.style.top=(r.bottom+6+mh>innerHeight-90?r.top-6-mh:r.bottom+6)+"px";
  btn.setAttribute("aria-expanded","true");menuFor=btn;m.querySelector("button").focus({preventScroll:true})};
 addEventListener("scroll",closeMenu,{passive:true});
-const allPlans=()=>days.flatMap(x=>x.ev.filter(e=>canRsvp(x,e)&&anchorOf(x,e)===e).map(e=>({key:evKey(x,e),day:dayLabel(x),label:e.grp?grpName(e.grp):e.label,away:people.filter(p=>!p.guest).map(p=>p.name).filter(n=>!here(x,e).includes(n))})));
+const allPlans=()=>days.flatMap(x=>x.ev.filter(e=>canRsvp(x,e)&&anchorOf(x,e)===e).map(e=>({key:evKey(x,e),day:dayLabel(x),label:e.grp?grpName(e.grp):(e.show||e.label),away:people.filter(p=>!p.guest).map(p=>p.name).filter(n=>!here(x,e).includes(n))})));
 const applyRS=j=>{if(!j||!j.out)return;RS=j.out;store.set("dc-rs",RS);if(j.ins&&typeof j.ins==="object"){INS=j.ins;store.set("dc-ins",INS)}if(j.nos&&typeof j.nos==="object"){NOS=j.nos;store.set("dc-nos",NOS)}if(j.plans&&typeof j.plans==="object"){PLANS=j.plans;store.set("dc-plans",PLANS)}if(j.v&&j.v!==SHEETV){SHEETV=j.v;store.set("dc-sheetv",SHEETV)}
  if(Array.isArray(j.ideas)){IDEAS=j.ideas;store.set("dc-ideas",IDEAS);mergeIdeas()}
  if(j.dinners){DIN=j.dinners;store.set("dc-din",DIN);for(const k in DINP){const q=DINP[k],v=DIN[k];if(q.clear?!v:v&&v.host===q.host&&v.plan===q.plan&&v.what===q.what&&v.at===q.at&&(v.dir||"")===(q.dir||""))delete DINP[k]}store.set("dc-dinp",DINP)}if(j.profiles){const mine=me&&PROF[me];PROF={...j.profiles};
