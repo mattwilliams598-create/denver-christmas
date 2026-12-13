@@ -2199,16 +2199,23 @@ const openPlan=(date,id)=>{closeMenu();if(!me){afterMe=()=>openPlan(date,id);ope
  if(B){const b=B.b,d=[];if(b.label!==e.label)d.push(b.label);if(B.x.date!==date)d.push(dayFull(B.x));if((b.at||"")!==(e.at||"")||(!b.at&&(b.when||"")!==(e.when||"")))d.push(b.at?clock(b.at):b.when||"");
   was=d.length?`Changed from the original: ${d.join(" · ")}.`:"Changed from the original."}
  const dayOpts=days.filter(d=>!dayPast(d)||d.date===date).map(d=>`<option value="${d.date}"${d.date===date?" selected":""}>${esc(dayFull(d))}</option>`).join("");
- showSheet(`<div class="pad dsheet isheet"><p class="dk" id="sheetT">${esc(dayFull(x))}</p>
- <label class="q" for="pLabel" style="display:block">Plan</label><input id="pLabel" class="fld" maxlength="60" autocapitalize="sentences" placeholder="Hot chocolate on Pearl Street" value="${escA(e?e.label:"")}">
- <p class="q" id="pWhenL">When</p><div class="seg" role="radiogroup" aria-labelledby="pWhenL">${opts.map(w=>`<button type="button" role="radio" data-pwhen="${escA(w)}" aria-checked="${w===PF.when}">${esc(w)}</button>`).join("")}</div>
- <div class="prow"><select id="pDay" class="fld" aria-label="Day">${dayOpts}</select><span id="pTimeW"${PF.when==="Time"?"":" hidden"}><input id="pTime" class="fld" type="time" aria-label="Time" value="${e&&e.at?e.at:""}"></span></div>
- <label class="q" for="pWhere" style="display:block">Directions <span class="optl">Optional</span></label><input id="pWhere" class="fld" autocapitalize="words" autocomplete="off" maxlength="400" placeholder="Address, or paste a Maps link" value="${escA(where)}">
- <label class="q" for="pLink" style="display:block">Website <span class="optl">Optional</span></label><input id="pLink" class="fld" type="url" inputmode="url" autocapitalize="off" maxlength="400" placeholder="https://" value="${escA(e&&e.link||"")}">
- <label class="q" for="pNote" style="display:block">Details <span class="optl">Optional</span></label><input id="pNote" class="fld" maxlength="140" autocapitalize="sentences" placeholder="Anything to know" value="${escA(e?e.note||"":"")}">
- ${was?`<p class="note" style="color:var(--soft);margin-top:12px">${esc(was)}</p>`:""}<p class="note derr" id="pErr" role="alert"></p>
- <div class="btns"><button type="button" class="btn" data-psave>${e?"Save":"Add Plan"}</button><button type="button" class="btn sec" id="sheetX">Cancel</button></div>
- ${e?`<p class="dclr pdcl">${B?`<button type="button" class="lnk" data-prevert="${escA(id)}">Restore Original</button>`:""}<button type="button" class="lnk del" data-pdelsheet>Delete Plan</button></p>`:""}</div>`)};
+ /* the same iOS Calendar layout as Edit Dinner: the name, then grouped rows */
+ const isUrl=/^https?:\/\//i.test(where)&&dirText(where)===where,gk=e&&rsvpOn()&&canRsvp(x,e)?anchorOf(x,e):null;
+ const whenSel=`<select id="pWhenSel" class="psel" aria-label="Time of day">${opts.map(w=>`<option value="${escA(w)}"${w===PF.when?" selected":""}>${w==="Time"?"Exact time":esc(w)}</option>`).join("")}</select>`;
+ showSheet(`<div class="pad dsheet isheet" data-bartitle="${e?"Edit Plan":"New Plan"}"><h2 class="sr" id="sheetT">${e?"Edit Plan":"New Plan"}</h2>
+ <div class="fgrp" style="margin-top:6px"><input id="pLabel" class="fin" maxlength="60" autocapitalize="sentences" aria-label="Name" placeholder="Hot chocolate on Pearl Street" value="${escA(e?e.label:"")}"></div>
+ <div class="fgrp"><div class="fr"><span class="k">Day</span><span class="v"><select id="pDay" class="psel" aria-label="Day">${dayOpts}</select></span></div>
+  <div class="fr"><span class="k">Time</span><span class="v">${whenSel}</span></div>
+  <div class="fr" id="pTimeW"${PF.when==="Time"?"":" hidden"}><span class="k">Starts</span><span class="v"><input id="pTime" class="ptime" type="time" aria-label="Starts" value="${e&&e.at?e.at:""}"></span></div></div>
+ <div class="fgrp"><label class="fr" for="pWhere"><span class="k">Location</span>${isUrl?`<button type="button" class="rlink" data-pshow="pWhere">Maps link</button>`:""}<input id="pWhere" class="rin" autocapitalize="words" autocomplete="off" maxlength="400" placeholder="Address or Maps link" value="${escA(where)}"${isUrl?" hidden":""}></label>
+  <label class="fr" for="pLink"><span class="k">Website</span><input id="pLink" class="rin" type="url" inputmode="url" autocapitalize="off" maxlength="400" placeholder="Optional" value="${escA(e&&e.link||"")}"></label></div>
+ <div class="fgrp"><input id="pNote" class="fin" maxlength="140" autocapitalize="sentences" aria-label="Details" placeholder="Details (optional)" value="${escA(e?e.note||"":"")}"></div>
+ ${was?`<p class="fcap">${esc(was)}</p>`:""}
+ ${gk?`<div class="fgrp"><button type="button" class="fr" data-rsvp="${ixOf(x,gk)}"><span class="k">Going</span><span class="v">${goingOf(x,e).length}<span class="chv" aria-hidden="true">›</span></span></button></div>`:""}
+ ${e?`<div class="fgrp">${B?`<button type="button" class="fr act" data-prevert="${escA(id)}">Restore Original</button>`:""}<button type="button" class="fr delr" data-pdelsheet>Delete Plan</button></div>`:""}
+ <p class="note derr" id="pErr" role="alert"></p>
+ <div class="btns"><button type="button" class="btn" data-psave>${e?"Save":"Add"}</button><button type="button" class="btn sec" id="sheetX">Cancel</button></div></div>`);
+ {const sel=$("pWhenSel");sel.onchange=()=>{PF.when=sel.value;$("pTimeW").hidden=PF.when!=="Time";if(PF.when==="Time")$("pTime").focus()}}};
 const savePlan=()=>{if(!PF)return;const err=t=>{$("pErr").textContent=t};
  const label=($("pLabel").value||"").trim().replace(/\s+/g," "),note=($("pNote").value||"").trim().replace(/\s+/g," "),where=($("pWhere").value||"").trim(),date=$("pDay").value;
  if(!label){err("Name the plan first.");$("pLabel").focus();return}
@@ -2456,7 +2463,7 @@ document.addEventListener("click",ev=>{const t=ev.target;
  const dp=t.closest("[data-dplan]");if(dp&&DF){DF.plan=dp.dataset.dplan;document.querySelectorAll("[data-dplan]").forEach(b=>b.setAttribute("aria-checked",b===dp));$("dHome").hidden=DF.plan!=="home";$("dOut").hidden=DF.plan!=="out";return}
  const dO=t.closest("[data-dopt]");if(dO&&DF){DF.where=+dO.dataset.dopt;document.querySelectorAll("[data-dopt]").forEach(b=>b.setAttribute("aria-checked",b===dO));$("dErr").textContent="";
   const cu=$("dCustom"),x=days.find(d=>d.date===DF.date),isC=!!(x&&x.dinOpts[DF.where]&&x.dinOpts[DF.where].custom);if(cu){cu.hidden=!isC;if(isC)setTimeout(()=>{try{$("dChoice").focus({preventScroll:true})}catch(e){}},50)}return}
- if(t.closest("[data-dpshow]")){const i=$("dpWhere");t.closest("[data-dpshow]").remove();i.hidden=false;i.focus();i.select();return}
+ if(t.closest("[data-dpshow],[data-pshow]")){const bt=t.closest("[data-dpshow],[data-pshow]"),i=$(bt.dataset.pshow||"dpWhere");bt.remove();i.hidden=false;i.focus();i.select();return}
  if(t.closest("[data-dsave]")){saveDin(false);return}
  const gd=t.closest("[data-gdel]");if(gd){const n=gd.dataset.gdel;sheetIx=null;showSheet(`<div class="pad dsheet"><h2 class="fest dtitle" id="sheetT">Remove ${esc(dn(n))}?</h2><p class="note">They'll come off Who's going and everyone's app, and any dinner they claimed opens back up. You can add them back from this list.</p><div class="btns"><button type="button" class="btn danger" data-gdelok="${escA(n)}">Remove</button><button type="button" class="btn sec" id="sheetX">Cancel</button></div></div>`);return}
  const gk=t.closest("[data-gdelok]");if(gk){const n=gk.dataset.gdelok;closeSheet();(async()=>{try{const r=await fetch(RSVP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({person:me,removeGuest:n,people:people.filter(p=>p.name!==n).map(p=>p.name),plans:allPlans()})});applyRS(await r.json())}catch(err){}})();return}
