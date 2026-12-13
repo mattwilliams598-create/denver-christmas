@@ -2386,7 +2386,18 @@ const ctxItems=H=>{const el=H.el,I2=(label,ic,fn,red)=>({label,ic,fn,red});
  return []};
 let CTX=null;
 const closeCtx=()=>{if(!CTX)return;const c=CTX;CTX=null;c.nodes.forEach(n=>{n.classList.add("out");setTimeout(()=>n.remove(),180)});document.documentElement.classList.remove("ctxon");if(c.el&&c.el.focus)try{c.el.focus({preventScroll:true})}catch(e){}};
-const openCtx=H=>{const items=ctxItems(H);if(!items.length)return;closeCtx();closeSwipe();try{getSelection().removeAllRanges()}catch(e){}
+/* the app refreshes the page now and then (new RSVPs, plan changes); if that happens during a hold, the row that was held
+   has been replaced, so find its new copy on the page before measuring where to put the menu */
+const ctxSel=el=>{const q=v=>`"${String(v).replace(/["\\]/g,"\\$&")}"`;
+ if(el.matches("summary")&&el.parentNode&&el.parentNode.id)return `#${el.parentNode.id}>summary`;
+ if(el.dataset.pk)return `#weekBody .sched .row[data-pk=${q(el.dataset.pk)}]`;
+ if(el.dataset.k)return `article.card[data-k=${q(el.dataset.k)}]`;
+ if(el.dataset.iid)return `[data-iid=${q(el.dataset.iid)}]`;
+ if(el.dataset.sk)return `[data-sk=${q(el.dataset.sk)}]`;
+ if(el.dataset.hold)return `[data-hold=${q(el.dataset.hold)}]`;return null};
+const openCtx=H=>{if(!H.el.isConnected){const sel=ctxSel(H.el),n=sel&&document.querySelector(sel);if(!n)return;H.el=n}
+ if(!H.el.getBoundingClientRect().width)return;
+ const items=ctxItems(H);if(!items.length)return;closeCtx();closeSwipe();try{getSelection().removeAllRanges()}catch(e){}
  const el=H.el,b=el.getBoundingClientRect(),veil=document.createElement("div");veil.className="cmveil";
  const lift=document.createElement("div");lift.className="cmlift"+(el.matches("article.card")?" iscard":"");lift.setAttribute("aria-hidden","true");
  if(el.matches("li")){const ul=document.createElement("ul");ul.className=el.parentNode.className;ul.appendChild(el.cloneNode(true));lift.appendChild(ul)}
