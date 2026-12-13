@@ -1704,7 +1704,18 @@ const editsOf=(pre,base,keys,P)=>{const out=[],gone=[];
 // a plan at an address someone typed in: it leaves from the plan before it (or the house), with the drive time looked up
 const typedDrive=(x,e)=>{if(e.place||!e.dir)return;if(!e.from){const pv=x.ev.slice(0,x.ev.indexOf(e)).reverse().find(q=>(q.place&&q.place!=="den")||q.dir);e.from=pv?pv.place||pv.dir:"home"}
  const m=DRVD[drvdKey(x,e)];if(m!=null)e.drive=m;else delete e.drive};   // (an old drive time no longer fits)
-const applyEdits=()=>{const P=effPlans();
+/* EDIT FLIGHT: a person's flight number, time and pickup as the family changes them, kept in the Plans tab as
+   "<date>|#fl-in:<who>" (arriving) and "<date>|#fl-out:<who>" (flying home). The Worker reads the same keys, so flight
+   updates follow a changed flight number. */
+const FL0=flights.map(f=>({...f}));
+const flSlug=w=>String(w).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+const flKey=(f,k)=>`${k==="in"?f.inDate:f.outDate}|#fl-${k}:${flSlug(f.who)}`;
+const flDay=date=>{const x=days.find(d=>d.date===date);return x?dayLabel(x):date};
+const applyFlights=P=>{flights.length=0;for(const b of FL0){const f={...b},i=b.inDate&&P[flKey(b,"in")],o=b.outDate&&P[flKey(b,"out")];
+  if(i&&!i.del){if(i.label)f.inFlight=i.label;if(i.at&&i.at!==b.inAt){f.inAt=i.at;f.arrive=`${flDay(b.inDate)}, ${clock(i.at)}`}if(i.note)f.pickup=i.note}
+  if(o&&!o.del){if(o.label)f.outFlight=o.label;if(o.at&&o.at!==b.outAt){f.outAt=o.at;f.leave=`${flDay(b.outDate)}, ${clock(o.at)}`}}
+  flights.push(f)}};
+const applyEdits=()=>{const P=effPlans();applyFlights(P);
  /* Edit Day: a day's own name and a note, kept in the Plans tab as "<date>|#day" */
  for(const x of days){if(x.t0==null)x.t0=x.t;const o=P[x.date+"|#day"];x.t=o&&!o.del&&o.label?o.label:x.t0;x.unote=o&&!o.del&&o.note||""}
  const b=editsOf("bk|",BK0,BKKEYS,P);bookings.length=0;bookings.push(...b.out);BKGONE=b.gone;
@@ -2253,6 +2264,36 @@ const openPlan=(date,id)=>{closeMenu();if(!me){afterMe=()=>openPlan(date,id);ope
  <p class="note derr" id="pErr" role="alert"></p>
  <div class="btns"><button type="button" class="btn" data-psave>${e?"Save":"Add"}</button><button type="button" class="btn sec" id="sheetX">Cancel</button></div></div>`);
  {const sel=$("pWhenSel");sel.onchange=()=>{PF.when=sel.value;$("pTimeW").hidden=PF.when!=="Time";if(PF.when==="Time")$("pTime").focus()}}};
+let FLF=null;
+const openFlight=(date,id)=>{closeMenu();if(!me){afterMe=()=>openFlight(date,id);openWho();return}sheetIx=null;
+ const f=findPlan(id);if(!f)return;const x=f.x,e=f.e,l=evLegs(x,e)[0];if(!l)return;const inn=l.kind==="in";
+ const P=effPlans(),mine=FL0.filter(b=>l.who.includes(b.who)),ch=mine.some(b=>P[flKey(b,l.kind)])||!!(P[id]&&"at" in P[id]&&!e.u);
+ FLF={date,id,kind:l.kind,who:[...l.who],at0:l.at};
+ const ppl=[...new Set([...people.filter(q=>!q.guest).map(q=>q.name),...FL0.map(b=>b.pickup).filter(Boolean),"Rental car"])];
+ const cur=inn?(flights.find(q=>q.who===l.who[0])||{}).pickup||"":"";
+ showSheet(`<div class="pad dsheet isheet" data-bartitle="Edit Flight"><h2 class="sr" id="sheetT">Edit Flight</h2>
+ <p class="dk" style="margin:2px 2px 8px">${esc(e.show||e.label)} · ${esc(dayFull(x))}</p>
+ <div class="fgrp"><label class="fr" for="flNum"><span class="k">Southwest flight</span><input id="flNum" class="rin" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" placeholder="1234" value="${escA((l.fn||"").replace(/^WN/,""))}"></label>
+  <div class="fr"><span class="k">${inn?"Lands":"Departs"}</span><span class="v"><input id="flAt" class="ptime" type="time" aria-label="${inn?"Lands":"Departs"}" value="${escA(l.at)}"></span></div>
+  ${inn?`<div class="fr"><span class="k">Pickup</span><span class="v"><select id="flPick" class="psel" aria-label="Pickup">${ppl.map(n=>`<option value="${escA(n)}"${n===cur?" selected":""}>${esc(n==="Rental car"?n:dn(n))}</option>`).join("")}</select></span></div>`:""}</div>
+ <p class="fcap">Flight updates and ${inn?"pickup":"airport"} reminders follow these.${l.who.length>1?" This changes it for everyone on this flight.":""}</p>
+ ${ch?`<div class="fgrp"><button type="button" class="fr act" data-flrevert>Restore Original</button></div>`:""}
+ <p class="note derr" id="flErr" role="alert"></p>
+ <div class="btns"><button type="button" class="btn" data-flsave>Save</button><button type="button" class="btn sec" id="sheetX">Cancel</button></div></div>`)};
+/* the row on the schedule moves with the flight's time; back at its original time, the row's own change is dropped */
+const flRowAt=(F,at)=>{const f=findPlan(F.id);if(!f||at===F.at0)return;const B=baseOf(F.id),cur={...(effPlans()[F.id]||{})};
+ if(B&&B.b.at===at){delete cur.at;delete cur.pos;planOp(F.id,Object.keys(cur).length?cur:null)}
+ else planOp(F.id,{...cur,at,pos:posFor(f.x,at,"",F.id)})};
+const saveFlight=()=>{if(!FLF)return;const F=FLF,err=t=>{$("flErr").textContent=t};
+ const num=($("flNum").value||"").replace(/^\s*(wn|southwest)\s*/i,"").replace(/\s+/g,""),at=($("flAt").value||"").slice(0,5);
+ if(!/^\d{1,4}$/.test(num)){err("Type the flight number, like 2931.");$("flNum").focus();return}
+ if(!/^\d\d:\d\d$/.test(at)){err("Pick the time.");$("flAt").focus();return}
+ const fn="WN"+num,pick=$("flPick")?$("flPick").value:"",P=effPlans();closeSheet();FLF=null;
+ for(const w of F.who){const b=FL0.find(q=>q.who===w);if(!b)continue;const k=F.kind,key=flKey(b,k);
+  const same=fn===(k==="in"?b.inFlight:b.outFlight)&&at===(k==="in"?b.inAt:b.outAt)&&(k!=="in"||pick===(b.pickup||""));
+  const d=same?null:{label:fn,at,...(k==="in"&&pick?{note:pick}:{})},o=P[key];
+  if(same?!!o:!o||o.label!==d.label||o.at!==d.at||(o.note||"")!==(d.note||""))planOp(key,d)}
+ flRowAt(F,at)};
 /* EDIT DAY: the day's name (like "Golden") and a short note shown at the top of the day */
 let DAYF=null;
 const openDay=date=>{closeMenu();if(!me){afterMe=()=>openDay(date);openWho();return}sheetIx=null;const x=days.find(d=>d.date===date);if(!x)return;
@@ -2375,8 +2416,8 @@ const wkday=date=>new Intl.DateTimeFormat("en-US",{weekday:"long",timeZone:"UTC"
 const ctxItems=H=>{const el=H.el,I2=(label,ic,fn,red)=>({label,ic,fn,red});
  if(H.k==="day"){const x=days.find(d=>"day-"+d.date.slice(-2)===el.closest("details").id);if(!x)return [];
   return [I2("Edit Day","edit",()=>openDay(x.date)),I2(`Add a Plan to ${wkday(x.date)}`,"add",()=>openPlan(x.date,null)),...((x.gone||[]).length?[I2(`Show Deleted Plans (${x.gone.length})`,"back",()=>openGone("plan",x))]:[])]}
- if(H.k==="plan"){const date=el.dataset.pd,id=el.dataset.pk,f=findPlan(id);if(!f)return [];const lock=!!f.e.who;
-  return [...(lock?[]:[I2("Edit Plan","edit",()=>openPlanRow(date,id))]),I2(`Add a Plan to ${wkday(date)}`,"add",()=>openPlan(date,null)),...(lock?[]:["-",I2("Delete Plan","del",()=>askDelPlan(date,id),1)])]}
+ if(H.k==="plan"){const date=el.dataset.pd,id=el.dataset.pk,f=findPlan(id);if(!f)return [];const lock=!!f.e.who,fl=evLegs(f.x,f.e).length;
+  return [...(fl?[I2("Edit Flight","edit",()=>openFlight(date,id))]:[]),...(lock?[]:[I2("Edit Plan","edit",()=>openPlanRow(date,id))]),I2(`Add a Plan to ${wkday(date)}`,"add",()=>openPlan(date,null)),...(lock?[]:["-",I2("Delete Plan","del",()=>askDelPlan(date,id),1)])]}
  if(H.k==="res"){const id=el.dataset.k.slice(2);return [I2("Edit Reservation","edit",()=>openRes(id)),I2("Add a Reservation","add",()=>openRes(null)),"-",I2("Delete Reservation","del",()=>askDelRow("b:"+id),1)]}
  if(H.k==="reshead")return [I2("Add a Reservation","add",()=>openRes(null)),...(BKGONE.length?[I2(`Show Deleted Reservations (${BKGONE.length})`,"back",()=>openGone("bk"))]:[])];
  if(H.k==="idea"){const id=el.dataset.iid,d=IDEAS.find(q=>q.id===id);if(!d)return [];
@@ -2559,6 +2600,9 @@ document.addEventListener("click",ev=>{const t=ev.target;
  const pw=t.closest("[data-pwhen]");if(pw&&PF){PF.when=pw.dataset.pwhen;document.querySelectorAll("[data-pwhen]").forEach(b=>b.setAttribute("aria-checked",b===pw));$("pTimeW").hidden=PF.when!=="Time";if(PF.when==="Time")$("pTime").focus();return}
  const psv=t.closest("[data-psave]");if(psv){savePlan();return}
  if(t.closest("[data-dysave]")){saveDay();return}
+ if(t.closest("[data-flsave]")){saveFlight();return}
+ if(t.closest("[data-flrevert]")){const F=FLF;closeSheet();FLF=null;if(F){const P=effPlans();for(const w of F.who){const b=FL0.find(q=>q.who===w);if(b&&P[flKey(b,F.kind)])planOp(flKey(b,F.kind),null)}
+   const B=baseOf(F.id);if(B&&P[F.id]&&"at" in P[F.id])flRowAt({...F,at0:null},B.b.at)}return}
  if(t.closest("[data-dyrevert]")){const d=DAYF&&DAYF.date;closeSheet();DAYF=null;if(d)planOp(d+"|#day",null);return}
  if(t.closest("[data-dpsave]")){saveDinPlan();return}
  const dpw=t.closest("[data-dpwhen]");if(dpw&&DPF){DPF.when=dpw.dataset.dpwhen;document.querySelectorAll("[data-dpwhen]").forEach(b=>b.setAttribute("aria-checked",b===dpw));const w=$("dpTimeW");if(w)w.hidden=DPF.when!=="Time";return}
