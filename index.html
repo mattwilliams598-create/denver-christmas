@@ -1942,7 +1942,7 @@ const destOf=e=>e.place||e.dir||"";
 const drvKey=(o,x,e)=>stRef(o)+"|"+x.date+"|"+e.at+(e.place?"":"|"+e.dir);
 const estDrive=(x,e)=>{const o=origin(e);if(o===e.from&&stRef(o)===o)return e.drive;const v=DRV[drvKey(o,x,e)];return v==null?e.drive:Math.max(1,e.drive+v)};
 let DRAG=null,DRAGRR=0;
-const rerender=()=>{if(DRAG){DRAGRR=1;return}applyPlans();applyEdits();applyDin();const now=new Date();renderToday(now);renderWeek(now);renderBookings();renderInfo()};
+const rerender=()=>{window.__drawn=Date.now();if(DRAG){DRAGRR=1;return}applyPlans();applyEdits();applyDin();const now=new Date();renderToday(now);renderWeek(now);renderBookings();renderInfo()};
 const setStay=st=>{if(st===myStay)return;myStay=st;store.set("dc-stay",myStay);for(const k in LIVE_DRIVE)delete LIVE_DRIVE[k];trafficT=0;estimateStay();refreshTraffic()};
 
 /* WHO'S GOING: everyone counts as going to each plan once they've arrived; people tap a plan to sit it out.
@@ -2483,7 +2483,8 @@ let HOLD=null,HELDAT=0;
    On a Week plan, a day's header, a reservation, one of your ideas or a place we're staying. */
 const holdKind=t=>{if(!t.closest||t.closest("a,button,input,select,textarea,label,[data-drag],.cmenu"))return null;
  const sm=t.closest("#weekBody details.day:not(.past)>summary");if(sm)return canEditPlans()?{k:"day",el:sm}:null;
- const rw=t.closest("#weekBody details.day:not(.past) .sched .row[data-pk]");if(rw)return canEditPlans()?{k:"plan",el:rw}:null;
+ const rw=t.closest("#weekBody details.day:not(.past) .sched .row[data-pk], #todayBody .sched .row[data-pk]");if(rw)return canEditPlans()?{k:"plan",el:rw}:null;
+ const th=t.closest("#todayBody article[data-hday] > :first-child");if(th)return canEditPlans()?{k:"day",el:th}:null;
  const h=t.closest("[data-hold]");if(!h)return null;const k=h.dataset.hold;
  if(k==="ideas"){const r=t.closest("[data-iid]");return r&&rsvpOn()?{k:"idea",el:r}:null}
  if(!canEditMore())return null;
@@ -2500,7 +2501,7 @@ const CTXI={edit:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L1
  back:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>'};
 const wkday=date=>new Intl.DateTimeFormat("en-US",{weekday:"long",timeZone:"UTC"}).format(new Date(date+"T12:00:00Z"));
 const ctxItems=H=>{const el=H.el,I2=(label,ic,fn,red)=>({label,ic,fn,red});
- if(H.k==="day"){const x=days.find(d=>"day-"+d.date.slice(-2)===el.closest("details").id);if(!x)return [];
+ if(H.k==="day"){const hd=el.closest("[data-hday]"),dt=el.closest("details"),x=days.find(d=>hd?d.date===hd.dataset.hday:dt&&"day-"+d.date.slice(-2)===dt.id);if(!x)return [];
   return [I2("Edit Day","edit",()=>openDay(x.date)),I2(`Add Event to ${wkday(x.date)}`,"add",()=>openPlan(x.date,null)),...((x.gone||[]).length?[I2(`Show Deleted Events (${x.gone.length})`,"back",()=>openGone("plan",x))]:[])]}
  if(H.k==="plan"){const date=el.dataset.pd,id=el.dataset.pk,f=findPlan(id);if(!f)return [];const lock=!!f.e.who,fl=evLegs(f.x,f.e).length;
   return [...(fl?[I2("Edit Flight","edit",()=>openFlight(date,id))]:[]),...(lock?[]:[I2("Edit Event","edit",()=>openPlanRow(date,id))]),I2(`Add Event to ${wkday(date)}`,"add",()=>openPlan(date,null)),...(lock?[]:["-",I2("Delete Event","del",()=>askDelPlan(date,id),1)])]}
@@ -2517,7 +2518,8 @@ const closeCtx=()=>{if(!CTX)return;const c=CTX;CTX=null;c.nodes.forEach(n=>{n.cl
    has been replaced, so find its new copy on the page before measuring where to put the menu */
 const ctxSel=el=>{const q=v=>`"${String(v).replace(/["\\]/g,"\\$&")}"`;
  if(el.matches("summary")&&el.parentNode&&el.parentNode.id)return `#${el.parentNode.id}>summary`;
- if(el.dataset.pk)return `#weekBody .sched .row[data-pk=${q(el.dataset.pk)}]`;
+ if(el.parentNode&&el.parentNode.dataset&&el.parentNode.dataset.hday)return `#todayBody article[data-hday="${el.parentNode.dataset.hday}"] > :first-child`;
+ if(el.dataset.pk)return `${location.hash==="#week"?"#weekBody":"#todayBody"} .sched .row[data-pk=${q(el.dataset.pk)}]`;
  if(el.dataset.k)return `article.card[data-k=${q(el.dataset.k)}]`;
  if(el.dataset.iid)return `[data-iid=${q(el.dataset.iid)}]`;
  if(el.dataset.sk)return `[data-sk=${q(el.dataset.sk)}]`;
@@ -2553,7 +2555,7 @@ const openGone=(kind,x)=>{sheetIx=null;const L=kind==="plan"?(x.gone||[]).map(b=
 /* swipe a Week plan left to show a red Delete, like Mail and Reminders */
 const closeSwipe=()=>document.querySelectorAll(".row.swo").forEach(r=>{r.classList.remove("swo");r.style.transform="";const d=r.querySelector(".swdel");if(d)setTimeout(()=>d.remove(),250)});
 {let sw=null;const W=88;
- document.addEventListener("touchstart",ev=>{const t0=ev.target;if(t0.closest&&t0.closest(".swdel"))return;const r=t0.closest&&t0.closest("#weekBody details.day:not(.past) .sched .row[data-pk]");
+ document.addEventListener("touchstart",ev=>{const t0=ev.target;if(t0.closest&&t0.closest(".swdel"))return;const r=t0.closest&&t0.closest("#weekBody details.day:not(.past) .sched .row[data-pk], #todayBody .sched .row[data-pk]");
   if(!r||!canEditPlans()){closeSwipe();sw=null;return}const f=findPlan(r.dataset.pk);if(!f||f.e.who){closeSwipe();sw=null;return}
   if(!r.classList.contains("swo"))closeSwipe();const t=ev.touches[0];sw={r,f,x:t.clientX,y:t.clientY,dx:0,on:false,open:r.classList.contains("swo")}},{passive:true});
  document.addEventListener("touchmove",ev=>{if(!sw)return;const t=ev.touches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y;
@@ -2565,9 +2567,11 @@ const closeSwipe=()=>document.querySelectorAll(".row.swo").forEach(r=>{r.classLi
  addEventListener("click",ev=>{const sd=ev.target.closest&&ev.target.closest("[data-swdel]");if(sd){ev.preventDefault();ev.stopPropagation();const k=sd.dataset.swdel,d=sd.dataset.swday;closeSwipe();askDelPlan(d,k);return}
   if(document.querySelector(".row.swo")){ev.preventDefault();ev.stopPropagation();closeSwipe()}},true)}
 document.addEventListener("pointermove",ev=>{if(HOLD&&Math.hypot(ev.clientX-HOLD.x,ev.clientY-HOLD.y)>10)holdOff()},{passive:true});
-["pointerup","pointercancel","scroll"].forEach(n=>addEventListener(n,holdOff,{passive:true,capture:true}));
+["pointerup","pointercancel"].forEach(n=>addEventListener(n,holdOff,{passive:true,capture:true}));
+// a scroll ends a hold, unless the page itself just redrew (a refresh can nudge the scroll while a finger stays still)
+addEventListener("scroll",()=>{if(Date.now()-(window.__drawn||0)>400)holdOff()},{passive:true,capture:true});
 addEventListener("click",ev=>{if(HELDAT&&Date.now()-HELDAT<900){ev.preventDefault();ev.stopPropagation()}HELDAT=0},true);
-document.addEventListener("contextmenu",ev=>{if(ev.target.closest&&ev.target.closest("[data-hold],#weekBody details.day>summary,#weekBody .sched .row"))ev.preventDefault()});
+document.addEventListener("contextmenu",ev=>{if(ev.target.closest&&ev.target.closest("[data-hold],#weekBody details.day>summary,#weekBody .sched .row,#todayBody .sched .row,#todayBody article[data-hday]"))ev.preventDefault()});
 // dragging a plan without a set time up or down in edit mode
 document.addEventListener("pointerdown",ev=>{const h=ev.target.closest("[data-drag]");if(!h)return;const li=h.closest("li.erow"),ul=li.parentNode;ev.preventDefault();
  const rows=[...ul.querySelectorAll(":scope > li.erow")],mids=rows.map(r=>{const b=r.getBoundingClientRect();return b.top+b.height/2});
@@ -3157,7 +3161,7 @@ const evRow=(e,opts={})=>{const p=places[e.place],b=BK[e.booking],L=e.show||e.la
  const rv0=!opts.edit&&opts.x&&rsvpOn()&&canRsvp(opts.x,e),rv=rv0||(!opts.edit&&opts.x&&!!e.id),rix=rv0?ixOf(opts.x,anchorOf(opts.x,e)):rv?ixOf(opts.x,e):"",lock=!!e.who;
  const acts=opts.edit?`<span class="acts mini fl">${lock?`<span class="ib elk2" role="img" aria-label="Comes from the flight details">${LOCKI}</span>`:`<button type="button" class="ib edel2" data-pdel2="${escA(e.id)}" data-pday="${opts.x.date}" aria-label="Delete ${escA(L)}"></button>`}${!lock&&!e.at?`<span class="ib ehand2" data-drag role="img" aria-label="Drag to move ${escA(L)}"><i></i><i></i><i></i></span>`:""}</span>`
   :(opts.dir&&(e.place||e.dir))||e.link?`<span class="acts mini fl">${opts.dir&&(e.place||e.dir)?(e.dir?dirUrlBtn(e.dir,L):dirBtn(e.place)):""}${linkBtn(e.link,L,/alltrails/i.test(e.link||""))}</span>`:"";
- return `<li class="row ${opts.cls||""}${opts.edit?` erow ev2${lock?" lk":""}`:""}"${opts.edit?` data-pid="${escA(e.id)}" data-date="${opts.x.date}"${lock?"":` tabindex="0" aria-label="Edit ${escA(L)}"`}`:opts.wk&&opts.x&&e.id?` data-pk="${escA(e.id)}" data-pd="${opts.x.date}"`:""}${rv?` data-rsvp="${rix}" tabindex="0" aria-label="${esc(L)}: ${rv0?"details and who's going":"details"}"`:""}><span class="tm${e.at?"":" slot"}">${e.at?clock(e.at):esc(e.when||"")}</span><span class="tx">${acts}<b>${esc(L)}</b>${bits.length?`<small>${bits.join(" · ")}</small>`:""}${opts.x?hostTag(opts.x,e):""}${e.allHands?`<span class="hostl on">${HANDS}<span>${esc(e.allHands)}</span></span>`:""}${fl}${lv?`<small class="lv${lvSoon(opts.x,e)?" soon":""}">${esc(lv)}</small>`:""}${opts.x?rsvpLine(opts.x,e,false,opts.wk,claimBtn(opts.x,e)):""}</span></li>`};
+ return `<li class="row ${opts.cls||""}${opts.edit?` erow ev2${lock?" lk":""}`:""}"${opts.edit?` data-pid="${escA(e.id)}" data-date="${opts.x.date}"${lock?"":` tabindex="0" aria-label="Edit ${escA(L)}"`}`:opts.x&&e.id?` data-pk="${escA(e.id)}" data-pd="${opts.x.date}"`:""}${rv?` data-rsvp="${rix}" tabindex="0" aria-label="${esc(L)}: ${rv0?"details and who's going":"details"}"`:""}><span class="tm${e.at?"":" slot"}">${e.at?clock(e.at):esc(e.when||"")}</span><span class="tx">${acts}<b>${esc(L)}</b>${bits.length?`<small>${bits.join(" · ")}</small>`:""}${opts.x?hostTag(opts.x,e):""}${e.allHands?`<span class="hostl on">${HANDS}<span>${esc(e.allHands)}</span></span>`:""}${fl}${lv?`<small class="lv${lvSoon(opts.x,e)?" soon":""}">${esc(lv)}</small>`:""}${opts.x?rsvpLine(opts.x,e,false,opts.wk,claimBtn(opts.x,e)):""}</span></li>`};
 // who's hosting: a tinted pill with a checkmark once claimed (the hosts can tap it to change plans)
 const CKM='<svg class="ckm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const HANDS='<svg class="ckm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="8.5" r="2.5"/><path d="M2.5 19c.6-3.4 2.8-5.5 5.5-5.5s4.9 2.1 5.5 5.5M13.6 14.2c.9-.5 1.8-.7 2.9-.7 2.4 0 4.3 1.8 5 5"/></svg>';
@@ -3213,7 +3217,7 @@ const renderToday=now=>{
   const x=days[todayIdx],nd=days[todayIdx+1],u=upNext(now);
   if(u)o+=upCard(u,now);
   if(me)o+=pushCard()||tipCard()||photoTip();
-  o+=`${u?`<div class="sh"><h2>Today</h2><span>${esc(dayLabel(x))}</span></div>`:""}<article class="card"${u?"":` style="margin-top:16px"`}>${dayHead(x,"")}${dayBody(x,true,now)}</article>`;
+  o+=`${u?`<div class="sh"><h2>Today</h2><span>${esc(dayLabel(x))}</span></div>`:""}<article class="card" data-hday="${x.date}"${u?"":` style="margin-top:16px"`}>${dayHead(x,"")}${dayBody(x,true,now)}</article>`;
   if(nd){const first=nd.ev.find(e=>e.place||e.rsvp)||nd.ev[0];o+=`<div class="sh"><h2>Tomorrow</h2><span>${esc(dayLabel(nd))}</span></div><ul class="card list"><li><a class="row" href="#day-${nd.date.slice(-2)}" style="color:inherit;text-decoration:none;gap:12px"><span class="thumb">${art(nd.art,"",nd.t)}</span><span class="tx"><b>${esc(nd.t)}</b><small class="one">${esc(first?(first.at?clock(first.at):first.when)+" · "+first.label:"")}</small></span>${I.chev}</a></li></ul>`}
  }else if(phase==="before"){
   const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
