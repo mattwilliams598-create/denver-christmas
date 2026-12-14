@@ -2804,7 +2804,7 @@ document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&menuFor){const b=
    2. NOAA's National Blend of Models through Open-Meteo (free, no key), about 10 days out; every hour. Past that, ECMWF's
       51-run outlook (below), and a single GFS run only for a day the outlook doesn't have
    3. before that, typical weather for the place */
-let WX=store.get("dc-wx2",{t:0,d:{}}),NW=store.get("dc-nws",{t:0,points:{},alerts:[]});
+let WX=store.get("dc-wx3",{t:0,d:{}}),NW=store.get("dc-nws",{t:0,points:{},alerts:[]});
 const wxKind=c=>c==null?"therm":c<=1?"sun":c===2?"part":c<=48?"cloud":((c>=71&&c<=77)||c===85||c===86)?"snow":"rain";
 const WXW={0:"Clear",1:"Mostly sunny",2:"Partly cloudy",3:"Cloudy",45:"Fog",48:"Fog",51:"Drizzle",53:"Drizzle",55:"Drizzle",56:"Freezing drizzle",57:"Freezing drizzle",61:"Light rain",63:"Rain",65:"Heavy rain",66:"Freezing rain",67:"Freezing rain",71:"Light snow",73:"Snow",75:"Heavy snow",77:"Snow",80:"Showers",81:"Showers",82:"Heavy showers",85:"Snow showers",86:"Heavy snow showers",95:"Thunderstorms",96:"Thunderstorms",99:"Thunderstorms"};
 const ymd=d=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Denver"}).format(d);
@@ -2847,7 +2847,7 @@ const refreshWx=async()=>{refreshNws();refreshWxLong();if(wxBusy||document.hidde
   for(const x of want){const v=omPick(j[pts.indexOf(x.wx.lat+","+x.wx.lon)],x.date);if(!v)continue;
    if(x.wx.top){const T=x.wx.top;try{const r2=await fetch(`${OM}&latitude=${T.lat}&longitude=${T.lon}&elevation=${T.elev}&start_date=${x.date}&end_date=${x.date}`);v.top=omPick(await r2.json(),x.date)}catch(err){}}
    d[x.date]=v}
-  WX={t:Date.now(),d};store.set("dc-wx2",WX);rerender()}catch(err){}finally{wxBusy=false}};
+  WX={t:Date.now(),d};store.set("dc-wx3",WX);rerender()}catch(err){}finally{wxBusy=false}};
 /* LONG RANGE (an add-on): for trip days past the blend's reach (from 9 days out), ECMWF's 46-day outlook (EC46, the average of its 51 runs,
    free through Open-Meteo). It runs colder or warmer than our forecast in some places, so each place's numbers are nudged by
    how far apart the two are over the days both cover. A day switches to the regular forecast as soon as it's in range. */
@@ -2929,6 +2929,8 @@ const ringArt=p=>{const r=22,c=2*Math.PI*r;return `<svg class="wring" viewBox="0
 const snowArt=(a,b)=>{const M=Math.max(8,Math.ceil((a+b)/4)*4),P=v=>Math.min(100,v/M*100);return `<div class="wsnow" aria-hidden="true"><span class="ruler">${[M,M/2].map(t=>`<i style="bottom:${t/M*100}%">${t}″</i>`).join("")}</span><span class="fill" style="height:${P(a)}%"></span>${b?`<span class="fill2" style="bottom:${P(a)}%;height:${Math.min(100-P(a),P(b))}%"></span>`:""}</div>`};
 // wind, like iOS Weather: a compass with the four points and an arrow toward where the wind is going (it comes from wdir);
 // with no direction, the plain wind symbol
+// wind words on the Beaufort scale: light under 8 mph, breezy to 18, windy to 30, then very windy
+const windWord=m=>m>=31?"Very windy":m>=19?"Windy":m>=8?"Breezy":"Light";
 const CMP=["north","northeast","east","southeast","south","southwest","west","northwest"],cmpName=d=>CMP[Math.round(((d%360)+360)%360/45)%8];
 const windArt=(m,dir)=>dir==null?`<svg class="wglyph" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 18h24a6 6 0 1 0-6-6M6 26h32a6 6 0 1 1-6 6M6 34h14" fill="none" stroke="#5b9bd5" stroke-width="3.2" stroke-linecap="round"/></svg>`:
  `<svg class="wcmp" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="none" stroke="var(--soft)" stroke-opacity=".35" stroke-width="1.2"/>
@@ -2946,7 +2948,7 @@ const sunArt=`<svg class="wsun" viewBox="0 0 80 40" aria-hidden="true"><path d="
 const mtnArt=`<svg class="wmtn" viewBox="0 0 120 50" aria-hidden="true"><path d="M0 50 L34 14 L48 26 L70 4 L120 50 Z" fill="var(--fill)"/><path d="M62 12 L70 4 L78 12 L74 14 L70 11 L66 14 Z" fill="#fff" opacity=".9"/></svg>`;
 const openWx=date=>{const x=days.find(d=>d.date===date),w=x&&x.wx;if(!w)return;sheetIx=null;const {n,v,lr,f}=wxPick(x),al=alertsFor(x);
  let hi=null,lo=null,sky="",kind="",T=[],src="";const om=WX.d[date],wdir=om&&om.wdir!=null?om.wdir:null;
- const windSub=(m,d)=>`${m>=25?"Windy":m>=15?"Breezy":"Light"}${d!=null?` · from the ${cmpName(d)}`:""}`;
+ const windSub=(m,d)=>`${windWord(m)}${d!=null?` · from the ${cmpName(d)}`:""}`;
  const day=new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",timeZone:"UTC"}).format(new Date(date+"T12:00:00Z"));
  if(n){hi=n.hi;lo=n.lo;sky=n.sky;kind=n.kind==="snow"||n.hi<=34&&n.pop>0?"snow":n.kind==="rain"?"rain":"";const t=w.top&&nwsOf(w.top,date);
   const sa=inchMax(n.snow),sb=inchMax(n.nsnow);
