@@ -99,6 +99,8 @@ html.ctxon{overflow:hidden}
 .evwhen{margin:6px 0 18px;color:var(--soft);font-size:1rem;line-height:1.4}
 .sumg .fr.sr2{min-height:58px;padding:9px 14px;gap:12px;text-decoration:none;color:var(--ink)}
 .sumg .t2{display:flex;flex-direction:column;min-width:0;flex:1}.sumg .t2 b{font-weight:600;font-size:1rem}.sumg .t2 small{color:var(--soft);font-size:.882rem;margin-top:1px}
+button.fr.sr2{width:100%;border:0;background:none;font:inherit;text-align:left;cursor:pointer}
+article.card.flash{animation:bkflash 1.6s ease}@keyframes bkflash{0%,35%{box-shadow:0 0 0 3px var(--tint)}100%{box-shadow:0 0 0 3px transparent}}
 .sumg .chv{color:var(--soft);font-size:1.3rem;opacity:.6}
 .sic{flex:none;width:30px;height:30px;border-radius:8px;background:var(--tintbg);color:var(--tint);display:grid;place-items:center}
 .sic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -2257,7 +2259,7 @@ const openPlan=(date,id)=>{closeMenu();if(!me){afterMe=()=>openPlan(date,id);ope
  /* the same iOS Calendar layout as Edit Dinner: the name, then grouped rows */
  const isUrl=/^https?:\/\//i.test(where)&&dirText(where)===where,gk=e&&rsvpOn()&&canRsvp(x,e)?anchorOf(x,e):null;
  const whenSel=`<select id="pWhenSel" class="psel" aria-label="Time of day">${opts.map(w=>`<option value="${escA(w)}"${w===PF.when?" selected":""}>${w==="Time"?"Exact time":esc(w)}</option>`).join("")}</select>`;
- showSheet(`<div class="pad dsheet isheet" data-bartitle="${e?"Edit Plan":"New Plan"}"><h2 class="sr" id="sheetT">${e?"Edit Plan":"New Plan"}</h2>
+ showSheet(`<div class="pad dsheet isheet" data-bartitle="${e?"Edit Event":"New Plan"}"><h2 class="sr" id="sheetT">${e?"Edit Event":"New Plan"}</h2>
  <div class="fgrp" style="margin-top:6px"><input id="pLabel" class="fin" maxlength="60" autocapitalize="sentences" aria-label="Name" placeholder="Hot chocolate on Pearl Street" value="${escA(e?e.label:"")}"></div>
  <div class="fgrp"><div class="fr"><span class="k">Day</span><span class="v"><select id="pDay" class="psel" aria-label="Day">${dayOpts}</select></span></div>
   <div class="fr"><span class="k">Time</span><span class="v">${whenSel}</span></div>
@@ -2424,7 +2426,7 @@ const ctxItems=H=>{const el=H.el,I2=(label,ic,fn,red)=>({label,ic,fn,red});
  if(H.k==="day"){const x=days.find(d=>"day-"+d.date.slice(-2)===el.closest("details").id);if(!x)return [];
   return [I2("Edit Day","edit",()=>openDay(x.date)),I2(`Add a Plan to ${wkday(x.date)}`,"add",()=>openPlan(x.date,null)),...((x.gone||[]).length?[I2(`Show Deleted Plans (${x.gone.length})`,"back",()=>openGone("plan",x))]:[])]}
  if(H.k==="plan"){const date=el.dataset.pd,id=el.dataset.pk,f=findPlan(id);if(!f)return [];const lock=!!f.e.who,fl=evLegs(f.x,f.e).length;
-  return [...(fl?[I2("Edit Flight","edit",()=>openFlight(date,id))]:[]),...(lock?[]:[I2("Edit Plan","edit",()=>openPlanRow(date,id))]),I2(`Add a Plan to ${wkday(date)}`,"add",()=>openPlan(date,null)),...(lock?[]:["-",I2("Delete Plan","del",()=>askDelPlan(date,id),1)])]}
+  return [...(fl?[I2("Edit Flight","edit",()=>openFlight(date,id))]:[]),...(lock?[]:[I2("Edit Event","edit",()=>openPlanRow(date,id))]),I2(`Add a Plan to ${wkday(date)}`,"add",()=>openPlan(date,null)),...(lock?[]:["-",I2("Delete Plan","del",()=>askDelPlan(date,id),1)])]}
  if(H.k==="res"){const id=el.dataset.k.slice(2);return [I2("Edit Reservation","edit",()=>openRes(id)),I2("Add a Reservation","add",()=>openRes(null)),"-",I2("Delete Reservation","del",()=>askDelRow("b:"+id),1)]}
  if(H.k==="reshead")return [I2("Add a Reservation","add",()=>openRes(null)),...(BKGONE.length?[I2(`Show Deleted Reservations (${BKGONE.length})`,"back",()=>openGone("bk"))]:[])];
  if(H.k==="idea"){const id=el.dataset.iid,d=IDEAS.find(q=>q.id===id);if(!d)return [];
@@ -2545,26 +2547,32 @@ const SUMI={pin:'<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 
  car:'<svg viewBox="0 0 24 24"><path d="M5 16V12l2-5h10l2 5v4M5 16h14M5 16v2.5M19 16v2.5M4 12h16"/><circle cx="8" cy="14" r=".6"/><circle cx="16" cy="14" r=".6"/></svg>',
  web:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 2.5 14.4 0 17M12 3.5c-2.5 2.6-2.5 14.4 0 17"/></svg>',
  plane:'<svg viewBox="0 0 24 24"><path d="M10.5 20.5l1.5-1 1.5 1V17l5.5-2.5V13l-5.5 1V8.5a1.5 1.5 0 0 0-3 0V14L5 13v1.5l5.5 2.5z"/></svg>',
+ host:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.3"/><path d="M5.5 19.5c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/></svg>',
  tix:'<svg viewBox="0 0 24 24"><path d="M4 8V6h16v2a2 2 0 0 0 0 4v2a2 2 0 0 0 0 4v0H4v0a2 2 0 0 0 0-4v-2a2 2 0 0 0 0-4z"/></svg>'};
 const evSummary=(x,e,p,w,lv)=>{const day=new Intl.DateTimeFormat("en-US",{weekday:"long",month:"long",day:"numeric",timeZone:"UTC"}).format(new Date(x.date+"T12:00:00Z"));
  const tm=e.at?clock(e.at):e.when||"",bk=e.booking&&BK[e.booking],rows=[];
  const ic=k=>`<span class="sic" aria-hidden="true">${SUMI[k]}</span>`;
+ if(e.host&&dinOf(x.date))rows.push(`<div class="fr sr2">${ic("host")}<span class="t2"><b>${esc(hostTag(x,e,"span").replace(/<[^>]+>/g,"").trim())}</b></span></div>`);
  for(const l of evLegs(x,e)){const v=legLive(l,x.date);rows.push(`<a class="fr sr2" href="${escA(l.fn?gfl(l.fn):"#")}" target="_blank" rel="noopener">${ic("plane")}<span class="t2"><b>${l.fn?"Southwest "+esc(l.fn.replace(/^WN/,"")):"No flight number yet"}</b><small>${esc([evLegs(x,e).length>1||l.who.length>1?whoTxt(l.who.map(dn)):"",v&&v.status?v.status:"",v&&v.est&&v.est!==l.at?(l.kind==="in"?"lands ":"leaves ")+clock(v.est):""].filter(Boolean).join(" · ")||`${l.kind==="in"?"Lands":"Departs"} ${clock(l.at)}`)}</small></span><span class="chv" aria-hidden="true">›</span></a>`)}
  if(p||w)rows.push(`<a class="fr sr2" href="${escA(w?w.url:mapsUrl(e.place))}" target="_blank" rel="noopener">${ic("pin")}<span class="t2"><b>${esc(p?p.name:w.addr||"Open in Maps")}</b>${p&&p.addr?`<small>${esc(p.addr)}</small>`:!p&&!w.addr&&w.q&&!/^https?:/i.test(w.q)?`<small>${esc(w.q)}</small>`:""}</span><span class="chv" aria-hidden="true">›</span></a>`);
- if(lv)rows.push(`<div class="fr sr2">${ic("car")}<span class="t2"><b>${esc(lv)}</b>${e.drive?`<small>${e.drive} min drive from ${e.from==="airbnb"?"the Airbnb":"the house"}</small>`:""}</span></div>`);
- if(bk)rows.push(`<div class="fr sr2">${ic("tix")}<span class="t2"><b>${bk.status==="booked"?"Booked":"Not booked yet"}${bk.party?(/^\d+$/.test(bk.party)?" for "+bk.party:" · "+esc(bk.party)):""}</b>${bk.ref?`<small>Confirmation ${esc(bk.ref)}</small>`:""}</span></div>`);
+/*no leave-by row: the place row is enough*/ if(0)rows.push(`<div class="fr sr2">${ic("car")}<span class="t2"><b>${esc(lv)}</b>${e.drive?`<small>${e.drive} min drive from ${e.from==="airbnb"?"the Airbnb":"the house"}</small>`:""}</span></div>`);
+ if(bk&&bk.status==="booked")rows.push(`<button type="button" class="fr sr2" data-bkjump="${escA(e.booking)}">${ic("tix")}<span class="t2"><b>Booked${bk.party?(/^\d+$/.test(bk.party)?" for "+bk.party:" · "+esc(bk.party)):""}</b><small>${bk.ref?`Confirmation ${esc(bk.ref)}`:"See the reservation"}</small></span><span class="chv" aria-hidden="true">›</span></button>`);
  if(e.link)rows.push(`<a class="fr sr2" href="${escA(e.link)}" target="_blank" rel="noopener">${ic("web")}<span class="t2"><b>Website</b><small>${esc(e.link.replace(/^https?:\/\/(www\.)?/,"").replace(/\/$/,""))}</small></span><span class="chv" aria-hidden="true">›</span></a>`);
  const notes=[e.note,p&&p.note].filter(Boolean);
  return `<h2 class="fest dtitle" id="sheetT" style="font-size:1.647rem;margin-top:2px">${esc(e.show||e.label)}</h2>
  <p class="evwhen">${esc(day)}${tm?`<br>${esc(tm)}`:""}</p>
  ${rows.length?`<div class="fgrp sumg">${rows.join("")}</div>`:""}
  ${notes.length?`<div class="fgrp sumg sumn">${notes.map(t=>`<p>${esc(t)}</p>`).join("")}</div>`:""}`};
+/* jump from a plan's card to its reservation on the Reservations tab, and flash it so it's easy to spot */
+const jumpBk=id=>{closeSheet();const go=()=>{const c=document.querySelector(`#v-bookings article.card[data-k="b:${CSS.escape(id)}"]`);if(!c)return;
+  c.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});c.classList.remove("flash");void c.offsetWidth;c.classList.add("flash")};
+ if(location.hash!=="#bookings"){location.hash="bookings";setTimeout(go,380)}else go()};
 const openRsvp=ix=>{const {x,e}=byIx(ix);if(!e){if(sheetOpen&&sheetIx===ix){sheetIx=null;closeSheet()}return}   // (deleted while its sheet was open)
  const rs=rsvpOn()&&canRsvp(x,e);if(rs&&!me){afterMe=()=>openRsvp(ix);openWho();return}sheetIx=ix;
  const o=outOf(x,e),g=goingOf(x,e),imOut=imOutOf(x,e),gst=isGuest(me),p=e.dir?null:places[e.place],w=whereOf(e),lv=leaveLine(x,e),away=people.filter(q=>!q.guest).map(q=>q.name).filter(n=>!here(x,e).includes(n)),hx=here(x,e),no=people.filter(q=>q.guest&&!hx.includes(q.name)&&guestNo(x,e,q.name)).map(q=>q.name);
  const ppl=(ns,dim)=>`<div class="ppl${dim?" dim":""}">${ns.map(n=>`<div class="p">${av(n,44)}<span>${esc(n===me?"You":dn(n))}</span></div>`).join("")}</div>`;
  const grp=!!e.grp,mem=membersOf(x,e);
- showSheet(`<div class="pad" style="padding-top:28px">${!grp&&!e.host?evSummary(x,e,p,w,lv):`<p class="dk">${esc(dayLabel(x))}${!grp&&e.at?" · "+clock(e.at):!grp&&e.when?" · "+esc(e.when):""}</p><h2 class="fest dtitle" id="sheetT" style="font-size:1.647rem">${esc(grp?grpName(e.grp):e.show||e.label)}</h2>${e.host?`<p class="hostp">${hostTag(x,e,"span")}${e.dinner&&e.note?` <span class="note">${esc(e.note)}</span>`:""}</p>`:""}${grp?`<ul class="gpl">${mem.map(i=>`<li><span>${i.at?clock(i.at):esc(i.when||"")}</span>${esc(i.label)}</li>`).join("")}</ul><p class="note" style="font-size:.882rem;margin-top:6px">One answer covers ${mem.length===2?"both":"all "+mem.length}.</p>`:p||(w&&w.addr)?`<p class="note">${esc(p?p.name:w.addr)}${lv?" · "+esc(lv):""}</p>`:""}`}
+ showSheet(`<div class="pad" style="padding-top:28px">${!grp?evSummary(x,e,p,w,lv):`<p class="dk">${esc(dayLabel(x))}${!grp&&e.at?" · "+clock(e.at):!grp&&e.when?" · "+esc(e.when):""}</p><h2 class="fest dtitle" id="sheetT" style="font-size:1.647rem">${esc(grp?grpName(e.grp):e.show||e.label)}</h2>${e.host?`<p class="hostp">${hostTag(x,e,"span")}${e.dinner&&e.note?` <span class="note">${esc(e.note)}</span>`:""}</p>`:""}${grp?`<ul class="gpl">${mem.map(i=>`<li><span>${i.at?clock(i.at):esc(i.when||"")}</span>${esc(i.label)}</li>`).join("")}</ul><p class="note" style="font-size:.882rem;margin-top:6px">One answer covers ${mem.length===2?"both":"all "+mem.length}.</p>`:p||(w&&w.addr)?`<p class="note">${esc(p?p.name:w.addr)}${lv?" · "+esc(lv):""}</p>`:""}`}
  ${!rs?"":canAnswer(x,e)?`<p class="q">Are you going?</p><div class="seg" role="radiogroup" aria-label="Are you going?"><button type="button" role="radio" aria-checked="${!imOut}" data-ans="in" data-ix="${escA(ix)}">Going</button><button type="button" role="radio" aria-checked="${imOut}" data-ans="out" data-ix="${escA(ix)}">${gst?"Not Going":"Sitting Out"}</button></div>`:`<p class="note" style="margin-top:14px">You land after this one.</p>`}
  ${rs?` <div class="hd"><h3>Going</h3><span>${g.length}</span></div>${g.length?ppl(g):`<p class="note" style="margin-top:6px">No one yet</p>`}
  ${!(PROF[me]&&PROF[me].photo)?`<p class="note" style="margin-top:10px;font-size:.882rem">Help everyone spot you here. <button type="button" class="lnk" data-prof style="min-height:0;padding:0;font-size:inherit">Add Your Photo</button></p>`:""}
@@ -2629,6 +2637,7 @@ document.addEventListener("click",ev=>{const t=ev.target;
  const psv=t.closest("[data-psave]");if(psv){savePlan();return}
  if(t.closest("[data-dysave]")){saveDay();return}
  if(t.closest("[data-flsave]")){saveFlight();return}
+ {const j=t.closest("[data-bkjump]");if(j){jumpBk(j.dataset.bkjump);return}}
  if(t.closest("[data-flrevert]")){const F=FLF;closeSheet();FLF=null;if(F){const P=effPlans();for(const w of F.who){const b=FL0.find(q=>q.who===w);if(b&&P[flKey(b,F.kind)])planOp(flKey(b,F.kind),null)}
    const B=baseOf(F.id);if(B&&P[F.id]&&"at" in P[F.id])flRowAt({...F,at0:null},B.b.at)}return}
  if(t.closest("[data-dyrevert]")){const d=DAYF&&DAYF.date;closeSheet();DAYF=null;if(d)planOp(d+"|#day",null);return}
