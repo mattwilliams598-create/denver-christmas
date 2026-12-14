@@ -1943,15 +1943,16 @@ const dinEv=x=>x.ev.find(e=>e.dinner||e.hostable);
 const iHost=date=>{const d=dinOf(date);return !!(me&&d&&hostNames(d.host).includes(me))};
 const dayPast=x=>x.date<dkey.format(new Date());
 const cap=t=>t?t[0].toUpperCase()+t.slice(1):t;
-const applyDin=()=>{const P=effPlans();for(const x of days){const e=dinEv(x);if(!e)continue;const d=dinOf(x.date),po=P[e.id]||{},tl=po.label&&!po.del?po.label:"";
+const applyDin=()=>{const P=effPlans();for(const x of days){const e=dinEv(x);if(!e)continue;const d=dinOf(x.date),po=P[e.id]||{},tl=po.label&&!po.del?po.label:"",pn=!po.del&&po.note||"";
   const hs=d?hostNames(d.host):[],who=cap(listN(you(hs))),are=hs.length>1||hs.includes(me)?"are":"is";
   if(e.hostable){e.host=d?`${who} ${are} hosting`:"";if(tl)e.show=tl;continue}   // a planned dinner out: only the host changes
   delete e.at;delete e.place;delete e.dir;delete e.show;delete e.drive;delete e.from;e.rsvp=true;e.note="";   /* answer Going or Sitting out for any dinner night, claimed or not */const pdir=!po.del&&po.dir||"";
-  if(!d){e.host=dayPast(x)?"":"Open night";if(x.dinTitle)e.show=x.dinTitle;if(tl)e.show=tl;if(po.at)e.at=po.at;if(pdir)e.dir=pdir;typedDrive(x,e);continue}
+  if(!d){e.host=dayPast(x)?"":"Open night";if(pn)e.note=pn;if(x.dinTitle)e.show=x.dinTitle;if(tl)e.show=tl;if(po.at)e.at=po.at;if(pdir)e.dir=pdir;typedDrive(x,e);continue}
   if(/^\d\d:\d\d$/.test(d.at))e.at=d.at;else if(po.at)e.at=po.at;   // the host's time, else one set in edit mode
   const dd=d.dir||pdir;if(dd)e.dir=dd;   // the host's own directions win, then ones set in edit mode, then the trip's
   if(d.plan==="out"){const o=(x.dinOpts||[]).find(o=>o.label===d.what);e.show=o&&o.show||(d.what?(/^dinner\b/i.test(d.what)?d.what:`Dinner at ${d.what}`):"Dinner out");if(o&&o.place&&!dd)e.place=o.place;e.host=`${who} ${are} hosting`}
   else{const oh=(x.dinOpts||[]).find(o=>o.plan==="home");e.show=dd?"Dinner":oh&&oh.show||"Dinner at the house";if(myStay!=="home"&&!dd)e.place="home";/* a host who gave directions isn't at the house */e.host=`${who} ${are} cooking`;if(d.what)e.note=d.what}
+  if(pn)e.note=e.note?`${e.note} · ${pn}`:pn;
   if(tl)e.show=tl;typedDrive(x,e)}for(const x of days)timeSort(x)};   // a title set in edit mode wins over the automatic one
 // plans with a set time run in time order (a claimed dinner's time, or an added plan whose saved spot no longer fits);
 // plans without one keep their places between them
@@ -2240,7 +2241,7 @@ const openPlanRow=(date,id)=>{const f=findPlan(id);if(!f||f.e.who)return;if(f.e.
    where and what's for dinner are set from the claim, linked at the bottom. */
 let DPF=null;
 const openDinPlan=(date,id)=>{closeMenu();if(!me){afterMe=()=>openDinPlan(date,id);openWho();return}sheetIx=null;
- const f=findPlan(id);if(!f)return;const {x,e}=f,d=dinOf(x.date);const po=effPlans()[id]||{};DPF={id,date:x.date,show:planName(e),when:e.at?"Time":(e.when||"Evening"),where:po.dir?dirText(po.dir):e.hostable&&e.place&&places[e.place]?places[e.place].q:""};
+ const f=findPlan(id);if(!f)return;const {x,e}=f,d=dinOf(x.date);const po=effPlans()[id]||{};DPF={id,date:x.date,show:planName(e),when:e.at?"Time":(e.when||"Evening"),where:po.dir?dirText(po.dir):e.hostable&&e.place&&places[e.place]?places[e.place].q:"",note:e.hostable?e.note||"":po.note||""};
  const opts=["Time",...WHENS];if(DPF.when!=="Time"&&!opts.includes(DPF.when))opts.push(DPF.when);
  const ch=!!effPlans()[id];   // changed in edit mode (title, time or place in the day)
  /* laid out like editing an event in iOS Calendar: the name, then grouped rows for time, place, who's going and who's hosting */
@@ -2254,6 +2255,7 @@ const openDinPlan=(date,id)=>{closeMenu();if(!me){afterMe=()=>openDinPlan(date,i
   ${hostDir?`<div class="fr"><span class="k">Location</span><span class="v one">${esc(/^https?:/i.test(hostDir)&&dirText(hostDir)===hostDir?"Maps link":dirText(hostDir))}</span></div><input id="dpWhere" type="hidden" value="${escA(DPF.where)}">`
   :`<label class="fr" for="dpWhere"><span class="k">Location</span>${isUrl?`<button type="button" class="rlink" data-dpshow>Maps link</button>`:""}<input id="dpWhere" class="rin" autocapitalize="words" autocomplete="off" maxlength="400" placeholder="Address or Maps link" value="${escA(DPF.where)}"${isUrl?" hidden":""}></label>`}</div>
  ${hostAt||hostDir?`<p class="fcap">${esc(hostName)} set the ${hostAt&&hostDir?"time and place":hostAt?"time":"place"} when claiming it. Change ${hostAt&&hostDir?"them":"it"} under Host.</p>`:""}
+ <div class="fgrp"><textarea id="dpNote" class="fin fta" rows="2" maxlength="140" autocapitalize="sentences" aria-label="Notes" placeholder="Notes, like bring a side or dress warm">${esc(DPF.note)}</textarea></div>
  <div class="fgrp">${gk?`<button type="button" class="fr" data-rsvp="${ixOf(x,gk)}"><span class="k">Going</span><span class="v">${goingOf(x,e).length}<span class="chv" aria-hidden="true">›</span></span></button>`:""}
   <button type="button" class="fr" data-dclaim="${x.date}"><span class="k">Host</span><span class="v">${d?esc(e.host||hostName):`No host yet <b class="tnt">Claim</b>`}<span class="chv" aria-hidden="true">›</span></span></button></div>
  <div class="fgrp">${ch?`<button type="button" class="fr act" data-prevert="${escA(id)}">Restore Original</button>`:""}<button type="button" class="fr delr" data-pdelsheet>Delete Event</button></div>
@@ -2275,7 +2277,8 @@ const saveDinPlan=()=>{if(!DPF)return;const err=t=>{$("dpErr").textContent=t};
  if(wh!==DPF.where){where=true;if(!wh){o.dir="";if(e.hostable&&baseOf(e.id))o.place=null}
   else if(e.hostable&&e.place&&places[e.place]&&wh===places[e.place].q){o.dir="";o.place=e.place}
   else{const dl=dirLink(wh);if(dl.length>400){err("That directions link is too long.");return}o.dir=dl;o.place=null;if(e.rsvp==null&&!e.dinner)o.rsvp=canRsvp(f.x,e)}}
- closeSheet();DPF=null;if(o.label||moved||where)planOp(e.id,o)};
+ const nt=($("dpNote")?$("dpNote").value:"").trim().replace(/\s+/g," ").slice(0,140),noted=nt!==(DPF.note||"");if(noted)o.note=nt;
+ closeSheet();DPF=null;if(o.label||moved||where||noted)planOp(e.id,o)};
 const WHENS=["Morning","Afternoon","Evening"];
 const openPlan=(date,id)=>{closeMenu();if(!me){afterMe=()=>openPlan(date,id);openWho();return}sheetIx=null;
  const f=id?findPlan(id):null,e=f?f.e:null,x=days.find(d=>d.date===date);if(id&&!e)return;
