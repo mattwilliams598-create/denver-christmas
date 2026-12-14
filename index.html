@@ -3050,7 +3050,8 @@ const lvSoon=(x,e)=>{const n=Date.now(),L=leaveAt(x,e),dl=(L.t-n)/6e4;return dl<
 const evRow=(e,opts={})=>{const p=places[e.place],b=BK[e.booking],L=e.show||e.label;
  const bits=[];if(e.note)bits.push(esc(e.note));else if(p&&!e.dinner&&e.place!=="den"&&opts.dir!==false&&!L.toLowerCase().includes(p.name.toLowerCase())&&!p.name.toLowerCase().includes(L.toLowerCase()))bits.push(esc(p.name));
  const tags=b&&b.status==="booked"?`<span class="badge">Booked</span>`:b&&b.status==="todo"?`<span class="badge go">Unbooked</span>`:"";
- const lv=opts.x&&opts.cls!=="done"&&opts.cls!=="now"?leaveLine(opts.x,e):"";
+ // the Week view shows no leave-by times (Today does); who is picking someone up still shows
+ const lv=opts.x&&opts.cls!=="done"&&opts.cls!=="now"&&!(opts.wk&&!(e.drive&&e.at&&notMyPickup(opts.x,e)))?leaveLine(opts.x,e):"";
  const fl=opts.x&&opts.cls!=="done"?legLines(opts.x,e,true):"";
  const rv0=!opts.edit&&opts.x&&rsvpOn()&&canRsvp(opts.x,e),rv=rv0||(!opts.edit&&opts.x&&!!e.id),rix=rv0?ixOf(opts.x,anchorOf(opts.x,e)):rv?ixOf(opts.x,e):"",lock=!!e.who;
  const acts=opts.edit?`<span class="acts mini fl">${lock?`<span class="ib elk2" role="img" aria-label="Comes from the flight details">${LOCKI}</span>`:`<button type="button" class="ib edel2" data-pdel2="${escA(e.id)}" data-pday="${opts.x.date}" aria-label="Delete ${escA(L)}"></button>`}${!lock&&!e.at?`<span class="ib ehand2" data-drag role="img" aria-label="Drag to move ${escA(L)}"><i></i><i></i><i></i></span>`:""}</span>`
