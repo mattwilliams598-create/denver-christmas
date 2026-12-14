@@ -108,7 +108,8 @@ html.ctxon{overflow:hidden}
 .wring{position:absolute;right:10px;top:10px;width:46px;height:46px}
 .wsnow{position:absolute;right:12px;top:12px;bottom:12px;width:16px;border-radius:8px;background:var(--card,rgba(255,255,255,.7));overflow:visible}.wsnow .fill{position:absolute;left:0;right:0;bottom:0;border-radius:8px;background:#9cc9ef}.wsnow .fill2{position:absolute;left:0;right:0;border-radius:8px;background:#9cc9ef;opacity:.45}
 .wsnow .ruler i{position:absolute;right:20px;font-style:normal;font-size:.647rem;color:var(--soft);transform:translateY(50%)}
-.wwind{position:absolute;right:12px;top:14px;display:flex;align-items:flex-end;gap:3px;height:34px}.wwind i{width:6px;border-radius:3px;background:var(--card,rgba(255,255,255,.7))}.wwind i.on{background:#5b9bd5}
+.wcmp{position:absolute;right:8px;top:8px;width:58px;height:58px}.wglyph{position:absolute;right:12px;top:12px;width:40px;height:40px}.wtile:has(.wcmp) .wtl,.wtile:has(.wglyph) .wtl{margin-right:56px}
+.wsun{position:absolute;right:10px;top:12px;width:64px}.wtile:has(.wsun) .wtl{margin-right:64px}
 .wmtn{position:absolute;right:-4px;bottom:-2px;width:110px;opacity:.9}.wtile:has(.wmtn) .wts,.wtile:has(.wmtn) .wtb{position:relative}
 .wtile:has(.wsnow) .wtb,.wtile:has(.wsnow) .wts,.wtile:has(.wsnow) .wtl{margin-right:48px}.wtile:has(.wring) .wtl{margin-right:52px}
 .fgrp textarea.fta{display:block;width:100%;min-height:64px;resize:none;border:0;background:none;font:inherit;font-size:1rem;line-height:1.4;color:var(--ink);padding:12px 14px;box-sizing:border-box;field-sizing:content}
@@ -2808,13 +2809,13 @@ const wxKind=c=>c==null?"therm":c<=1?"sun":c===2?"part":c<=48?"cloud":((c>=71&&c
 const WXW={0:"Clear",1:"Mostly sunny",2:"Partly cloudy",3:"Cloudy",45:"Fog",48:"Fog",51:"Drizzle",53:"Drizzle",55:"Drizzle",56:"Freezing drizzle",57:"Freezing drizzle",61:"Light rain",63:"Rain",65:"Heavy rain",66:"Freezing rain",67:"Freezing rain",71:"Light snow",73:"Snow",75:"Heavy snow",77:"Snow",80:"Showers",81:"Showers",82:"Heavy showers",85:"Snow showers",86:"Heavy snow showers",95:"Thunderstorms",96:"Thunderstorms",99:"Thunderstorms"};
 const ymd=d=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Denver"}).format(d);
 const OM_MODELS=["ncep_nbm_conus","gfs_seamless"];
-const OM="https://api.open-meteo.com/v1/forecast?daily=weather_code,cloud_cover_mean,temperature_2m_max,temperature_2m_min,precipitation_probability_max,snowfall_sum,wind_speed_10m_max&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=America%2FDenver&models="+OM_MODELS.join(",");
+const OM="https://api.open-meteo.com/v1/forecast?daily=weather_code,cloud_cover_mean,temperature_2m_max,temperature_2m_min,precipitation_probability_max,snowfall_sum,wind_speed_10m_max,wind_direction_10m_dominant&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=America%2FDenver&models="+OM_MODELS.join(",");
 // with two models Open-Meteo names each series by model (temperature_2m_max_ncep_nbm_conus); take the blend's value, else the GFS's
 const omPick=(res,date)=>{const D=res&&res.daily;if(!D)return null;const i=D.time.indexOf(date);if(i<0)return null;
  const g=k=>{for(const m of OM_MODELS){const a=D[k+"_"+m]||D[k];if(a&&a[i]!=null)return a[i]}return null};
  const hi=g("temperature_2m_max"),lo=g("temperature_2m_min");if(hi==null||lo==null)return null;
  const src=OM_MODELS.find(m=>{const a=D["temperature_2m_max_"+m];return a&&a[i]!=null})||OM_MODELS[0];   // which model it came from
- return {src,hi:Math.round(hi),lo:Math.round(lo),code:g("weather_code"),pop:g("precipitation_probability_max"),cloud:g("cloud_cover_mean"),snow:g("snowfall_sum")||0,wind:Math.round(g("wind_speed_10m_max")||0)}};
+ return {src,hi:Math.round(hi),lo:Math.round(lo),code:g("weather_code"),pop:g("precipitation_probability_max"),cloud:g("cloud_cover_mean"),snow:g("snowfall_sum")||0,wind:Math.round(g("wind_speed_10m_max")||0),wdir:g("wind_direction_10m_dominant")}};
 /* Words for a day's weather, the way the National Weather Service writes them, so the row, the card and the number never disagree.
    Open-Meteo's daily weather code is the worst single hour of the day, so it isn't used for the sky. The chance decides whether
    snow or rain is mentioned at all (under 20% it isn't: 20% "slight chance", 30-50% "chance", 60-70% "likely", 80%+ plain),
@@ -2926,22 +2927,38 @@ const inchMax=t=>{const m=String(t||"").match(/(\d+(?:\.\d+)?)(?:\s*[–-]\s*(\d
 const tile=(k,label,big,sub,art)=>`<div class="wtile"><p class="wtl">${label}</p>${art||""}<p class="wtb">${big}</p>${sub?`<p class="wts">${sub}</p>`:""}</div>`;
 const ringArt=p=>{const r=22,c=2*Math.PI*r;return `<svg class="wring" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="${r}" fill="none" stroke="var(--fill)" stroke-width="7"/><circle cx="28" cy="28" r="${r}" fill="none" stroke="#5b9bd5" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(c*p/100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 28 28)"/></svg>`};
 const snowArt=(a,b)=>{const M=Math.max(8,Math.ceil((a+b)/4)*4),P=v=>Math.min(100,v/M*100);return `<div class="wsnow" aria-hidden="true"><span class="ruler">${[M,M/2].map(t=>`<i style="bottom:${t/M*100}%">${t}″</i>`).join("")}</span><span class="fill" style="height:${P(a)}%"></span>${b?`<span class="fill2" style="bottom:${P(a)}%;height:${Math.min(100-P(a),P(b))}%"></span>`:""}</div>`};
-const windArt=m=>`<div class="wwind" aria-hidden="true">${[10,20,30,40].map((t,i)=>`<i class="${m>=t?"on":""}" style="height:${30+i*20}%"></i>`).join("")}</div>`;
+// wind, like iOS Weather: a compass with the four points and an arrow toward where the wind is going (it comes from wdir);
+// with no direction, the plain wind symbol
+const CMP=["north","northeast","east","southeast","south","southwest","west","northwest"],cmpName=d=>CMP[Math.round(((d%360)+360)%360/45)%8];
+const windArt=(m,dir)=>dir==null?`<svg class="wglyph" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 18h24a6 6 0 1 0-6-6M6 26h32a6 6 0 1 1-6 6M6 34h14" fill="none" stroke="#5b9bd5" stroke-width="3.2" stroke-linecap="round"/></svg>`:
+ `<svg class="wcmp" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="none" stroke="var(--soft)" stroke-opacity=".35" stroke-width="1.2"/>
+ ${Array.from({length:36},(_,i)=>{const a=i*10*Math.PI/180,o=i%9===0?0:i%3===0?3:4.5;return `<line x1="${(32+27*Math.sin(a)).toFixed(1)}" y1="${(32-27*Math.cos(a)).toFixed(1)}" x2="${(32+(23+o/2)*Math.sin(a)).toFixed(1)}" y2="${(32-(23+o/2)*Math.cos(a)).toFixed(1)}" stroke="var(--soft)" stroke-opacity="${i%9===0?.8:.35}" stroke-width="1"/>`}).join("")}
+ <g font-size="7" font-weight="700" fill="var(--soft)" text-anchor="middle"><text x="32" y="15">N</text><text x="51" y="34.5">E</text><text x="32" y="54">S</text><text x="13" y="34.5">W</text></g>
+ <g transform="rotate(${(dir+180)%360} 32 32)"><line x1="32" y1="46" x2="32" y2="21" stroke="#5b9bd5" stroke-width="3" stroke-linecap="round"/><path d="M32 15l6 9h-12z" fill="#5b9bd5"/><circle cx="32" cy="46" r="3" fill="var(--fill)" stroke="#5b9bd5" stroke-width="2"/></g></svg>`;
+// sunrise and sunset from the sunrise equation (NOAA's), for the day's place
+const sunTimes=(lat,lon,date)=>{const r=Math.PI/180,J=Date.parse(date+"T12:00:00Z")/864e5+2440587.5,n=Math.round(J-2451545+.0008),Js=n-lon/360,
+ M=(357.5291+.98560028*Js)%360,C=1.9148*Math.sin(M*r)+.02*Math.sin(2*M*r)+.0003*Math.sin(3*M*r),L=(M+C+282.9372)%360,
+ Jt=2451545+Js+.0053*Math.sin(M*r)-.0069*Math.sin(2*L*r),dec=Math.asin(Math.sin(L*r)*Math.sin(23.4397*r)),
+ c=(Math.sin(-.833*r)-Math.sin(lat*r)*Math.sin(dec))/(Math.cos(lat*r)*Math.cos(dec));if(c<-1||c>1)return null;const w0=Math.acos(c)/r,D=j=>new Date((j-2440587.5)*864e5);
+ return {rise:D(Jt-w0/360),set:D(Jt+w0/360)}};
+const hmDen=d=>new Intl.DateTimeFormat("en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/Denver"}).format(d);
+const sunArt=`<svg class="wsun" viewBox="0 0 80 40" aria-hidden="true"><path d="M4 30 Q40 -6 76 30" fill="none" stroke="var(--soft)" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="3 3"/><line x1="0" y1="30" x2="80" y2="30" stroke="var(--soft)" stroke-opacity=".5" stroke-width="1.2"/><circle cx="70" cy="25" r="5" fill="#f5a623"/></svg>`;
 const mtnArt=`<svg class="wmtn" viewBox="0 0 120 50" aria-hidden="true"><path d="M0 50 L34 14 L48 26 L70 4 L120 50 Z" fill="var(--fill)"/><path d="M62 12 L70 4 L78 12 L74 14 L70 11 L66 14 Z" fill="#fff" opacity=".9"/></svg>`;
 const openWx=date=>{const x=days.find(d=>d.date===date),w=x&&x.wx;if(!w)return;sheetIx=null;const {n,v,lr,f}=wxPick(x),al=alertsFor(x);
- let hi=null,lo=null,sky="",kind="",T=[],src="";
+ let hi=null,lo=null,sky="",kind="",T=[],src="";const om=WX.d[date],wdir=om&&om.wdir!=null?om.wdir:null;
+ const windSub=(m,d)=>`${m>=25?"Windy":m>=15?"Breezy":"Light"}${d!=null?` · from the ${cmpName(d)}`:""}`;
  const day=new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",timeZone:"UTC"}).format(new Date(date+"T12:00:00Z"));
  if(n){hi=n.hi;lo=n.lo;sky=n.sky;kind=n.kind==="snow"||n.hi<=34&&n.pop>0?"snow":n.kind==="rain"?"rain":"";const t=w.top&&nwsOf(w.top,date);
   const sa=inchMax(n.snow),sb=inchMax(n.nsnow);
   if(sa||sb)T.push(tile("snow","Snowfall",esc(n.snow||"None by day"),n.nsnow?`+ ${esc(n.nsnow)} tonight`:"",snowArt(sa,sb)));
   if(n.pop!=null)T.push(tile("pop",`Chance of ${kind||"rain or snow"}`,`${n.pop}%`,n.npop!=null?`Tonight ${n.npop}%`:"",ringArt(n.pop)));
-  if(n.wind)T.push(tile("wind","Wind",`${n.wind} mph`,n.wind>=25?"Windy":n.wind>=15?"Breezy":"Light",windArt(n.wind)));
+  if(n.wind)T.push(tile("wind","Wind",`${n.wind} mph`,windSub(n.wind,wdir),windArt(n.wind,wdir)));
   if(t)T.push(tile("top","At the top",`${t.lo!=null?t.lo+"° to ":""}${t.hi}°`,t.wind?`Wind up to ${t.wind} mph`:"",mtnArt));
   src="National Weather Service forecast"}
  else if(v){hi=v.hi;lo=v.lo;sky=omSky(v);kind=omType(v)==="snow"&&v.pop>0?"snow":omType(v)==="rain"&&v.pop>0?"rain":"";
   if(v.snow>=0.1)T.push(tile("snow","Snowfall",esc(inches(v.snow)),"",snowArt(v.snow,0)));
   if(v.pop!=null)T.push(tile("pop",`Chance of ${omType(v)}`,`${v.pop}%`,"",ringArt(v.pop)));
-  if(v.wind>=10)T.push(tile("wind","Wind",`${v.wind} mph`,v.wind>=25?"Windy":v.wind>=15?"Breezy":"Light",windArt(v.wind)));
+  if(v.wind>=10)T.push(tile("wind","Wind",`${v.wind} mph`,windSub(v.wind,wdir),windArt(v.wind,wdir)));
   if(v.top)T.push(tile("top","At the top",`${v.top.lo}° to ${v.top.hi}°`,"",mtnArt));
   src="NOAA's blend of weather models, through Open-Meteo. It firms up as the day gets closer"}
  else if(lr){hi=lr.hi;lo=lr.lo;sky="Early outlook";kind=lr.pop>=40?(lr.snowy?"snow":"rain"):"";
@@ -2949,6 +2966,7 @@ const openWx=date=>{const x=days.find(d=>d.date===date),w=x&&x.wx;if(!w)return;s
   if(lr.snow>=1)T.push(tile("snow","Snowfall",`About ${Math.round(lr.snow)} in`,"",snowArt(lr.snow,0)));
   src="Long-range outlook, the average of many model runs. Expect it to change"}
  else if(w.typ){hi=w.typ[0];lo=w.typ[1];sky="Typical";src="No forecast reaches this day yet, so this is what's typical"}
+ if(T.length){const st=sunTimes(w.lat,w.lon,date);if(st)T.push(tile("sun","Sunset",hmDen(st.set),`Sunrise ${hmDen(st.rise)}`,sunArt));T=T.slice(0,T.length>=4?4:T.length-T.length%2)}
  showSheet(`<div class="pad dsheet"><p class="dk">${esc(dayLabel(x))} · ${esc(w.n)}</p>
   <div class="wxhero"><span class="wxg" aria-hidden="true">${wxGlyph(kind,sky)}</span><div><h2 class="dtitle wxbig" id="sheetT">${hi!=null?`${hi}° / ${lo}°`:esc(f?wxText(f):"")}</h2>${sky?`<p class="note">${esc(sky)}</p>`:""}</div></div>
   ${wxRange(hi,lo,(n||v||lr)?w.typ:null)}
