@@ -96,6 +96,7 @@ h1,h2,h3,p{margin:0}
 .cmveil.out,.cmlift.out,.cmenu.out{opacity:0;transition:opacity .16s}
 @keyframes cmIn{from{opacity:0}}@keyframes cmLift{from{transform:scale(.97)}to{transform:scale(1.02)}}@keyframes cmMenu{from{opacity:0;transform:scale(.9);transform-origin:top}}
 html.ctxon{overflow:hidden}
+.fgrp textarea.fta{display:block;width:100%;min-height:64px;resize:none;border:0;background:none;font:inherit;font-size:1rem;line-height:1.4;color:var(--ink);padding:12px 14px;box-sizing:border-box;field-sizing:content}
 .flcard{margin:-4px 0 14px}.flc{padding:14px 16px;border-radius:14px;background:var(--fill)}
 .flh{display:flex;align-items:center;justify-content:space-between;gap:10px}.flh b{font-size:1.059rem}
 .fls{padding:3px 10px;border-radius:999px;background:rgba(52,199,89,.16);color:#1d7a36;font-size:.824rem;font-weight:600}.fls.bad{background:var(--tintbg);color:var(--tint)}.fls.neu{background:var(--fill);color:var(--soft)}
@@ -106,7 +107,7 @@ html.ctxon{overflow:hidden}
 .flwait{display:flex;align-items:center;gap:10px;color:var(--soft)}.spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--line,rgba(120,120,128,.3));border-top-color:var(--tint);animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}
 .flmiss b{display:block}.flmiss p{margin:4px 0 0;color:var(--soft);font-size:.941rem;line-height:1.35}
 @media (prefers-color-scheme:dark){.fls{color:#5fd383}}
-.cedit{position:absolute;top:14px;right:16px;min-height:40px;padding:0 18px;border:0;border-radius:999px;background:var(--fill);color:var(--ink);font:inherit;font-weight:600;font-size:1.059rem;z-index:2}
+.cedit{position:absolute;top:12px;right:16px;min-height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--fill);color:var(--ink);font:inherit;font-weight:600;font-size:1.059rem;z-index:2}
 .evhd{position:relative;margin:30px 0 22px;padding-left:14px}.evhd::before{content:"";position:absolute;left:0;top:4px;bottom:4px;width:4px;border-radius:4px;background:var(--tint)}
 .evt{margin:0;font-size:1.68rem;font-weight:700;line-height:1.15;letter-spacing:-.01em;color:var(--ink)}
 /* on an event or dinner card, everything below the title is the same size as the date and time */
@@ -116,9 +117,9 @@ html.ctxon{overflow:hidden}
 .sumg .fr.orow{min-height:52px;padding:8px 14px;gap:12px;text-decoration:none;color:var(--ink)}.orow .k{flex:1;font-weight:400;font-size:.941rem}
 .orow .v{color:var(--soft);text-align:right;font-size:.941rem;display:flex;flex-direction:column;align-items:flex-end}.orow .v small{font-size:.824rem}
 button.fr.orow,button.fr.cdel{width:100%;border:0;background:none;font:inherit;cursor:pointer}
-.fr.cdel{justify-content:center;min-height:52px;color:var(--tint);font-size:1.059rem}
+.sumg .fr.cdel,.fr.cdel{justify-content:center;min-height:48px;color:var(--tint);font-size:.941rem}
 #sheet .pad{position:relative}
-.evloc{display:block;margin:4px 0 0;color:var(--tint);text-decoration:none;font-size:.941rem;line-height:1.4}.evloc span{font-weight:500}.evloc small{display:block;color:var(--tint);opacity:.85;font-size:.941rem}
+.evloc{position:relative;display:block;margin:4px 0 0;padding:2px 0;color:var(--tint);text-decoration:none;font-size:.941rem;line-height:1.4}.evloc span{font-weight:500}.evloc::after{content:"";position:absolute;inset:-10px -4px}.evloc small{display:block;color:var(--tint);opacity:.85;font-size:.941rem}
 .evhost{margin:-6px 0 18px}
 .claimb{margin:-4px 0 18px;padding:14px;border-radius:14px;background:var(--tintbg);text-align:center}.claimb p{margin:0 0 10px;color:var(--ink);font-weight:500}.claimb .btn{width:100%;margin:0}
 .evwhen{margin:10px 0 18px;color:var(--soft);font-size:1rem;line-height:1.4}
@@ -261,7 +262,7 @@ p.rsvp{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.882rem;
 .who1{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:none;font:inherit;font-size:.882rem;font-weight:600;color:var(--ink);cursor:pointer;padding:4px 0;min-height:44px}
 .who1.sel .av{box-shadow:0 0 0 3px var(--card),0 0 0 5.5px var(--tint)}
 .av.add{background:none;border:2px dashed var(--soft);color:var(--soft);font-size:26px;font-weight:400;box-shadow:none}
-.lbl2{font-size:.765rem;font-weight:600;color:var(--soft);text-transform:uppercase;letter-spacing:.03em;margin-top:12px}
+.lbl2{font-size:.882rem;font-weight:600;color:var(--soft);margin-top:12px}
 .ppl{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 4px;margin-top:10px}
 .ppl .p{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:.882rem;font-weight:600;text-align:center}
 .ppl.dim .p{color:var(--soft)}.ppl.dim .av{opacity:.55}
@@ -373,7 +374,7 @@ li.row[data-rsvp]{cursor:pointer}
 .row.done .tx b{text-decoration:line-through;text-decoration-thickness:1px}
 .row.now{background:var(--gobg)}
 .row .tm.slot{font-size:.765rem;font-weight:700;color:var(--soft);line-height:1.2}
-.lbl{color:var(--soft);font-weight:700;font-size:.765rem;text-transform:uppercase;letter-spacing:.02em;padding:14px 16px 4px;border-top:.5px solid var(--sep)}
+.lbl{color:var(--soft);font-weight:600;font-size:.882rem;padding:14px 16px 4px;border-top:.5px solid var(--sep)}
 .sched{border-top:.5px solid var(--sep)}
 .foot p+p{margin-top:6px}
 .bt{font-size:1.294rem;margin-top:2px}
@@ -1709,6 +1710,7 @@ const mergePlans=(days,PL)=>{planBase(days);const by={};for(const x of days){by[
  for(const id in PL){const o=PL[id];if(!o||!o.u||o.del||!by[o.date])continue;const e={id,u:1,rk:"u:"+id,rsvp:true,pos:9999};for(const k of PLAN_KEYS)if(k in o)e[k]=o[k];by[o.date].ev.push(e)}
  for(const x of days)x.ev.sort((a,b)=>a.pos-b.pos)};
 const BK=Object.fromEntries(bookings.map(b=>[b.id,b]));
+const partyTxt=p=>/^\d+$/.test(String(p||"").trim())?`${String(p).trim()} guests`:String(p||"");
 const $=id=>document.getElementById(id);
 // names people chose in their profile replace their real names everywhere text is shown (NAMES is set once profiles load)
 let NAMES=null;
@@ -1792,7 +1794,7 @@ const I={
 };
 const mapsUrl=pid=>"https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(places[pid].q);
 const dirBtn=pid=>places[pid]?`<a class="ib" href="${mapsUrl(pid)}" target="_blank" rel="noopener" aria-label="Directions to ${esc(places[pid].name)}">${I.dir}</a>`:"";
-const bkBadge=b=>b.status==="booked"?`<span class="badge">Booked${b.party?" · "+esc(b.party):""}</span>`:(b.status==="todo"?`<span class="badge go">Unbooked</span>`:`<span class="badge gate">Just show up</span>`);
+const bkBadge=b=>b.status==="booked"?`<span class="badge">Booked${b.party?" · "+esc(partyTxt(b.party)):""}</span>`:(b.status==="todo"?`<span class="badge go">Unbooked</span>`:`<span class="badge gate">Just show up</span>`);
 
 /* illustrations: one small scene per day */
 let gid=0;
@@ -2136,7 +2138,10 @@ const sheetChrome=()=>{const sh=$("sheet"),body=$("sheetBody");sh.classList.remo
   if(prim){prim.classList.remove("btn");prim.classList.add("ss");prim.querySelectorAll("svg").forEach(v=>v.remove());bar.append(prim)}}
  else{x.className="sr";x.textContent="Close";body.prepend(x);if(row&&!row.children.length)row.remove();return}   /* read-only: swipe down or tap outside to close; the button stays for VoiceOver and keyboards only */
  body.prepend(bar);sh.classList.add("chrome");if(row&&!row.children.length)row.remove()};
-const showSheet=html=>{if(!sheetOpen){sheetFrom=document.activeElement;SHEETY=scrollY}$("sheetBody").innerHTML=html;const sh=$("sheet");sh.classList.add("plain","on");sh.setAttribute("aria-hidden","false");
+/* a Notes box grows with what's typed, like Notes in iOS Calendar */
+const growTA=t=>{t.style.height="auto";t.style.height=t.scrollHeight+"px"};
+document.addEventListener("input",ev=>{if(ev.target&&ev.target.matches&&ev.target.matches("textarea.fta"))growTA(ev.target)});
+const showSheet=html=>{if(!sheetOpen){sheetFrom=document.activeElement;SHEETY=scrollY}$("sheetBody").innerHTML=html;requestAnimationFrame(()=>$("sheetBody").querySelectorAll("textarea.fta").forEach(growTA));const sh=$("sheet");sh.classList.add("plain","on");sh.setAttribute("aria-hidden","false");
  $("sheetBg").classList.add("on");sheetOpen=true;document.documentElement.classList.add("lock");setBar(barMax(),true);sheetChrome();const x=$("sheetX");if(x)x.onclick=()=>closeSheet()};
 const whoTile=p=>`<button type="button" class="who1${p.name===me?" sel":""}" data-me="${escA(p.name)}" aria-pressed="${p.name===me}">${av(p.name,52)}<span>${esc(p.name)}</span></button>`;
 const whoGrid=()=>[...stays,{place:"other",label:"Staying elsewhere"}].map(s=>{const ps=people.filter(p=>p.stay===s.place);return ps.length?`<p class="lbl2">${esc(s.label)}</p><div class="whog">${ps.map(whoTile).join("")}</div>`:""}).join("")+`<div class="whog" style="margin-top:18px"><button type="button" class="who1" data-join><span class="av add" style="width:52px;height:52px" aria-hidden="true">+</span><span>Add yourself</span></button></div>`;
@@ -2161,14 +2166,14 @@ const dirText=u=>{const m=String(u||"").match(/^https:\/\/www\.google\.com\/maps
 // one sheet adds an idea, or (given your own idea's id) edits it, with Remove at the bottom
 const openIdea=id=>{closeMenu();if(!me){afterMe=()=>openIdea(id);openWho();return}sheetIx=null;
  const d=typeof id==="string"?IDEAS.find(x=>x.id===id&&x.by===me):null;if(typeof id==="string"&&!d)return;const L=d?ideaLinks(d):{dir:"",link:""};
- showSheet(`<div class="pad dsheet isheet">${d?`<p class="dk" id="sheetT">More to do</p>`:`<p class="dk">More to do</p><h2 class="fest dtitle" id="sheetT">Add an idea</h2>`}
- <label class="q" for="iTitle" style="display:block">Idea</label><input id="iTitle" class="fld" maxlength="60" autocapitalize="sentences" placeholder="Ice skating at Evergreen Lake" value="${d?escA(d.title):""}">
- <label class="q" for="iNote" style="display:block">Details <span class="optl">Optional</span></label><input id="iNote" class="fld" maxlength="140" autocapitalize="sentences" placeholder="When, where, why it's fun" value="${d?escA(d.note||""):""}">
- <label class="q" for="iDir" style="display:block">Directions <span class="optl">Optional</span></label><input id="iDir" class="fld" autocapitalize="words" autocomplete="off" maxlength="400" placeholder="Address, or paste a Maps link" value="${escA(dirText(L.dir))}">
- <label class="q" for="iLink" style="display:block">Website <span class="optl">Optional</span></label><input id="iLink" class="fld" type="url" inputmode="url" autocapitalize="off" maxlength="400" placeholder="https://" value="${escA(L.link)}">
+ showSheet(`<div class="pad dsheet isheet" data-bartitle="${d?"Edit Idea":"New Idea"}"><h2 class="sr" id="sheetT">${d?"Edit Idea":"New Idea"}</h2>
+ <div class="fgrp" style="margin-top:6px"><input id="iTitle" class="fin" maxlength="60" autocapitalize="sentences" aria-label="Idea" placeholder="Ice skating at Evergreen Lake" value="${d?escA(d.title):""}"></div>
+ <div class="fgrp"><label class="fr" for="iDir"><span class="k">Location</span><input id="iDir" class="rin" autocapitalize="words" autocomplete="off" maxlength="400" placeholder="Address or Maps link" value="${escA(dirText(L.dir))}"></label>
+  <label class="fr" for="iLink"><span class="k">Website</span><input id="iLink" class="rin" type="url" inputmode="url" autocapitalize="off" maxlength="400" placeholder="Optional" value="${escA(L.link)}"></label></div>
+ <div class="fgrp"><textarea id="iNote" class="fin fta" rows="2" maxlength="140" autocapitalize="sentences" aria-label="Notes" placeholder="Notes: when, where, why it's fun">${d?esc(d.note||""):""}</textarea></div>
  <p class="note derr" id="iErr" role="alert"></p>
- <div class="btns"><button type="button" class="btn" data-ideasave="${d?escA(d.id):""}">${d?"Save":"Add Idea"}</button><button type="button" class="btn sec" id="sheetX">Cancel</button></div>
- ${d?`<p class="dclr"><button type="button" class="lnk del" data-idel="${escA(d.id)}">Remove Idea</button></p>`:""}</div>`)};
+ <div class="btns"><button type="button" class="btn" data-ideasave="${d?escA(d.id):""}">${d?"Save":"Add"}</button><button type="button" class="btn sec" id="sheetX">Cancel</button></div>
+ ${d?`<div class="fgrp"><button type="button" class="fr delr" data-idel="${escA(d.id)}">Delete Idea</button></div>`:""}</div>`)};
 let IDEAB=false;   // one idea upload at a time, so a retry can't post the same idea twice
 const sendIdeas=async()=>{if(IDEAB||!IDEAP.length||!rsvpOn()||!me)return;IDEAB=true;let ok=false;const q=IDEAP[0];
  try{const r=await fetch(RSVP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({person:me,idea:q.remove?{remove:q.remove}:{edit:q.edit||undefined,title:q.title,note:q.note,link:q.link,dir:q.dir||""},plans:allPlans(),people:people.map(p=>p.name)})});const j=await r.json();
@@ -2224,12 +2229,12 @@ const baseOf=id=>{for(const x of days){const b=(x.base||[]).find(q=>q.id===id);i
 const posFor=(x,at,when,id)=>{const L=x.ev.filter(q=>q.id!==id),t=at||SLOT[when]||"18:00";const i=L.findIndex(q=>roughAt(x,q)>t);
  if(i<0)return (L.length?L[L.length-1].pos:0)+10;return ((i?L[i-1].pos:L[i].pos-20)+L[i].pos)/2};
 const askDelPlan=(date,id,fromSheet)=>{const f=findPlan(id);if(!f)return;const own=f.e.u,L=planName(f.e);
- actSheet(`Delete “${L}” for everyone?${own?"":" To bring it back, touch and hold the day."}`,fromSheet?"Delete Event":"Delete Plan",()=>{if(fromSheet)closeSheet();planOp(id,own?null:{...(effPlans()[id]||{}),del:1})})};
+ actSheet(`Delete “${L}” for everyone?${own?"":" To bring it back, touch and hold the day."}`,"Delete Event",()=>{if(fromSheet)closeSheet();planOp(id,own?null:{...(effPlans()[id]||{}),del:1})})};
 // a small iOS-style action sheet that asks before something is deleted
 const actSheet=(msg,label,fn)=>{const w=document.createElement("div");w.className="asht";
  w.innerHTML=`<div class="asbg"></div><div class="asp" role="alertdialog" aria-modal="true" aria-label="${escA(msg)}"><div class="asg"><p>${esc(msg)}</p><button type="button" class="asd">${esc(label)}</button></div><button type="button" class="asc">Cancel</button></div>`;
  document.body.appendChild(w);requestAnimationFrame(()=>w.classList.add("on"));const close=()=>{w.classList.remove("on");setTimeout(()=>w.remove(),260)};
- w.querySelector(".asd").onclick=()=>{close();fn()};w.querySelector(".asc").onclick=close;w.querySelector(".asbg").onclick=close;w.querySelector(".asc").focus({preventScroll:true})};
+ w.querySelector(".asd").onclick=()=>{close();fn()};w.querySelector(".asc").onclick=close;w.querySelector(".asbg").onclick=close;w.addEventListener("keydown",ev=>{if(ev.key==="Escape"){ev.stopPropagation();close()}});w.querySelector(".asc").focus({preventScroll:true})};
 const openPlanRow=(date,id)=>{const f=findPlan(id);if(!f||f.e.who)return;if(f.e.dinner||f.e.hostable){openDinPlan(f.x.date,id);return}openPlan(f.x.date,id)};
 /* A dinner in edit mode: its title and when it is. It stays on its night (claims belong to the night); who's hosting,
    where and what's for dinner are set from the claim, linked at the bottom. */
@@ -2251,7 +2256,7 @@ const openDinPlan=(date,id)=>{closeMenu();if(!me){afterMe=()=>openDinPlan(date,i
  ${hostAt||hostDir?`<p class="fcap">${esc(hostName)} set the ${hostAt&&hostDir?"time and place":hostAt?"time":"place"} when claiming it. Change ${hostAt&&hostDir?"them":"it"} under Host.</p>`:""}
  <div class="fgrp">${gk?`<button type="button" class="fr" data-rsvp="${ixOf(x,gk)}"><span class="k">Going</span><span class="v">${goingOf(x,e).length}<span class="chv" aria-hidden="true">›</span></span></button>`:""}
   <button type="button" class="fr" data-dclaim="${x.date}"><span class="k">Host</span><span class="v">${d?esc(e.host||hostName):`No host yet <b class="tnt">Claim</b>`}<span class="chv" aria-hidden="true">›</span></span></button></div>
- <div class="fgrp">${ch?`<button type="button" class="fr act" data-prevert="${escA(id)}">Restore Original</button>`:""}<button type="button" class="fr delr" data-pdelsheet>Delete Plan</button></div>
+ <div class="fgrp">${ch?`<button type="button" class="fr act" data-prevert="${escA(id)}">Restore Original</button>`:""}<button type="button" class="fr delr" data-pdelsheet>Delete Event</button></div>
  <p class="note derr" id="dpErr" role="alert"></p>
  <div class="btns"><button type="button" class="btn" data-dpsave>Save</button><button type="button" class="btn sec" id="sheetX">Cancel</button></div></div>`);
  {const sel=$("dpWhenSel");if(sel)sel.onchange=()=>{DPF.when=sel.value;const w=$("dpTimeW");if(w)w.hidden=DPF.when!=="Time";if(DPF.when==="Time"&&$("dpTime"))$("dpTime").focus()}}
@@ -2284,17 +2289,17 @@ const openPlan=(date,id)=>{closeMenu();if(!me){afterMe=()=>openPlan(date,id);ope
  /* the same iOS Calendar layout as Edit Dinner: the name, then grouped rows */
  const isUrl=/^https?:\/\//i.test(where)&&dirText(where)===where,gk=e&&rsvpOn()&&canRsvp(x,e)?anchorOf(x,e):null;
  const whenSel=`<select id="pWhenSel" class="psel" aria-label="Time of day">${opts.map(w=>`<option value="${escA(w)}"${w===PF.when?" selected":""}>${w==="Time"?"Exact time":esc(w)}</option>`).join("")}</select>`;
- showSheet(`<div class="pad dsheet isheet" data-bartitle="${e?"Edit Event":"New Plan"}"><h2 class="sr" id="sheetT">${e?"Edit Event":"New Plan"}</h2>
+ showSheet(`<div class="pad dsheet isheet" data-bartitle="${e?"Edit Event":"New Event"}"><h2 class="sr" id="sheetT">${e?"Edit Event":"New Event"}</h2>
  <div class="fgrp" style="margin-top:6px"><input id="pLabel" class="fin" maxlength="60" autocapitalize="sentences" aria-label="Name" placeholder="Hot chocolate on Pearl Street" value="${escA(e?e.label:"")}"></div>
  <div class="fgrp"><div class="fr"><span class="k">Day</span><span class="v"><select id="pDay" class="psel" aria-label="Day">${dayOpts}</select></span></div>
   <div class="fr"><span class="k">Time</span><span class="v">${whenSel}</span></div>
   <div class="fr" id="pTimeW"${PF.when==="Time"?"":" hidden"}><span class="k">Starts</span><span class="v"><input id="pTime" class="ptime" type="time" aria-label="Starts" value="${e&&e.at?e.at:""}"></span></div></div>
  <div class="fgrp"><label class="fr" for="pWhere"><span class="k">Location</span>${isUrl?`<button type="button" class="rlink" data-pshow="pWhere">Maps link</button>`:""}<input id="pWhere" class="rin" autocapitalize="words" autocomplete="off" maxlength="400" placeholder="Address or Maps link" value="${escA(where)}"${isUrl?" hidden":""}></label>
   <label class="fr" for="pLink"><span class="k">Website</span><input id="pLink" class="rin" type="url" inputmode="url" autocapitalize="off" maxlength="400" placeholder="Optional" value="${escA(e&&e.link||"")}"></label></div>
- <div class="fgrp"><input id="pNote" class="fin" maxlength="140" autocapitalize="sentences" aria-label="Details" placeholder="Details (optional)" value="${escA(e?e.note||"":"")}"></div>
+ <div class="fgrp"><textarea id="pNote" class="fin fta" rows="2" maxlength="140" autocapitalize="sentences" aria-label="Notes" placeholder="Notes">${esc(e?e.note||"":"")}</textarea></div>
  ${was?`<p class="fcap">${esc(was)}</p>`:""}
  ${gk?`<div class="fgrp"><button type="button" class="fr" data-rsvp="${ixOf(x,gk)}"><span class="k">Going</span><span class="v">${goingOf(x,e).length}<span class="chv" aria-hidden="true">›</span></span></button></div>`:""}
- ${e?`<div class="fgrp">${B?`<button type="button" class="fr act" data-prevert="${escA(id)}">Restore Original</button>`:""}<button type="button" class="fr delr" data-pdelsheet>Delete Plan</button></div>`:""}
+ ${e?`<div class="fgrp">${B?`<button type="button" class="fr act" data-prevert="${escA(id)}">Restore Original</button>`:""}<button type="button" class="fr delr" data-pdelsheet>Delete Event</button></div>`:""}
  <p class="note derr" id="pErr" role="alert"></p>
  <div class="btns"><button type="button" class="btn" data-psave>${e?"Save":"Add"}</button><button type="button" class="btn sec" id="sheetX">Cancel</button></div></div>`);
  {const sel=$("pWhenSel");sel.onchange=()=>{PF.when=sel.value;$("pTimeW").hidden=PF.when!=="Time";if(PF.when==="Time")$("pTime").focus()}}};
@@ -2334,7 +2339,7 @@ const flLookup=async()=>{if(!FLF)return;const box=$("flCard"),fn=flFn($("flNum")
  box.innerHTML=`<div class="flc flwait"><span class="spin" aria-hidden="true"></span>Looking up ${esc(fn.replace(/^WN/,"Southwest "))}…</div>`;
  let r=null;try{r=await (await fetch(`${PUSH_URL}/flight?n=${fn}&date=${FLF.date}&dir=${FLF.kind}`)).json()}catch(e){}
  if(q!==FLQ||!FLF)return;
- if(r&&r.ok){FLF.found=r;box.innerHTML=flCardHtml(r,inn);const t=inn?r.to.time:r.from.time;if(t){$("flAt").value=t;$("flAtRow").hidden=true}}
+ if(r&&r.ok&&r.fn&&r.from&&r.to){FLF.found=r;box.innerHTML=flCardHtml(r,inn);const t=inn?r.to.time:r.from.time;if(t){$("flAt").value=t;$("flAtRow").hidden=true}}
  else{FLF.found=null;$("flAtRow").hidden=false;box.innerHTML=`<div class="flc flmiss">${r&&r.early?`<b>Too early to look up</b><p>${esc(fn.replace(/^WN/,"Southwest "))}'s live details show up 2 days before the flight. Set the ${inn?"landing":"departure"} time for now; it updates on its own once it's close.</p>`:`<b>Couldn't find ${esc(fn.replace(/^WN/,"Southwest "))}</b><p>No ${inn?"arrival at":"departure from"} Denver on ${esc(x?dayLabel(x):FLF.date)}. Check the number, or set the time yourself.</p>`}</div>`}};
 document.addEventListener("input",ev=>{if(ev.target&&ev.target.id==="flNum"){clearTimeout(FLT);FLT=setTimeout(flLookup,600)}});
 const saveFlight=()=>{if(!FLF)return;const F=FLF,err=t=>{$("flErr").textContent=t};
@@ -2391,24 +2396,25 @@ const askDelRow=k=>{const r=rowOf(k);if(!r.e)return;const L=r.t==="b"?r.e.what:r
 const fieldsSame=(a,b,keys)=>keys.every(k=>(a[k]||"")===(b[k]||""));
 const dirInto=(d,x,wh)=>{if(x&&x.place&&!x.dir&&places[x.place]&&wh===places[x.place].q){d.place=x.place;d.dir="";return true}
  if(!wh){d.place=null;d.dir="";return true}const dl=dirLink(wh);if(dl.length>400)return false;d.place=null;d.dir=dl;return true};
-const sheetEnd=(k,x,word)=>x?`<p class="dclr pdcl">${!x.u&&x.changed?`<button type="button" class="lnk" data-xrevert="${escA(k)}">Restore Original</button>`:""}<button type="button" class="lnk del" data-xdelsheet="${escA(k.replace("bk|","b:").replace("st|","s:"))}">Delete ${word}</button></p>`:"";
+const sheetEnd=(k,x,word)=>x?`<div class="fgrp">${!x.u&&x.changed?`<button type="button" class="fr act" data-xrevert="${escA(k)}">Restore Original</button>`:""}<button type="button" class="fr delr" data-xdelsheet="${escA(k.replace("bk|","b:").replace("st|","s:"))}">Delete ${word}</button></div>`:"";
 let BF=null,SF=null;
 const BSTAT=[["booked","Booked"],["todo","Unbooked"],["gate","Just Show Up"]];
 const openRes=id=>{closeMenu();if(!me){afterMe=()=>openRes(id);openWho();return}sheetIx=null;
  const b=id?bookings.find(x=>x.id===id):null;if(id&&!b)return;BF={id,status:b?b.status:"booked"};
  const d0=b?b.date:(days.find(d=>!dayPast(d))||days[0]).date,w=b&&whereOf(b),v=k=>escA(b&&b[k]||"");
  const dayOpts=days.map(d=>`<option value="${d.date}"${d.date===d0?" selected":""}>${esc(dayFull(d))}</option>`).join("");
- showSheet(`<div class="pad dsheet isheet">${b?`<p class="dk" id="sheetT">Reservation</p>`:`<p class="dk">Reservations</p><h2 class="fest dtitle" id="sheetT">Add a reservation</h2>`}
- <label class="q" for="bWhat" style="display:block">Name</label><input id="bWhat" class="fld" maxlength="60" autocapitalize="words" placeholder="Dinner at Tavernetta" value="${v("what")}">
- <div class="seg" role="radiogroup" aria-label="Status">${BSTAT.map(([k,t])=>`<button type="button" role="radio" data-bst="${k}" aria-checked="${k===BF.status}">${t}</button>`).join("")}</div>
- <p class="q">When <span class="optl">Time optional</span></p><div class="prow"><select id="bDay" class="fld" aria-label="Day">${dayOpts}</select><span id="pTimeW"><input id="bTime" class="fld" type="time" aria-label="Time" value="${v("at")}"></span></div>
- <label class="q" for="bParty" style="display:block">Party <span class="optl">Optional</span></label><input id="bParty" class="fld" maxlength="60" placeholder="8 guests" value="${v("party")}">
- <label class="q" for="bRef" style="display:block">Confirmation <span class="optl">Optional</span></label><input id="bRef" class="fld" maxlength="40" autocapitalize="characters" autocomplete="off" value="${v("ref")}">
- <label class="q" for="bWhere" style="display:block">Directions <span class="optl">Optional</span></label><input id="bWhere" class="fld" autocapitalize="words" autocomplete="off" maxlength="400" placeholder="Address, or paste a Maps link" value="${escA(w?w.q:"")}">
- <label class="q" for="bLink" style="display:block">Website <span class="optl">Optional</span></label><input id="bLink" class="fld" type="url" inputmode="url" autocapitalize="off" maxlength="400" placeholder="https://" value="${v("link")}">
- <label class="q" for="bNote" style="display:block">Notes <span class="optl">Optional</span></label><textarea id="bNote" class="fld" rows="3" maxlength="300" autocapitalize="sentences" placeholder="Cancellation rules, what to bring">${esc(b&&b.note||"")}</textarea>
+ showSheet(`<div class="pad dsheet isheet" data-bartitle="${b?"Edit Reservation":"New Reservation"}"><h2 class="sr" id="sheetT">${b?"Edit Reservation":"New Reservation"}</h2>
+ <div class="fgrp" style="margin-top:6px"><input id="bWhat" class="fin" maxlength="60" autocapitalize="words" aria-label="Name" placeholder="Dinner at Tavernetta" value="${v("what")}"></div>
+ <div class="seg" role="radiogroup" aria-label="Status" style="margin:0 0 16px">${BSTAT.map(([k,t])=>`<button type="button" role="radio" data-bst="${k}" aria-checked="${k===BF.status}">${t}</button>`).join("")}</div>
+ <div class="fgrp"><div class="fr"><span class="k">Day</span><span class="v"><select id="bDay" class="psel" aria-label="Day">${dayOpts}</select></span></div>
+  <div class="fr" id="pTimeW"><span class="k">Time</span><span class="v"><input id="bTime" class="ptime" type="time" aria-label="Time" value="${v("at")}"></span></div></div>
+ <div class="fgrp"><label class="fr" for="bParty"><span class="k">Party</span><input id="bParty" class="rin" maxlength="60" placeholder="8 guests" value="${v("party")}"></label>
+  <label class="fr" for="bRef"><span class="k">Confirmation</span><input id="bRef" class="rin" maxlength="40" autocapitalize="characters" autocomplete="off" placeholder="Optional" value="${v("ref")}"></label></div>
+ <div class="fgrp"><label class="fr" for="bWhere"><span class="k">Location</span><input id="bWhere" class="rin" autocapitalize="words" autocomplete="off" maxlength="400" placeholder="Address or Maps link" value="${escA(w?w.q:"")}"></label>
+  <label class="fr" for="bLink"><span class="k">Website</span><input id="bLink" class="rin" type="url" inputmode="url" autocapitalize="off" maxlength="400" placeholder="Optional" value="${v("link")}"></label></div>
+ <div class="fgrp"><textarea id="bNote" class="fin fta" rows="2" maxlength="300" autocapitalize="sentences" aria-label="Notes" placeholder="Notes">${esc(b&&b.note||"")}</textarea></div>
  <p class="note derr" id="bErr" role="alert"></p>
- <div class="btns"><button type="button" class="btn" data-bsave>${b?"Save":"Add Reservation"}</button><button type="button" class="btn sec" id="sheetX">Cancel</button></div>
+ <div class="btns"><button type="button" class="btn" data-bsave>${b?"Save":"Add"}</button><button type="button" class="btn sec" id="sheetX">Cancel</button></div>
  ${sheetEnd("bk|"+id,b,"Reservation")}</div>`)};
 // a website typed without https:// gets it; a Maps link put in as the website is really directions
 const webOf=(id,err)=>{let l=($(id).value||"").trim();if(l&&!/^https?:\/\//i.test(l))l="https://"+l;if(l&&!/^https:\/\/\S+\.\S+/.test(l)){err("That website doesn't look right.");$(id).focus();return null}return l.slice(0,400)};
@@ -2426,13 +2432,13 @@ const saveRes=()=>{if(!BF)return;const err=t=>{$("bErr").textContent=t},v=i=>($(
 const linkedPlan=id=>{for(const x of days){const e=x.ev.find(q=>q.booking===id);if(e)return {x,e}}return null};
 const openStay=id=>{closeMenu();if(!me){afterMe=()=>openStay(id);openWho();return}sheetIx=null;
  const x=id?SHOWST.find(q=>q.id===id):null;if(id&&!x)return;SF={id};const w=x&&whereOf(x),v=k=>escA(x&&x[k]||"");
- showSheet(`<div class="pad dsheet isheet">${x?`<p class="dk" id="sheetT">Where we're staying</p>`:`<p class="dk">Where we're staying</p><h2 class="fest dtitle" id="sheetT">Add a place to stay</h2>`}
- <label class="q" for="sLabel" style="display:block">Name</label><input id="sLabel" class="fld" maxlength="60" autocapitalize="words" placeholder="Hotel" value="${escA(x?x.label||(places[x.place]||{}).name||"":"")}">
- <label class="q" for="sWho" style="display:block">Who's staying <span class="optl">Optional</span></label><input id="sWho" class="fld" maxlength="80" autocapitalize="words" placeholder="Keith and Sandy" value="${v("who")}">
- <label class="q" for="sWhere" style="display:block">Directions <span class="optl">Optional</span></label><input id="sWhere" class="fld" autocapitalize="words" autocomplete="off" maxlength="400" placeholder="Address, or paste a Maps link" value="${escA(w?w.q:"")}">
- <label class="q" for="sNote" style="display:block">Notes <span class="optl">Optional</span></label><input id="sNote" class="fld" maxlength="140" autocapitalize="sentences" placeholder="Parking, check-in time" value="${v("note")}">
+ showSheet(`<div class="pad dsheet isheet" data-bartitle="${x?"Edit Place":"New Place"}"><h2 class="sr" id="sheetT">${x?"Edit Place":"New Place"}</h2>
+ <div class="fgrp" style="margin-top:6px"><input id="sLabel" class="fin" maxlength="60" autocapitalize="words" aria-label="Name" placeholder="Hotel" value="${escA(x?x.label||(places[x.place]||{}).name||"":"")}"></div>
+ <div class="fgrp"><label class="fr" for="sWho"><span class="k">Staying</span><input id="sWho" class="rin" maxlength="80" autocapitalize="words" placeholder="Keith and Sandy" value="${v("who")}"></label>
+  <label class="fr" for="sWhere"><span class="k">Location</span><input id="sWhere" class="rin" autocapitalize="words" autocomplete="off" maxlength="400" placeholder="Address or Maps link" value="${escA(w?w.q:"")}"></label></div>
+ <div class="fgrp"><textarea id="sNote" class="fin fta" rows="2" maxlength="140" autocapitalize="sentences" aria-label="Notes" placeholder="Notes, like parking or check-in time">${esc(x&&x.note||"")}</textarea></div>
  <p class="note derr" id="sErr" role="alert"></p>
- <div class="btns"><button type="button" class="btn" data-ssave>${x?"Save":"Add Place"}</button><button type="button" class="btn sec" id="sheetX">Cancel</button></div>
+ <div class="btns"><button type="button" class="btn" data-ssave>${x?"Save":"Add"}</button><button type="button" class="btn sec" id="sheetX">Cancel</button></div>
  ${sheetEnd("st|"+id,x,"Place")}</div>`)};
 const saveStay=()=>{if(!SF)return;const err=t=>{$("sErr").textContent=t},v=i=>($(i).value||"").trim().replace(/\s+/g," ");
  const label=v("sLabel");if(!label){err("Name the place first.");$("sLabel").focus();return}
@@ -2468,15 +2474,15 @@ const CTXI={edit:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L1
 const wkday=date=>new Intl.DateTimeFormat("en-US",{weekday:"long",timeZone:"UTC"}).format(new Date(date+"T12:00:00Z"));
 const ctxItems=H=>{const el=H.el,I2=(label,ic,fn,red)=>({label,ic,fn,red});
  if(H.k==="day"){const x=days.find(d=>"day-"+d.date.slice(-2)===el.closest("details").id);if(!x)return [];
-  return [I2("Edit Day","edit",()=>openDay(x.date)),I2(`Add a Plan to ${wkday(x.date)}`,"add",()=>openPlan(x.date,null)),...((x.gone||[]).length?[I2(`Show Deleted Plans (${x.gone.length})`,"back",()=>openGone("plan",x))]:[])]}
+  return [I2("Edit Day","edit",()=>openDay(x.date)),I2(`Add Event to ${wkday(x.date)}`,"add",()=>openPlan(x.date,null)),...((x.gone||[]).length?[I2(`Show Deleted Events (${x.gone.length})`,"back",()=>openGone("plan",x))]:[])]}
  if(H.k==="plan"){const date=el.dataset.pd,id=el.dataset.pk,f=findPlan(id);if(!f)return [];const lock=!!f.e.who,fl=evLegs(f.x,f.e).length;
-  return [...(fl?[I2("Edit Flight","edit",()=>openFlight(date,id))]:[]),...(lock?[]:[I2("Edit Event","edit",()=>openPlanRow(date,id))]),I2(`Add a Plan to ${wkday(date)}`,"add",()=>openPlan(date,null)),...(lock?[]:["-",I2("Delete Plan","del",()=>askDelPlan(date,id),1)])]}
- if(H.k==="res"){const id=el.dataset.k.slice(2);return [I2("Edit Reservation","edit",()=>openRes(id)),I2("Add a Reservation","add",()=>openRes(null)),"-",I2("Delete Reservation","del",()=>askDelRow("b:"+id),1)]}
- if(H.k==="reshead")return [I2("Add a Reservation","add",()=>openRes(null)),...(BKGONE.length?[I2(`Show Deleted Reservations (${BKGONE.length})`,"back",()=>openGone("bk"))]:[])];
+  return [...(fl?[I2("Edit Flight","edit",()=>openFlight(date,id))]:[]),...(lock?[]:[I2("Edit Event","edit",()=>openPlanRow(date,id))]),I2(`Add Event to ${wkday(date)}`,"add",()=>openPlan(date,null)),...(lock?[]:["-",I2("Delete Event","del",()=>askDelPlan(date,id),1)])]}
+ if(H.k==="res"){const id=el.dataset.k.slice(2);return [I2("Edit Reservation","edit",()=>openRes(id)),I2("Add Reservation","add",()=>openRes(null)),"-",I2("Delete Reservation","del",()=>askDelRow("b:"+id),1)]}
+ if(H.k==="reshead")return [I2("Add Reservation","add",()=>openRes(null)),...(BKGONE.length?[I2(`Show Deleted Reservations (${BKGONE.length})`,"back",()=>openGone("bk"))]:[])];
  if(H.k==="idea"){const id=el.dataset.iid,d=IDEAS.find(q=>q.id===id);if(!d)return [];
   return [I2("Edit Idea","edit",()=>openIdea(id)),"-",I2("Delete Idea","del",()=>actSheet(`Delete “${d.title}” for everyone?`,"Delete Idea",()=>{closeSheet();removeIdea(id)}),1)]}
- if(H.k==="stay"){const id=el.dataset.sk;return [I2("Edit Place","edit",()=>openStay(id)),I2("Add a Place to Stay","add",()=>openStay(null)),"-",I2("Delete Place","del",()=>askDelRow("s:"+id),1)]}
- if(H.k==="stayhead")return [I2("Add a Place to Stay","add",()=>openStay(null)),...(STGONE.length?[I2(`Show Deleted Places (${STGONE.length})`,"back",()=>openGone("st"))]:[])];
+ if(H.k==="stay"){const id=el.dataset.sk;return [I2("Edit Place","edit",()=>openStay(id)),I2("Add Place to Stay","add",()=>openStay(null)),"-",I2("Delete Place","del",()=>askDelRow("s:"+id),1)]}
+ if(H.k==="stayhead")return [I2("Add Place to Stay","add",()=>openStay(null)),...(STGONE.length?[I2(`Show Deleted Places (${STGONE.length})`,"back",()=>openGone("st"))]:[])];
  return []};
 let CTX=null;
 const closeCtx=()=>{if(!CTX)return;const c=CTX;CTX=null;c.nodes.forEach(n=>{n.classList.add("out");setTimeout(()=>n.remove(),180)});document.documentElement.classList.remove("ctxon");if(c.el&&c.el.focus)try{c.el.focus({preventScroll:true})}catch(e){}};
@@ -2557,18 +2563,19 @@ const openDinner=date=>{closeMenu();if(!me){afterMe=()=>openDinner(date);openWho
  const opts=x.dinOpts||[],what=cur&&cur.what||"",fixed=!!e.hostable,pickOnly=opts.length>0;
  if(pickOnly){DF.plan="out";DF.where=Math.max(-1,opts.findIndex(o=>cur&&cur.plan==="home"?o.plan==="home":o.label===what));
   const ci=opts.findIndex(o=>o.custom);if(DF.where<0&&cur&&cur.plan==="out"&&what&&ci>=0){DF.where=ci;DF.choice=what}}
- const tm=`<input id="dAt" type="time" class="rsel" step="900" value="${cur&&/^\d\d:\d\d$/.test(cur.at)?cur.at:"18:00"}" aria-label="Dinner time">`;
+ const tm=`<input id="dAt" type="time" class="ptime" step="900" value="${cur&&/^\d\d:\d\d$/.test(cur.at)?cur.at:"18:00"}" aria-label="Dinner time">`;
  // a compact iOS-style form: hosts and time as two rows, then the choice; fits an iPhone screen without scrolling
- const form=`<div class="frm"><label class="fr"><span>Hosted by</span><span class="fv"><select id="dHost" class="rsel" aria-label="Hosted by">${hhs.map((h,i)=>`<option value="${i}"${i===DF.host?" selected":""}>${esc(listN(hostNames(h)))}</option>`).join("")}</select>${CHEVD}</span></label>${fixed?"":`<label class="fr"><span>Time</span><span class="fv">${tm}</span></label>`}</div>`;
- showSheet(`<div class="pad dsheet isheet"><p class="dk">${esc(dayLabel(x))}${fixed&&e.at?" · "+clock(e.at):""}</p><h2 class="fest dtitle" id="sheetT">${fixed?esc(e.label):pickOnly?esc(x.dinTitle||"Dinner"):cur?"Dinner plans":"Claim Dinner"}</h2>
- ${fixed?`<p class="note">Treat everyone to this dinner.</p>`:""}${form}
- ${fixed&&canEditPlans()&&e.id?`<label class="q" for="dNote" style="display:block">Note for everyone <span class="optl">Optional</span></label><input id="dNote" class="fld" maxlength="140" autocapitalize="sentences" placeholder="Anything everyone should know" value="${escA(e.note||"")}">`:""}
- ${fixed?"":pickOnly?`<p class="q">Where?</p><ul class="list pick" role="radiogroup" aria-label="Where?">${opts.map((o,i)=>`<li><button type="button" class="row" role="radio" aria-checked="${i===DF.where}" data-dopt="${i}"><span class="tx"><b>${esc(o.label)}</b>${o.note?`<small>${esc(o.note)}</small>`:""}</span><span class="ck" aria-hidden="true">✓</span></button></li>`).join("")}</ul>${opts.some(o=>o.custom)?`<div id="dCustom"${opts[DF.where]&&opts[DF.where].custom?"":" hidden"}><input id="dChoice" class="fld" maxlength="40" autocapitalize="words" placeholder="What's your pick? (optional)" aria-label="Dealer's choice" value="${escA(DF.choice||"")}"></div>`:""}<p class="note derr" id="dErr" role="alert"></p>`:`<div class="seg" role="radiogroup" aria-label="Dinner"><button type="button" role="radio" aria-checked="${DF.plan==="home"}" data-dplan="home">Cook at the House</button><button type="button" role="radio" aria-checked="${DF.plan==="out"}" data-dplan="out">Eat Out</button></div>
- <div id="dHome"${DF.plan==="out"?" hidden":""}><label class="q" for="dWhat" style="display:block">What's cooking? <span class="optl">Optional</span></label><input id="dWhat" class="fld" maxlength="40" autocapitalize="sentences" placeholder="Tacos, chili, lasagna…" value="${DF.plan==="home"?escA(what):""}"></div>
- <div id="dOut"${DF.plan==="home"?" hidden":""}><label class="q" for="dWhere" style="display:block">Where? <span class="optl">Optional</span></label><input id="dWhere" class="fld" maxlength="40" autocapitalize="words" placeholder="Restaurant" value="${DF.plan==="out"?escA(what):""}"></div>`}
- ${fixed?"":`<label class="q" for="dDir" style="display:block">Directions <span class="optl">Optional</span></label><input id="dDir" class="fld" autocapitalize="words" autocomplete="off" maxlength="400" placeholder="Address, or paste a Maps link" value="${escA(dirText(cur&&cur.dir||""))}">`}
- <div class="btns"><button type="button" class="btn" data-dsave>${cur?"Save":"Claim Dinner"}</button><button type="button" class="btn sec" id="sheetX">Cancel</button></div>
- ${cur?`<p class="dclr"><button type="button" class="lnk del" data-dclear>Stop Hosting</button></p>`:""}</div>`)};
+ const form=`<div class="fgrp"><div class="fr"><span class="k">Hosted by</span><span class="v"><select id="dHost" class="psel" aria-label="Hosted by">${hhs.map((h,i)=>`<option value="${i}"${i===DF.host?" selected":""}>${esc(listN(hostNames(h)))}</option>`).join("")}</select></span></div>${fixed?"":`<div class="fr"><span class="k">Time</span><span class="v">${tm}</span></div>`}</div>`;
+ const st=cur?"Dinner Plans":"Claim Dinner";
+ showSheet(`<div class="pad dsheet isheet" data-bartitle="${st}"><h2 class="sr" id="sheetT">${st}</h2><p class="dk" style="margin:2px 2px 8px">${esc(fixed?e.label:x.dinTitle||e.show||e.label||"Dinner")} · ${esc(dayFull(x))}${fixed&&e.at?" · "+clock(e.at):""}</p>
+ ${form}${fixed?`<p class="fcap" style="margin-top:-6px">Treat everyone to this dinner.</p>`:""}
+ ${fixed&&canEditPlans()&&e.id?`<div class="fgrp"><textarea id="dNote" class="fin fta" rows="2" maxlength="140" autocapitalize="sentences" aria-label="Note for everyone" placeholder="Note for everyone">${esc(e.note||"")}</textarea></div>`:""}
+ ${fixed?"":pickOnly?`<p class="oshd">Where?</p><ul class="list pick" role="radiogroup" aria-label="Where?">${opts.map((o,i)=>`<li><button type="button" class="row" role="radio" aria-checked="${i===DF.where}" data-dopt="${i}"><span class="tx"><b>${esc(o.label)}</b>${o.note?`<small>${esc(o.note)}</small>`:""}</span><span class="ck" aria-hidden="true">✓</span></button></li>`).join("")}</ul>${opts.some(o=>o.custom)?`<div id="dCustom"${opts[DF.where]&&opts[DF.where].custom?"":" hidden"}><input id="dChoice" class="fld" maxlength="40" autocapitalize="words" placeholder="What's your pick? (optional)" aria-label="Dealer's choice" value="${escA(DF.choice||"")}"></div>`:""}<p class="note derr" id="dErr" role="alert"></p>`:`<div class="seg" role="radiogroup" aria-label="Dinner"><button type="button" role="radio" aria-checked="${DF.plan==="home"}" data-dplan="home">Cook at the House</button><button type="button" role="radio" aria-checked="${DF.plan==="out"}" data-dplan="out">Eat Out</button></div>
+ <div id="dHome"${DF.plan==="out"?" hidden":""}><div class="fgrp" style="margin-top:14px"><input id="dWhat" class="fin" maxlength="40" autocapitalize="sentences" aria-label="What's cooking?" placeholder="What's cooking? Tacos, chili…" value="${DF.plan==="home"?escA(what):""}"></div></div>
+ <div id="dOut"${DF.plan==="home"?" hidden":""}><div class="fgrp" style="margin-top:14px"><input id="dWhere" class="fin" maxlength="40" autocapitalize="words" aria-label="Where?" placeholder="Where? Restaurant name" value="${DF.plan==="out"?escA(what):""}"></div></div>`}
+ ${fixed?"":`<div class="fgrp"><label class="fr" for="dDir"><span class="k">Location</span><input id="dDir" class="rin" autocapitalize="words" autocomplete="off" maxlength="400" placeholder="Address or Maps link" value="${escA(dirText(cur&&cur.dir||""))}"></label></div>`}
+ <div class="btns"><button type="button" class="btn" data-dsave>${cur?"Save":"Claim"}</button><button type="button" class="btn sec" id="sheetX">Cancel</button></div>
+ ${cur?`<div class="fgrp"><button type="button" class="fr delr" data-dclear>Stop Hosting</button></div>`:""}</div>`)};
 const sendDin=async date=>{const d=DINP[date];if(!d||!rsvpOn()||!me)return;
  try{const r=await fetch(RSVP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({person:me,dinner:{date,...d},plans:allPlans(),people:people.map(p=>p.name)})});applyRS(await r.json())}catch(err){}};
 const saveDin=clear=>{if(!DF)return;const x=days.find(d=>d.date===DF.date),e=dinEv(x),hs=$("dHost");if(hs)DF.host=+hs.value;let d;
@@ -2607,7 +2614,7 @@ const evSummary=(x,e,p,w,lv)=>{const day=new Intl.DateTimeFormat("en-US",{weekda
  const ic=k=>`<span class="sic" aria-hidden="true">${SUMI[k]}</span>`,row=(tag,attrs,k,lab,val)=>`<${tag} class="fr orow" ${attrs}>${ic(k)}<span class="k">${lab}</span><span class="v">${val}</span><span class="chv" aria-hidden="true">›</span></${tag}>`;
  const din=e.dinner||e.hostable,open=din&&!dinOf(x.date)&&!dayPast(x)&&rsvpOn(),canEd=canEditPlans()&&!e.grp&&(!e.who||evLegs(x,e).length>0);
  for(const l of evLegs(x,e)){const v=legLive(l,x.date);rows.push(row("a",`href="${escA(l.fn?gfl(l.fn):"#")}" target="_blank" rel="noopener"`,"plane",l.kind==="in"?"Flight in":"Flight home",esc(l.fn?"Southwest "+l.fn.replace(/^WN/,""):"Not set")+(v&&v.status?`<small>${esc(v.status)}</small>`:"")))}
- if(bk&&bk.status==="booked")rows.push(row("button",`type="button" data-bkjump="${escA(e.booking)}"`,"tix","Reservation",`Booked${bk.party?(/^\d+$/.test(bk.party)?" for "+bk.party:" · "+esc(bk.party)):""}`));
+ if(bk&&bk.status==="booked")rows.push(row("button",`type="button" data-bkjump="${escA(e.booking)}"`,"tix","Reservation",`Booked${bk.party?" · "+esc(partyTxt(bk.party)):""}`));
  if(e.link)rows.push(row("a",`href="${escA(e.link)}" target="_blank" rel="noopener"`,"web","Website",esc(e.link.replace(/^https?:\/\/(www\.)?/,"").replace(/\/.*$/,""))));
  /* no repeats: the short note is dropped when the place's fuller description already says it; the place name is dropped
     when the title already says it (only the address shows); a time-of-day word already in the title ("Lunch") isn't shown again */
