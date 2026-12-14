@@ -97,9 +97,17 @@ h1,h2,h3,p{margin:0}
 @keyframes cmIn{from{opacity:0}}@keyframes cmLift{from{transform:scale(.97)}to{transform:scale(1.02)}}@keyframes cmMenu{from{opacity:0;transform:scale(.9);transform-origin:top}}
 html.ctxon{overflow:hidden}
 .fgrp textarea.fta{display:block;width:100%;min-height:64px;resize:none;border:0;background:none;font:inherit;font-size:1rem;line-height:1.4;color:var(--ink);padding:12px 14px;box-sizing:border-box;field-sizing:content}
-.flcard{margin:-4px 0 14px}.flc{padding:14px 16px;border-radius:14px;background:var(--fill)}
+.flcard{margin:-4px 0 14px}
+a.flc.fltap{display:block;text-decoration:none;color:var(--ink)}.evfl{margin:0 0 6px}.evfl .flc+.flc,.upfl .flc+.flc{margin-top:10px}
+.fla{position:relative}.fla .pl{display:grid;place-items:center}.fla.on{display:block;height:20px}.fla.on i{position:absolute;left:0;right:0;top:50%}
+.fla.on .pl{position:absolute;top:0;left:calc(var(--p) * (100% - 20px));color:var(--tint)}
+.fla.on::before{content:"";position:absolute;left:0;top:calc(50% - 1px);height:2px;width:calc(var(--p) * 100%);background:var(--tint);border-radius:2px}
+.flr .tz{font-style:normal;font-weight:500;color:var(--soft);font-size:.765rem}.flr s.was{color:var(--soft);font-size:.765rem;text-decoration:line-through}
+.evwhen s.was{color:var(--soft);font-size:.824rem;margin-left:4px}
+.hostl svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.upfl{margin:10px 0 4px}.flsm{padding:12px 14px}.flsm .flr .ap{font-size:1.412rem}.flsm .flr{margin-top:8px}.flc{padding:14px 16px;border-radius:14px;background:var(--fill)}
 .flh{display:flex;align-items:center;justify-content:space-between;gap:10px}.flh b{font-size:1.059rem}
-.fls{padding:3px 10px;border-radius:999px;background:rgba(52,199,89,.16);color:#1d7a36;font-size:.824rem;font-weight:600}.fls.bad{background:var(--tintbg);color:var(--tint)}.fls.neu{background:var(--fill);color:var(--soft)}
+.fls{padding:3px 10px;border-radius:999px;background:rgba(52,199,89,.16);color:#176a2e;font-size:.824rem;font-weight:600}.fls.bad{background:var(--tintbg);color:var(--tint)}.fls.neu{background:var(--fill);color:var(--soft)}
 .flr{display:flex;align-items:center;gap:10px;margin-top:12px}.flr>div{display:flex;flex-direction:column;min-width:0}.flr>div.r{text-align:right;align-items:flex-end}
 .flr .ap{font-size:1.765rem;font-weight:700;letter-spacing:.02em;line-height:1.1}.flr small{color:var(--soft);font-size:.824rem}.flr b{margin-top:4px;font-weight:600}
 .fla{flex:1;display:flex;align-items:center;gap:6px;color:var(--soft)}.fla i{flex:1;height:0;border-top:1.5px dashed currentColor;opacity:.5}.fla svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;transform:rotate(90deg)}
@@ -2616,7 +2624,8 @@ const evSummary=(x,e,p,w,lv)=>{const day=new Intl.DateTimeFormat("en-US",{weekda
  const tm=e.at?clock(e.at):e.when||"",bk=e.booking&&BK[e.booking],rows=[];
  const ic=k=>`<span class="sic" aria-hidden="true">${SUMI[k]}</span>`,row=(tag,attrs,k,lab,val)=>`<${tag} class="fr orow" ${attrs}>${ic(k)}<span class="k">${lab}</span><span class="v">${val}</span><span class="chv" aria-hidden="true">›</span></${tag}>`;
  const din=e.dinner||e.hostable,open=din&&!dinOf(x.date)&&!dayPast(x)&&rsvpOn(),canEd=canEditPlans()&&!e.grp&&(!e.who||evLegs(x,e).length>0);
- for(const l of evLegs(x,e)){const v=legLive(l,x.date);rows.push(row("a",`href="${escA(l.fn?gfl(l.fn):"#")}" target="_blank" rel="noopener"`,"plane",l.kind==="in"?"Flight in":"Flight home",esc(l.fn?"Southwest "+l.fn.replace(/^WN/,""):"Not set")+(v&&v.status?`<small>${esc(v.status)}</small>`:"")))}
+ const flc=evLegs(x,e).map(l=>flBlock(l,x,false)).join("");
+ if(0)for(const l of evLegs(x,e)){const v=legLive(l,x.date);rows.push(row("a",`href="${escA(l.fn?gfl(l.fn):"#")}" target="_blank" rel="noopener"`,"plane",l.kind==="in"?"Flight in":"Flight home",esc(l.fn?"Southwest "+l.fn.replace(/^WN/,""):"Not set")+(v&&v.status?`<small>${esc(v.status)}</small>`:"")))}
  if(bk&&bk.status==="booked")rows.push(row("button",`type="button" data-bkjump="${escA(e.booking)}"`,"tix","Reservation",`Booked${bk.party?" · "+esc(partyTxt(bk.party)):""}`));
  if(e.link)rows.push(row("a",`href="${escA(e.link)}" target="_blank" rel="noopener"`,"web","Website",esc(e.link.replace(/^https?:\/\/(www\.)?/,"").replace(/\/.*$/,""))));
  /* no repeats: the short note is dropped when the place's fuller description already says it; the place name is dropped
@@ -2629,9 +2638,10 @@ const evSummary=(x,e,p,w,lv)=>{const day=new Intl.DateTimeFormat("en-US",{weekda
  const tm2=!e.at&&e.when&&wd(title).includes(String(e.when).toLowerCase())?"":tm;
  return `${canEd?`<button type="button" class="cedit" data-cardedit="${escA(e.id)}" data-cday="${x.date}">Edit</button>`:""}
  <div class="evhd"><h2 class="evt" id="sheetT">${esc(e.show||e.label)}</h2>
- <p class="evwhen">${esc(day)}${tm2?`<br>${esc(tm2)}`:""}</p>
+ ${(()=>{const l=evLegs(x,e)[0],v=l&&legLive(l,x.date),t=v&&v.est&&v.est!==l.at?`${clock(v.est)} <s class="was">${esc(clock(l.at))}</s>`:esc(tm2);return `<p class="evwhen">${esc(day)}${t?`<br>${t}`:""}</p>`})()}
  ${w?`<a class="evloc" href="${escA(w.url)}" target="_blank" rel="noopener" aria-label="${escA(nm)}. Directions in Maps"><span>${esc(nm)}</span>${ad?`<small>${esc(ad)}</small>`:""}</a>`:""}
- ${e.host&&dinOf(x.date)?`<p class="hostp evhost">${hostTag(x,e,"span")}</p>`:""}</div>
+ ${e.host&&dinOf(x.date)?`<p class="hostp evhost">${hostTag(x,e,"span")}</p>`:""}${e.who&&pickupText(x,e)?`<p class="hostp evhost"><span class="hostl on">${SUMI.car}<span>${pickupText(x,e)}</span></span></p>`:""}</div>
+ ${flc?`<div class="evfl">${flc}</div>`:""}
  ${open?`<div class="claimb"><p>No one's hosting yet.</p><button type="button" class="btn" data-dclaim="${x.date}">Claim Dinner</button></div>`:""}
  ${rows.length?`<div class="fgrp sumg" style="margin-top:18px">${rows.join("")}</div>`:""}
  ${notes.length?`<p class="oshd">Details</p><div class="fgrp sumg sumn">${notes.map(t=>`<p>${esc(t)}</p>`).join("")}</div>`:""}`};
@@ -2950,7 +2960,7 @@ const pickupOf=(x,e)=>{if(!e.who)return null;const f=flights.find(f=>f.who===e.w
  if(/rental/i.test(f.pickup))return {rental:true,names:[]};if(people.some(p=>p.name===f.pickup))return {names:[f.pickup]};
  const st=e.from&&e.from!=="home"?e.from:"home";return {names:people.filter(p=>p.stay===st).map(p=>p.name),label:f.pickup}};
 const notMyPickup=(x,e)=>{const pk=pickupOf(x,e);return !!(pk&&me&&!pk.names.includes(me))};
-const pickupText=(x,e)=>{const pk=pickupOf(x,e);return pk?(pk.rental?"Picking up a rental car":pk.label?`${esc(pk.label)} pick ${/ and /.test(e.who)?"them":"her"} up`:`${esc(listN(pk.names.map(n=>n===me?"You":dn(n))))} ${pk.names.length>1?"are":"is"} picking ${/ and /.test(e.who)?"them":"her"} up`):""};
+const pickupText=(x,e)=>{const pk=pickupOf(x,e);return pk?(pk.rental?"Picking up a rental car":pk.label?`${esc(pk.label)} pick ${/ and /.test(e.who)?"them":"her"} up`:`${esc(listN(pk.names.map(n=>n===me?"You":dn(n))))} ${pk.names.length>1||pk.names[0]===me?"are":"is"} picking ${/ and /.test(e.who)?"them":"her"} up`):""};
 const leaveLine=(x,e)=>{if(!e.drive||!e.at)return "";if(notMyPickup(x,e))return pickupText(x,e);const L=leaveAt(x,e);return L.land?`Leave at landing, ${tf(L.t)}`:`Leave by ${tf(L.t)}`};
 // drive minutes from TomTom, through the Worker (it holds the TomTom key): in traffic now, or with departAt the usual traffic at that hour
 const routeMins=async(a,b,departAt)=>{const r=await fetch(`${PUSH_URL.replace(/\/+$/,"")}/drive?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}${departAt?"&depart="+encodeURIComponent(departAt):""}`);
@@ -3025,6 +3035,30 @@ const legLines=(x,e,compact)=>{const legs=evLegs(x,e);return legs.map(l=>{const 
   const when=v&&v.est&&v.est!==l.at?`${verb} ${clock(v.est)}, was ${clock(l.at)}`:"";
   const txt=[legs.length>1?esc(whoTxt(l.who)):"",num,compact?"":esc(when),compact||!v||!v.note?"":esc(v.note)].filter(Boolean).join(" · ");
   return `<small class="${compact?"fln":"lv"}">${v&&v.status?`<span class="pill ${pillFor(v.status)}">${esc(v.status)}</span> `:""}${txt}</small>`}).join("")};
+/* THE FLIGHT CARD: like a flight in iOS (Wallet, Messages): the flight and its status, the two airports with their cities
+   and times, the plane along the route while it's in the air, then the airline's note. Where it's from comes from the
+   Worker's /flight lookup (FLINFO, fetched once per flight and day); the status and times stay live from /flights. */
+const FLINFO={},FLREG={};
+const TZOFF={EST:-5,EDT:-4,CST:-6,CDT:-5,MST:-7,MDT:-6,PST:-8,PDT:-7,AKST:-9,HST:-10};
+const flInfo=(fn,date,dir)=>{const k=`${fn}@${date}`;if(k in FLINFO)return FLINFO[k];FLINFO[k]=null;
+ fetch(`${PUSH_URL}/flight?n=${fn}&date=${date}&dir=${dir}`).then(r=>r.json()).then(r=>{if(r&&r.ok&&r.from&&r.to){FLINFO[k]=r;
+  document.querySelectorAll(`[data-flb="${k}"]`).forEach(el=>{const g=FLREG[k];if(g)el.outerHTML=flBlock(g.l,g.x,el.dataset.flc==="1")})}}).catch(()=>{});return null};
+const flBlock=(l,x,compact)=>{if(!l.fn)return "";const k=`${l.fn}@${x.date}`,inn=l.kind==="in",v=legLive(l,x.date),inf=flInfo(l.fn,x.date,l.kind);FLREG[k]={l,x};
+ const st=v&&v.status||inf&&inf.status||"",est=v&&v.est||l.at,was=v&&v.est&&v.est!==l.at?clock(l.at):"";
+ const far=inn?inf&&inf.from:inf&&inf.to,den={iata:"DEN",city:"Denver",time:est,tz:""};
+ const A=inn?far||{iata:"",city:"",time:""}:den,B=inn?den:far||{iata:"",city:"",time:""};
+ // how far along: from the departure and arrival times and their time zones
+ let pct=-1;const up=/en route|in the air|left|departed/i.test((st||"")+" "+(v&&v.note||""))&&!/landed|arrived/i.test(st||"");
+ if(up&&inf&&A.time&&B.time&&TZOFF[A.tz||"MST"]!=null&&TZOFF[B.tz||"MST"]!=null){const m=t=>+t.slice(0,2)*60+ +t.slice(3,5);
+  const d=m(A.time)-TZOFF[A.tz||"MST"]*60,a=m(B.time)-TZOFF[B.tz||"MST"]*60,n=m(nowHM())+7*60;pct=Math.max(.06,Math.min(.94,(n-d)/((a-d)||1)))}
+ if(/landed|arrived/i.test(st))pct=1;
+ const end=(o,r)=>`<div${r?' class="r"':""}><span class="ap">${esc(o.iata||"—")}</span><small>${esc(o.city||" ")}</small><b>${o.time?esc(clock(o.time))+(o.tz?` <i class="tz">${esc(o.tz)}</i>`:""):""}</b>${r&&inn&&was||!r&&!inn&&was?`<s class="was">${esc(was)}</s>`:""}</div>`;
+ const note=[v&&v.note,!compact&&(v||inf)?`Live from ${inf&&inf.source||"FlightAware"}${LIVE.updated?", "+clock(new Date(LIVE.updated).toTimeString().slice(0,5)):""}`:""].filter(Boolean).join(" · ");
+ return `<a class="flc fltap${compact?" flsm":""}" data-flb="${k}" data-flc="${compact?1:0}" href="${escA(gfl(l.fn))}" target="_blank" rel="noopener" aria-label="Southwest ${esc(l.fn.replace(/^WN/,""))}${st?", "+esc(st):""}. Track it">
+ <div class="flh"><b>Southwest ${esc(l.fn.replace(/^WN/,""))}</b>${st?`<span class="fls${/delay|cancel|divert/i.test(st)?" bad":/^scheduled$/i.test(st)?" neu":""}">${esc(st)}</span>`:""}</div>
+ <div class="flr">${end(A,0)}<span class="fla${pct>=0?" on":""}" aria-hidden="true" style="--p:${pct<0?.5:pct}"><i></i><span class="pl">${SUMI.plane}</span></span>${end(B,1)}</div>
+ ${note?`<p class="flsrc">${esc(note)}</p>`:""}</a>`};
+const nowHM=()=>new Intl.DateTimeFormat("en-GB",{timeZone:"America/Denver",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date());
 const trackBtn=(x,e)=>{const l=evLegs(x,e).find(g=>g.fn);return l?`<a class="ib" href="${gfl(l.fn)}" target="_blank" rel="noopener" aria-label="Track Southwest ${esc(l.fn.replace(/^WN/,""))} on Google">${I.plane}</a>`:""};
 
 /* UP NEXT: the next timed thing, today or first thing tomorrow */
@@ -3046,7 +3080,7 @@ const upCard=(u,now)=>{const {x,e,t}=u,p=e.dir?null:places[e.place],w=whereOf(e)
  let lv="";if(e.drive&&notMyPickup(x,e))lv=`<p class="uplv"><span>${pickupText(x,e)}</span></p>`;else if(e.drive){const L=leaveAt(x,e),dl=Math.round((L.t-now)/6e4);
   const head=u.tomorrow||dl>60?`${L.land?"Leave at":"Leave by"} ${tf(L.t)}`:dl>0?`Leave in ${dl} min`:"Leave now";
   lv=`<p class="uplv"><b${!u.tomorrow&&dl<=15?' class="soon"':""}>${head}</b><span class="${L.live?"livetag":""}">${L.land?(L.after?`When ${esc(L.after)} land${/ and /.test(L.after)?"":"s"} · `:"When the flight lands · "):""}${L.live?`${L.m} min in traffic now`:`About ${L.m} min drive`} from ${esc(fromName(origin(e)))}</span></p>`}
- return `<article class="card up"><div class="pad"><p class="dk">Up next · ${esc(when)}</p><h2 class="fest dtitle">${esc(e.show||e.label)}</h2>${p?`<p class="note">${esc(p.name)}${p.addr&&p.addr!==p.name?" · "+esc(p.addr):""}</p>`:e.dir&&dirText(e.dir)!==e.dir?`<p class="note">${esc(dirText(e.dir))}</p>`:""}${e.note?`<p class="note">${esc(e.note)}</p>`:""}${e.host?`<p class="hostp">${hostTag(x,e,"span")}</p>`:""}${e.allHands?`<p class="hostp"><span class="hostl on">${HANDS}<span>${esc(e.allHands)}</span></span></p>`:""}${evLegs(x,e).length?`<p class="upfl">${legLines(x,e)}</p>`:""}${(()=>{const o=e.who&&e.at?pickupGroup(x,e).filter(q=>q!==e):[];return o.map(q=>`<p class="note">${esc(q.who)} land${/ and /.test(q.who)?"":"s"} ${landOf(x,q)===landOf(x,e)?"at the same time":"at "+clock(landOf(x,q))}, same pickup</p>`).join("")})()}${lv}${upStrip(x,e)}<div class="btns">${w?`<a class="btn" href="${escA(w.url)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}${vpill(x,e)?vpill(x,e).replace('class="vpill','class="btn sec vbtn'):b&&b.link?`<a class="btn sec" href="${esc(b.link)}" target="_blank" rel="noopener">${b.linkLabel==="Tickets"?I.tix:I.res}${esc(b.linkLabel)}</a>`:""}${(()=>{const l=evLegs(x,e).find(g=>g.fn);return l?`<a class="btn sec" href="${gfl(l.fn)}" target="_blank" rel="noopener">${I.plane}Track Flight</a>`:""})()}</div></div></article>`};
+ return `<article class="card up"><div class="pad"><p class="dk">Up next · ${esc(when)}</p><h2 class="fest dtitle">${esc(e.show||e.label)}</h2>${p?`<p class="note">${esc(p.name)}${p.addr&&p.addr!==p.name?" · "+esc(p.addr):""}</p>`:e.dir&&dirText(e.dir)!==e.dir?`<p class="note">${esc(dirText(e.dir))}</p>`:""}${e.note?`<p class="note">${esc(e.note)}</p>`:""}${e.host?`<p class="hostp">${hostTag(x,e,"span")}</p>`:""}${e.allHands?`<p class="hostp"><span class="hostl on">${HANDS}<span>${esc(e.allHands)}</span></span></p>`:""}${evLegs(x,e).length?`<div class="upfl">${evLegs(x,e).map(l=>flBlock(l,x,true)).join("")}</div>`:""}${(()=>{const o=e.who&&e.at?pickupGroup(x,e).filter(q=>q!==e):[];return o.map(q=>`<p class="note">${esc(q.who)} land${/ and /.test(q.who)?"":"s"} ${landOf(x,q)===landOf(x,e)?"at the same time":"at "+clock(landOf(x,q))}, same pickup</p>`).join("")})()}${lv}${upStrip(x,e)}<div class="btns">${w?`<a class="btn" href="${escA(w.url)}" target="_blank" rel="noopener">${I.dir}Directions</a>`:""}${vpill(x,e)?vpill(x,e).replace('class="vpill','class="btn sec vbtn'):b&&b.link?`<a class="btn sec" href="${esc(b.link)}" target="_blank" rel="noopener">${b.linkLabel==="Tickets"?I.tix:I.res}${esc(b.linkLabel)}</a>`:""}${(()=>{const l=evLegs(x,e).find(g=>g.fn);return l?`<a class="btn sec" href="${gfl(l.fn)}" target="_blank" rel="noopener">${I.plane}Track Flight</a>`:""})()}</div></div></article>`};
 
 const lvSoon=(x,e)=>{const n=Date.now(),L=leaveAt(x,e),dl=(L.t-n)/6e4;return dl<=15&&n<+at(x.date,e.at)};
 /* one row style for everything in a day: a time (or a short slot label), what, where, and up to two actions */
