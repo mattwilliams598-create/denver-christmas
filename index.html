@@ -96,6 +96,21 @@ h1,h2,h3,p{margin:0}
 .cmveil.out,.cmlift.out,.cmenu.out{opacity:0;transition:opacity .16s}
 @keyframes cmIn{from{opacity:0}}@keyframes cmLift{from{transform:scale(.97)}to{transform:scale(1.02)}}@keyframes cmMenu{from{opacity:0;transform:scale(.9);transform-origin:top}}
 html.ctxon{overflow:hidden}
+.wxmini{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--ink);vertical-align:-1px;margin-right:4px}.wxmini .lo{color:var(--soft)}
+.wxmini .mb{position:relative;display:inline-block;width:52px;height:5px;border-radius:5px;background:var(--fill)}.wxmini .mb i{position:absolute;top:0;bottom:0;border-radius:5px;background:linear-gradient(90deg,#5b9bd5,#8cc6e8 45%,#f2c14e)}
+.wxhero{display:flex;align-items:center;gap:14px;margin-top:4px}.wxg svg{width:64px;height:64px;display:block}.wxhero .note{margin:2px 0 0}
+.wxrange{margin:16px 0 4px}.wxrt{display:flex;align-items:center;gap:10px;font-weight:600;font-size:.941rem}.wxrt>span:first-child{color:var(--soft);min-width:30px;text-align:right}
+.wxtrack{position:relative;flex:1;height:8px;border-radius:8px;background:var(--fill)}.wxtrack i{position:absolute;top:0;bottom:0;border-radius:8px}
+.wxtrack .typ{top:-3px;bottom:-3px;border:1.5px dashed var(--soft);opacity:.55;background:none}.wxtrack .now{background:linear-gradient(90deg,#5b9bd5,#8cc6e8 45%,#f2c14e)}
+.wxcap{margin:8px 0 0;color:var(--soft);font-size:.824rem;display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px}.wxcap .key{display:inline-block;width:14px;height:6px;border-radius:4px}.wxcap .k1{background:linear-gradient(90deg,#5b9bd5,#f2c14e)}.wxcap .k2{border:1.5px dashed var(--soft);height:4px;margin-left:6px}
+.wtiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.wtile{position:relative;padding:12px 14px;border-radius:16px;background:var(--fill);min-height:128px;overflow:hidden}
+.wtl{margin:0;color:var(--soft);font-size:.824rem;font-weight:600}.wtb{margin:6px 0 0;font-size:1.412rem;font-weight:700;line-height:1.1}.wts{margin:4px 0 0;color:var(--soft);font-size:.824rem;line-height:1.3}
+.wring{position:absolute;right:10px;top:10px;width:46px;height:46px}
+.wsnow{position:absolute;right:12px;top:12px;bottom:12px;width:16px;border-radius:8px;background:var(--card,rgba(255,255,255,.7));overflow:visible}.wsnow .fill{position:absolute;left:0;right:0;bottom:0;border-radius:8px;background:#9cc9ef}.wsnow .fill2{position:absolute;left:0;right:0;border-radius:8px;background:#9cc9ef;opacity:.45}
+.wsnow .ruler i{position:absolute;right:20px;font-style:normal;font-size:.647rem;color:var(--soft);transform:translateY(50%)}
+.wwind{position:absolute;right:12px;top:14px;display:flex;align-items:flex-end;gap:3px;height:34px}.wwind i{width:6px;border-radius:3px;background:var(--card,rgba(255,255,255,.7))}.wwind i.on{background:#5b9bd5}
+.wmtn{position:absolute;right:-4px;bottom:-2px;width:110px;opacity:.9}.wtile:has(.wmtn) .wts,.wtile:has(.wmtn) .wtb{position:relative}
+.wtile:has(.wsnow) .wtb,.wtile:has(.wsnow) .wts,.wtile:has(.wsnow) .wtl{margin-right:48px}.wtile:has(.wring) .wtl{margin-right:52px}
 .fgrp textarea.fta{display:block;width:100%;min-height:64px;resize:none;border:0;background:none;font:inherit;font-size:1rem;line-height:1.4;color:var(--ink);padding:12px 14px;box-sizing:border-box;field-sizing:content}
 .flcard{margin:-4px 0 14px}
 a.flc.fltap{display:block;text-decoration:none;color:var(--ink)}.evfl{margin:0 0 6px}.evfl .flc+.flc,.upfl .flc+.flc{margin-top:10px}
@@ -2874,42 +2889,71 @@ const ALERTI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 2.5 2
 /* Past the blend's reach (about 10 days), the regular forecast is one GFS run, which can swing 20° from run to run that far out.
    There the outlook (the average of ECMWF's 51 runs) is steadier, so it's used instead whenever it has the day. */
 const wxPick=x=>{const w=x.wx,v0=WX.d[x.date],lr0=x.date>=ymd(new Date())&&WXL.d&&WXL.d[x.date];return {n:nwsOf(w,x.date),v:v0&&!(v0.src&&v0.src!==OM_MODELS[0]&&lr0)?v0:null,lr:lr0||null,f:forecast[x.date]}};
+/* the weather row: like a day in iOS Weather's 10-day list, the low and high with a bar between them, placed on the whole
+   trip's range so the days compare at a glance; then the sky and the snow */
+const wxHL=x=>{const w=x.wx;if(!w)return null;const {n,v}=wxPick(x),lr=x.date>=ymd(new Date())&&WXL.d&&WXL.d[x.date];
+ const o=n&&n.lo!=null?n:v||lr||(w.typ?{hi:w.typ[0],lo:w.typ[1]}:null);return o&&o.hi!=null&&o.lo!=null?[o.lo,o.hi]:null};
+const wxBar=x=>{const me2=wxHL(x);if(!me2)return "";let mn=99,mx=-99;for(const d of days){const r=wxHL(d);if(r){mn=Math.min(mn,r[0]);mx=Math.max(mx,r[1])}}
+ const X=t=>((t-mn)/((mx-mn)||1)*100).toFixed(1);
+ return `<span class="wxmini" aria-hidden="true"><span class="lo">${me2[0]}°</span><i class="mb"><i style="left:${X(me2[0])}%;width:${Math.max(4,X(me2[1])-X(me2[0]))}%"></i></i><span>${me2[1]}°</span></span>`};
 const wxLine=x=>{const w=x.wx;if(!w)return "";const {n,v,f}=wxPick(x);
- const row=(icon,main,rest)=>`<button type="button" class="wx wxrd wxd" data-wxd="${escA(x.date)}" aria-label="Weather details for ${escA(w.n)}">${icon}<span><b>${esc(main)}</b>${rest?` · ${esc(rest)}`:""}</span><span class="rchev" aria-hidden="true">›</span></button>`;
+ const row=(icon,main,rest)=>{const bar=/^-?\d+° \/ -?\d+°$/.test(main)?wxBar(x):"";
+  return `<button type="button" class="wx wxrd wxd" data-wxd="${escA(x.date)}" aria-label="Weather details for ${escA(w.n)}: ${escA(main)}${rest?", "+escA(rest):""}">${icon}<span class="wxt">${bar||`<b>${esc(main)}</b>`}${rest?`${bar?" ":" · "}<span class="wxr">${esc(rest)}</span>`:""}</span><span class="rchev" aria-hidden="true">›</span></button>`};
  const al=alertsFor(x).map(a=>`<button type="button" class="wx wxal ${alertSev(a)}" data-wxal="${escA(a.id)}">${ALERTI}<span><b>${esc(a.event)}</b> · ${esc(whenEnds(a))}</span><span class="rchev" aria-hidden="true">›</span></button>`).join("");
  /* one line, the most useful first: temperatures, the sky, then snow (or the chance of it); the rest is a tap away */
- if(n)return row(WXI[n.kind]||WXI.therm,n.lo!=null?`${n.hi}° / ${n.lo}°`:`High ${n.hi}°`,[n.sky,n.snow||""].filter(Boolean).join(" · "))+al;
- if(v)return row(WXI[omIcon(v)],`${v.hi}° / ${v.lo}°`,[omSky(v),v.snow>=0.5?inches(v.snow)+" of snow":""].filter(Boolean).join(" · "))+al;
+ if(n)return row(WXI[n.kind]||WXI.therm,n.lo!=null?`${n.hi}° / ${n.lo}°`:`High ${n.hi}°`,[n.snow||"",n.sky].filter(Boolean).join(" · "))+al;
+ if(v)return row(WXI[omIcon(v)],`${v.hi}° / ${v.lo}°`,[v.snow>=0.5?inches(v.snow)+" of snow":"",omSky(v)].filter(Boolean).join(" · "))+al;
  const lr=x.date>=ymd(new Date())&&WXL.d&&WXL.d[x.date];
  if(lr)return row(WXI[wxKind(lr.code)],`${lr.hi}° / ${lr.lo}°`,lr.snow>=1?`About ${Math.round(lr.snow)} in of snow`:lr.pop>=20?`${lr.pop}% chance of ${lr.snowy?"snow":"rain"}`:"Early outlook")+al;
  if(f)return row(WXI.therm,wxText(f),"")+al;
  return (w.typ?row(WXI.therm,`${w.typ[0]}° / ${w.typ[1]}°`,"Typical"):"")+al};
 // a day's weather in full: daytime and night, the top of the mountain, alerts, and what's typical, with where it comes from
+/* THE WEATHER CARD, like iOS Weather: the sky and the temperatures up top, a bar that shows today's range against what's
+   typical for the date, then tiles that draw the numbers: snowfall as a fill, the chance as a ring, wind as bars, and the
+   mountain with its temperatures at the top. Only numbers the forecast gives are drawn; a tile without its number is left out. */
+const WXG={sun:'<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="8" fill="#f5b52e"/><g stroke="#f5b52e" stroke-width="3" stroke-linecap="round"><path d="M24 6v5M24 37v5M6 24h5M37 24h5M11.3 11.3l3.5 3.5M33.2 33.2l3.5 3.5M11.3 36.7l3.5-3.5M33.2 14.8l3.5-3.5"/></g></svg>',
+ cloud:'<svg viewBox="0 0 48 48"><path d="M14 34a8 8 0 0 1-1-15.9A11 11 0 0 1 34.5 16 9 9 0 0 1 35 34z" fill="#c3ccd6"/></svg>',
+ snow:'<svg viewBox="0 0 48 48"><path d="M14 28a8 8 0 0 1-1-15.9A11 11 0 0 1 34.5 10 9 9 0 0 1 35 28z" fill="#c3ccd6"/><g fill="#7fb3e6"><circle cx="17" cy="35" r="2.2"/><circle cx="25" cy="38" r="2.2"/><circle cx="33" cy="35" r="2.2"/><circle cx="21" cy="43" r="2.2"/><circle cx="29" cy="43" r="2.2"/></g></svg>',
+ rain:'<svg viewBox="0 0 48 48"><path d="M14 28a8 8 0 0 1-1-15.9A11 11 0 0 1 34.5 10 9 9 0 0 1 35 28z" fill="#c3ccd6"/><g stroke="#5b9bd5" stroke-width="2.6" stroke-linecap="round"><path d="M17 33l-2 6M25 33l-2 6M33 33l-2 6"/></g></svg>',
+ part:'<svg viewBox="0 0 48 48"><circle cx="18" cy="18" r="7" fill="#f5b52e"/><path d="M18 36a7 7 0 0 1-.9-13.9A9.6 9.6 0 0 1 36 21a7.5 7.5 0 0 1 .5 15z" fill="#c3ccd6"/></svg>'};
+const wxGlyph=(kind,sky)=>kind==="snow"?WXG.snow:kind==="rain"?WXG.rain:/sunny|clear/i.test(sky||"")&&!/partly|mostly cloudy/i.test(sky||"")?WXG.sun:/partly|mostly sunny/i.test(sky||"")?WXG.part:WXG.cloud;
+const wxRange=(hi,lo,typ)=>{if(hi==null||lo==null)return "";const tl=typ?typ[1]:lo,th=typ?typ[0]:hi,mn=Math.min(lo,tl)-4,mx=Math.max(hi,th)+4,X=t=>((t-mn)/(mx-mn)*100).toFixed(1);
+ const d=Math.round((hi+lo)/2-(th+tl)/2),cap=!typ?"":Math.abs(d)<3?"About usual for the date":`About ${Math.abs(d)}° ${d<0?"colder":"warmer"} than usual`;
+ return `<div class="wxrange" role="img" aria-label="Low ${lo}°, high ${hi}°${typ?`; typical ${tl}° to ${th}°`:""}">
+  <div class="wxrt"><span>${lo}°</span><span class="wxtrack">${typ?`<i class="typ" style="left:${X(tl)}%;width:${X(th)-X(tl)}%"></i>`:""}<i class="now" style="left:${X(lo)}%;width:${X(hi)-X(lo)}%"></i></span><span>${hi}°</span></div>
+  ${typ?`<p class="wxcap"><span class="key k1"></span>This day <span class="key k2"></span>Typical ${th}° / ${tl}° · ${esc(cap)}</p>`:""}</div>`};
+const inchMax=t=>{const m=String(t||"").match(/(\d+(?:\.\d+)?)(?:\s*[–-]\s*(\d+(?:\.\d+)?))?/);return m?+(m[2]||m[1]):0};
+const tile=(k,label,big,sub,art)=>`<div class="wtile"><p class="wtl">${label}</p>${art||""}<p class="wtb">${big}</p>${sub?`<p class="wts">${sub}</p>`:""}</div>`;
+const ringArt=p=>{const r=22,c=2*Math.PI*r;return `<svg class="wring" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="${r}" fill="none" stroke="var(--fill)" stroke-width="7"/><circle cx="28" cy="28" r="${r}" fill="none" stroke="#5b9bd5" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(c*p/100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 28 28)"/></svg>`};
+const snowArt=(a,b)=>{const M=Math.max(8,Math.ceil((a+b)/4)*4),P=v=>Math.min(100,v/M*100);return `<div class="wsnow" aria-hidden="true"><span class="ruler">${[M,M/2].map(t=>`<i style="bottom:${t/M*100}%">${t}″</i>`).join("")}</span><span class="fill" style="height:${P(a)}%"></span>${b?`<span class="fill2" style="bottom:${P(a)}%;height:${Math.min(100-P(a),P(b))}%"></span>`:""}</div>`};
+const windArt=m=>`<div class="wwind" aria-hidden="true">${[10,20,30,40].map((t,i)=>`<i class="${m>=t?"on":""}" style="height:${30+i*20}%"></i>`).join("")}</div>`;
+const mtnArt=`<svg class="wmtn" viewBox="0 0 120 50" aria-hidden="true"><path d="M0 50 L34 14 L48 26 L70 4 L120 50 Z" fill="var(--fill)"/><path d="M62 12 L70 4 L78 12 L74 14 L70 11 L66 14 Z" fill="#fff" opacity=".9"/></svg>`;
 const openWx=date=>{const x=days.find(d=>d.date===date),w=x&&x.wx;if(!w)return;sheetIx=null;const {n,v,lr,f}=wxPick(x),al=alertsFor(x);
- /* the card: the big temperatures and the same words as the row, then grouped label and value rows with the numbers behind them (no sentence says the words again) */
- const kv=(k,val)=>val?`<li class="kv"><span>${esc(k)}</span><span>${esc(val)}</span></li>`:"",
-  sec=(t,rows)=>{rows=rows.filter(Boolean).join("");return rows?`<p class="lbl">${esc(t)}</p><ul class="rdl">${rows}</ul>`:""},
-  chance=(p,t)=>p!=null&&p>0?kv(`Chance of ${t}`,`${p}%`):"",wind=m=>m>=10?kv("Wind",`Up to ${m} mph`):"";
- let head="",sub="",src="",S=[];
- if(n){const t=w.top&&nwsOf(w.top,date);head=n.lo!=null?`${n.hi}° / ${n.lo}°`:`High ${n.hi}°`;sub=n.sky;
-  const pk=n.kind==="snow"||n.hi<=34?"snow":n.kind==="rain"?"rain":"rain or snow";
-  S.push(sec(n.lo!=null?"Daytime":"Today",[chance(n.pop,pk),kv("Snowfall",n.snow),wind(n.wind)]));
-  if(n.lo!=null)S.push(sec("Tonight",[kv("Conditions",n.nsky),chance(n.npop,n.lo<=32?"snow":pk),kv("Snowfall",n.nsnow)]));
-  if(t)S.push(sec("At the top",[kv("Temperature",`${t.lo!=null?t.lo+"° to ":"High "}${t.hi}°`),wind(t.wind)]));
+ let hi=null,lo=null,sky="",kind="",T=[],src="";
+ const day=new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",timeZone:"UTC"}).format(new Date(date+"T12:00:00Z"));
+ if(n){hi=n.hi;lo=n.lo;sky=n.sky;kind=n.kind==="snow"||n.hi<=34&&n.pop>0?"snow":n.kind==="rain"?"rain":"";const t=w.top&&nwsOf(w.top,date);
+  const sa=inchMax(n.snow),sb=inchMax(n.nsnow);
+  if(sa||sb)T.push(tile("snow","Snowfall",esc(n.snow||"None by day"),n.nsnow?`+ ${esc(n.nsnow)} tonight`:"",snowArt(sa,sb)));
+  if(n.pop!=null)T.push(tile("pop",`Chance of ${kind||"rain or snow"}`,`${n.pop}%`,n.npop!=null?`Tonight ${n.npop}%`:"",ringArt(n.pop)));
+  if(n.wind)T.push(tile("wind","Wind",`${n.wind} mph`,n.wind>=25?"Windy":n.wind>=15?"Breezy":"Light",windArt(n.wind)));
+  if(t)T.push(tile("top","At the top",`${t.lo!=null?t.lo+"° to ":""}${t.hi}°`,t.wind?`Wind up to ${t.wind} mph`:"",mtnArt));
   src="National Weather Service forecast"}
- else if(v){const pt=omType(v);head=`${v.hi}° / ${v.lo}°`;sub=omSky(v);
-  S.push(sec("Details",[v.pop!=null?kv(`Chance of ${pt}`,`${v.pop}%`):"",v.snow>=0.1?kv("Snowfall",inches(v.snow)):"",v.cloud!=null&&omWet(v)?kv("Sky",SKYC(v.cloud)):"",wind(v.wind)]));
-  if(v.top)S.push(sec("At the top",[kv("Temperature",`${v.top.lo}° to ${v.top.hi}°`)]));
-  src="Forecast from NOAA's blend of weather models, through Open-Meteo. It firms up as the day gets closer"}
- else if(lr){head=`${lr.hi}° / ${lr.lo}°`;sub="Early outlook";
-  S.push(sec("Outlook",[lr.pop!=null?kv(`Chance of ${lr.snowy?"snow":"rain"}`,`${lr.pop}%`):"",lr.snow>=1?kv("Snowfall",`About ${Math.round(lr.snow)} in`):""]));
+ else if(v){hi=v.hi;lo=v.lo;sky=omSky(v);kind=omType(v)==="snow"&&v.pop>0?"snow":omType(v)==="rain"&&v.pop>0?"rain":"";
+  if(v.snow>=0.1)T.push(tile("snow","Snowfall",esc(inches(v.snow)),"",snowArt(v.snow,0)));
+  if(v.pop!=null)T.push(tile("pop",`Chance of ${omType(v)}`,`${v.pop}%`,"",ringArt(v.pop)));
+  if(v.wind>=10)T.push(tile("wind","Wind",`${v.wind} mph`,v.wind>=25?"Windy":v.wind>=15?"Breezy":"Light",windArt(v.wind)));
+  if(v.top)T.push(tile("top","At the top",`${v.top.lo}° to ${v.top.hi}°`,"",mtnArt));
+  src="NOAA's blend of weather models, through Open-Meteo. It firms up as the day gets closer"}
+ else if(lr){hi=lr.hi;lo=lr.lo;sky="Early outlook";kind=lr.pop>=40?(lr.snowy?"snow":"rain"):"";
+  if(lr.pop!=null)T.push(tile("pop",`Chance of ${lr.snowy?"snow":"rain"}`,`${lr.pop}%`,"",ringArt(lr.pop)));
+  if(lr.snow>=1)T.push(tile("snow","Snowfall",`About ${Math.round(lr.snow)} in`,"",snowArt(lr.snow,0)));
   src="Long-range outlook, the average of many model runs. Expect it to change"}
- else if(f){head=wxText(f);src="Trip planning forecast"}
- if(w.typ&&head)S.push(sec(`Typical for ${new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",timeZone:"UTC"}).format(new Date(date+"T12:00:00Z"))}`,[kv("High / low",`${w.typ[0]}° / ${w.typ[1]}°`)]));
- if(!head&&w.typ){head=`${w.typ[0]}° / ${w.typ[1]}°`;sub="Typical";src="No forecast reaches this day yet, so this is what's typical"}
- showSheet(`<div class="pad dsheet"><p class="dk">${esc(dayLabel(x))} · ${esc(w.n)}</p><h2 class="dtitle wxbig" id="sheetT">${esc(head)}</h2>${sub?`<p class="note" style="margin-top:2px">${esc(sub)}</p>`:""}
+ else if(w.typ){hi=w.typ[0];lo=w.typ[1];sky="Typical";src="No forecast reaches this day yet, so this is what's typical"}
+ showSheet(`<div class="pad dsheet"><p class="dk">${esc(dayLabel(x))} · ${esc(w.n)}</p>
+  <div class="wxhero"><span class="wxg" aria-hidden="true">${wxGlyph(kind,sky)}</span><div><h2 class="dtitle wxbig" id="sheetT">${hi!=null?`${hi}° / ${lo}°`:esc(f?wxText(f):"")}</h2>${sky?`<p class="note">${esc(sky)}</p>`:""}</div></div>
+  ${wxRange(hi,lo,(n||v||lr)?w.typ:null)}
   ${al.map(a=>`<button type="button" class="wx wxal ${alertSev(a)}" data-wxal="${escA(a.id)}" style="margin-top:12px;border-radius:12px;border:0;background:var(--card2)">${ALERTI}<span><b>${esc(a.event)}</b> · ${esc(whenEnds(a))}</span><span class="rchev" aria-hidden="true">›</span></button>`).join("")}
-  <div class="wxsec">${S.join("")}</div>
+  ${T.length?`<div class="wtiles">${T.join("")}</div>`:""}
   <p class="note" style="color:var(--soft);margin-top:12px">${esc(src)}</p>
   <div class="btns" style="margin-top:16px"><a class="btn sec" href="https://forecast.weather.gov/MapClick.php?lat=${w.lat}&lon=${w.lon}" target="_blank" rel="noopener">weather.gov</a><button type="button" class="btn sec" id="sheetX">Done</button></div></div>`)};
 const openAlert=id=>{const a=NW.alerts.find(a=>a.id===id);if(!a)return;sheetIx=null;
