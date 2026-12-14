@@ -99,10 +99,12 @@ html.ctxon{overflow:hidden}
 .cedit{position:absolute;top:14px;right:16px;min-height:40px;padding:0 18px;border:0;border-radius:999px;background:var(--fill);color:var(--ink);font:inherit;font-weight:600;font-size:1.059rem;z-index:2}
 .evhd{position:relative;margin:30px 0 22px;padding-left:14px}.evhd::before{content:"";position:absolute;left:0;top:4px;bottom:4px;width:4px;border-radius:4px;background:var(--tint)}
 .evt{margin:0;font-size:1.68rem;font-weight:700;line-height:1.15;letter-spacing:-.01em;color:var(--ink)}
+/* on an event or dinner card, everything below the title is the same size as the date and time */
+.pad:has(.evhd) .seg button{font-weight:500}.pad:has(.evhd) .seg button[aria-checked="true"]{font-weight:600}.pad:has(.evhd) .hd h3{font-size:.941rem}.claimb p{font-size:.941rem}.sumg .fr.orow{min-height:46px}
 .evhd .evwhen{margin:8px 0 0;color:var(--ink);font-size:.941rem;line-height:1.4}.evhd .evloc{margin-top:8px}.evhd .evhost{margin:10px 0 0}
-.oshd{margin:22px 4px 7px;color:var(--soft);font-weight:600;font-size:1.059rem}
-.sumg .fr.orow{min-height:52px;padding:8px 14px;gap:12px;text-decoration:none;color:var(--ink)}.orow .k{flex:1;font-weight:400;font-size:1.059rem}
-.orow .v{color:var(--soft);text-align:right;font-size:1rem;display:flex;flex-direction:column;align-items:flex-end}.orow .v small{font-size:.824rem}
+.oshd{margin:22px 4px 7px;color:var(--soft);font-weight:600;font-size:.882rem}
+.sumg .fr.orow{min-height:52px;padding:8px 14px;gap:12px;text-decoration:none;color:var(--ink)}.orow .k{flex:1;font-weight:400;font-size:.941rem}
+.orow .v{color:var(--soft);text-align:right;font-size:.941rem;display:flex;flex-direction:column;align-items:flex-end}.orow .v small{font-size:.824rem}
 button.fr.orow,button.fr.cdel{width:100%;border:0;background:none;font:inherit;cursor:pointer}
 .fr.cdel{justify-content:center;min-height:52px;color:var(--tint);font-size:1.059rem}
 #sheet .pad{position:relative}
@@ -117,7 +119,7 @@ article.card.flash{animation:bkflash 1.6s ease}@keyframes bkflash{0%,35%{box-sha
 .sumg .chv{color:var(--soft);font-size:1.3rem;opacity:.6}
 .sic{flex:none;width:30px;height:30px;border-radius:8px;background:var(--tintbg);color:var(--tint);display:grid;place-items:center}
 .sic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.sumn{padding:12px 14px}.sumn p{margin:0;font-size:1rem;line-height:1.4}.sumn p+p{margin-top:8px;color:var(--soft);font-size:.941rem}html.ctxon,html.ctxon *,.cmveil,.cmlift,.cmlift *,.cmenu,.cmenu *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}html.ctxon,html.ctxon *,.cmveil,.cmlift,.cmlift *,.cmenu,.cmenu *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
+.sumn{padding:12px 14px}.sumn p{margin:0;font-size:.941rem;line-height:1.4}.sumn p+p{margin-top:8px;color:var(--soft);font-size:.941rem}html.ctxon,html.ctxon *,.cmveil,.cmlift,.cmlift *,.cmenu,.cmenu *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}html.ctxon,html.ctxon *,.cmveil,.cmlift,.cmlift *,.cmenu,.cmenu *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
 .dnote{margin:0;padding:12px 16px 2px;color:var(--soft);font-size:.941rem;line-height:1.35}
 #weekBody .sched .row[data-pk]{position:relative;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
 #weekBody .sched .row.swo,#weekBody .sched .row[style*="translateX"]{background-color:var(--card)}
