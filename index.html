@@ -96,6 +96,16 @@ h1,h2,h3,p{margin:0}
 .cmveil.out,.cmlift.out,.cmenu.out{opacity:0;transition:opacity .16s}
 @keyframes cmIn{from{opacity:0}}@keyframes cmLift{from{transform:scale(.97)}to{transform:scale(1.02)}}@keyframes cmMenu{from{opacity:0;transform:scale(.9);transform-origin:top}}
 html.ctxon{overflow:hidden}
+.flcard{margin:-4px 0 14px}.flc{padding:14px 16px;border-radius:14px;background:var(--fill)}
+.flh{display:flex;align-items:center;justify-content:space-between;gap:10px}.flh b{font-size:1.059rem}
+.fls{padding:3px 10px;border-radius:999px;background:rgba(52,199,89,.16);color:#1d7a36;font-size:.824rem;font-weight:600}.fls.bad{background:var(--tintbg);color:var(--tint)}.fls.neu{background:var(--fill);color:var(--soft)}
+.flr{display:flex;align-items:center;gap:10px;margin-top:12px}.flr>div{display:flex;flex-direction:column;min-width:0}.flr>div.r{text-align:right;align-items:flex-end}
+.flr .ap{font-size:1.765rem;font-weight:700;letter-spacing:.02em;line-height:1.1}.flr small{color:var(--soft);font-size:.824rem}.flr b{margin-top:4px;font-weight:600}
+.fla{flex:1;display:flex;align-items:center;gap:6px;color:var(--soft)}.fla i{flex:1;height:0;border-top:1.5px dashed currentColor;opacity:.5}.fla svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;transform:rotate(90deg)}
+.flsrc{margin:10px 0 0;color:var(--soft);font-size:.824rem}.flsrc:empty{display:none}
+.flwait{display:flex;align-items:center;gap:10px;color:var(--soft)}.spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--line,rgba(120,120,128,.3));border-top-color:var(--tint);animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}
+.flmiss b{display:block}.flmiss p{margin:4px 0 0;color:var(--soft);font-size:.941rem;line-height:1.35}
+@media (prefers-color-scheme:dark){.fls{color:#5fd383}}
 .cedit{position:absolute;top:14px;right:16px;min-height:40px;padding:0 18px;border:0;border-radius:999px;background:var(--fill);color:var(--ink);font:inherit;font-weight:600;font-size:1.059rem;z-index:2}
 .evhd{position:relative;margin:30px 0 22px;padding-left:14px}.evhd::before{content:"";position:absolute;left:0;top:4px;bottom:4px;width:4px;border-radius:4px;background:var(--tint)}
 .evt{margin:0;font-size:1.68rem;font-weight:700;line-height:1.15;letter-spacing:-.01em;color:var(--ink)}
@@ -2297,20 +2307,39 @@ const openFlight=(date,id)=>{closeMenu();if(!me){afterMe=()=>openFlight(date,id)
  const cur=inn?(flights.find(q=>q.who===l.who[0])||{}).pickup||"":"";
  showSheet(`<div class="pad dsheet isheet" data-bartitle="Edit Flight"><h2 class="sr" id="sheetT">Edit Flight</h2>
  <p class="dk" style="margin:2px 2px 8px">${esc(e.show||e.label)} · ${esc(dayFull(x))}</p>
- <div class="fgrp"><label class="fr" for="flNum"><span class="k">Southwest flight</span><input id="flNum" class="rin" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" placeholder="1234" value="${escA((l.fn||"").replace(/^WN/,""))}"></label>
-  <div class="fr"><span class="k">${inn?"Lands":"Departs"}</span><span class="v"><input id="flAt" class="ptime" type="time" aria-label="${inn?"Lands":"Departs"}" value="${escA(l.at)}"></span></div>
+ <div class="fgrp"><label class="fr" for="flNum"><span class="k">Flight</span><input id="flNum" class="rin" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="10" placeholder="WN 372" value="${escA(l.fn||"")}"></label></div>
+ <div id="flCard" class="flcard" aria-live="polite"></div>
+ <div class="fgrp"><div class="fr" id="flAtRow"><span class="k">${inn?"Lands":"Departs"}</span><span class="v"><input id="flAt" class="ptime" type="time" aria-label="${inn?"Lands":"Departs"}" value="${escA(l.at)}"></span></div>
   ${inn?`<div class="fr"><span class="k">Pickup</span><span class="v"><select id="flPick" class="psel" aria-label="Pickup">${ppl.map(n=>`<option value="${escA(n)}"${n===cur?" selected":""}>${esc(n==="Rental car"?n:dn(n))}</option>`).join("")}</select></span></div>`:""}</div>
- <p class="fcap">Flight updates and ${inn?"pickup":"airport"} reminders follow these.${l.who.length>1?" This changes it for everyone on this flight.":""}</p>
+ <p class="fcap" id="flCap">Flight updates and ${inn?"pickup":"airport"} reminders follow these.${l.who.length>1?" This changes it for everyone on this flight.":""}</p>
  ${ch?`<div class="fgrp"><button type="button" class="fr act" data-flrevert>Restore Original</button></div>`:""}
  <p class="note derr" id="flErr" role="alert"></p>
- <div class="btns"><button type="button" class="btn" data-flsave>Save</button><button type="button" class="btn sec" id="sheetX">Cancel</button></div></div>`)};
+ <div class="btns"><button type="button" class="btn" data-flsave>Save</button><button type="button" class="btn sec" id="sheetX">Cancel</button></div></div>`);flLookup()};
 /* the row on the schedule moves with the flight's time; back at its original time, the row's own change is dropped */
 const flRowAt=(F,at)=>{const f=findPlan(F.id);if(!f||at===F.at0)return;const B=baseOf(F.id),cur={...(effPlans()[F.id]||{})};
  if(B&&B.b.at===at){delete cur.at;delete cur.pos;planOp(F.id,Object.keys(cur).length?cur:null)}
  else planOp(F.id,{...cur,at,pos:posFor(f.x,at,"",F.id)})};
+/* EDIT FLIGHT, live: as the flight number is typed, the Worker looks it up (FlightAware, or AeroDataBox) and the card shows
+   where it's from, both times and its status; the landing (or departure) time then comes from the flight itself */
+let FLQ=0,FLT=0;
+const flFn=v=>{const m=String(v||"").toUpperCase().replace(/SOUTHWEST|\s+/g,"").match(/^(WN)?(\d{1,4})$/);return m?"WN"+m[2]:""};
+const flCardHtml=(r,inn)=>{const a=r.from||{},b=r.to||{},st=r.status||"";
+ return `<div class="flc"><div class="flh"><b>Southwest ${esc(r.fn.replace(/^WN/,""))}</b>${st?`<span class="fls${/delay|cancel|divert/i.test(st)?" bad":/^scheduled$/i.test(st)?" neu":""}">${esc(st)}</span>`:""}</div>
+ <div class="flr"><div><span class="ap">${esc(a.iata||"")}</span><small>${esc(a.city||"")}</small><b>${esc(a.time?clock(a.time)+(a.tz?" "+a.tz:""):"")}</b></div>
+  <span class="fla" aria-hidden="true"><i></i>${SUMI.plane}<i></i></span>
+  <div class="r"><span class="ap">${esc(b.iata||"")}</span><small>${esc(b.city||"")}</small><b>${esc(b.time?clock(b.time):"")}</b></div></div>
+ <p class="flsrc">${esc(r.source?"Live from "+r.source:"")}</p></div>`};
+const flLookup=async()=>{if(!FLF)return;const box=$("flCard"),fn=flFn($("flNum").value),q=++FLQ,inn=FLF.kind==="in",x=days.find(d=>d.date===FLF.date);
+ if(!fn){box.innerHTML="";$("flAtRow").hidden=false;return}
+ box.innerHTML=`<div class="flc flwait"><span class="spin" aria-hidden="true"></span>Looking up ${esc(fn.replace(/^WN/,"Southwest "))}…</div>`;
+ let r=null;try{r=await (await fetch(`${PUSH_URL}/flight?n=${fn}&date=${FLF.date}&dir=${FLF.kind}`)).json()}catch(e){}
+ if(q!==FLQ||!FLF)return;
+ if(r&&r.ok){FLF.found=r;box.innerHTML=flCardHtml(r,inn);const t=inn?r.to.time:r.from.time;if(t){$("flAt").value=t;$("flAtRow").hidden=true}}
+ else{FLF.found=null;$("flAtRow").hidden=false;box.innerHTML=`<div class="flc flmiss">${r&&r.early?`<b>Too early to look up</b><p>${esc(fn.replace(/^WN/,"Southwest "))}'s live details show up 2 days before the flight. Set the ${inn?"landing":"departure"} time for now; it updates on its own once it's close.</p>`:`<b>Couldn't find ${esc(fn.replace(/^WN/,"Southwest "))}</b><p>No ${inn?"arrival at":"departure from"} Denver on ${esc(x?dayLabel(x):FLF.date)}. Check the number, or set the time yourself.</p>`}</div>`}};
+document.addEventListener("input",ev=>{if(ev.target&&ev.target.id==="flNum"){clearTimeout(FLT);FLT=setTimeout(flLookup,600)}});
 const saveFlight=()=>{if(!FLF)return;const F=FLF,err=t=>{$("flErr").textContent=t};
- const num=($("flNum").value||"").replace(/^\s*(wn|southwest)\s*/i,"").replace(/\s+/g,""),at=($("flAt").value||"").slice(0,5);
- if(!/^\d{1,4}$/.test(num)){err("Type the flight number, like 2931.");$("flNum").focus();return}
+ const num=flFn($("flNum").value).replace(/^WN/,""),at=($("flAt").value||"").slice(0,5);
+ if(!/^\d{1,4}$/.test(num)){err("Type the flight number, like WN 372.");$("flNum").focus();return}
  if(!/^\d\d:\d\d$/.test(at)){err("Pick the time.");$("flAt").focus();return}
  const fn="WN"+num,pick=$("flPick")?$("flPick").value:"",P=effPlans();closeSheet();FLF=null;
  for(const w of F.who){const b=FL0.find(q=>q.who===w);if(!b)continue;const k=F.kind,key=flKey(b,k);
