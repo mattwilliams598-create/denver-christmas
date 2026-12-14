@@ -2932,7 +2932,7 @@ const snowArt=(a,b)=>{const M=Math.max(8,Math.ceil((a+b)/4)*4),P=v=>Math.min(100
 // wind words on the Beaufort scale: light under 8 mph, breezy to 18, windy to 30, then very windy
 const windWord=m=>m>=31?"Very windy":m>=19?"Windy":m>=8?"Breezy":"Light";
 const CMP=["north","northeast","east","southeast","south","southwest","west","northwest"],cmpName=d=>CMP[Math.round(((d%360)+360)%360/45)%8];
-const windArt=(m,dir)=>dir==null?`<svg class="wglyph" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 18h24a6 6 0 1 0-6-6M6 26h32a6 6 0 1 1-6 6M6 34h14" fill="none" stroke="#5b9bd5" stroke-width="3.2" stroke-linecap="round"/></svg>`:
+const windArt=(m,dir)=>true?`<svg class="wglyph" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 18h24a6 6 0 1 0-6-6M6 26h32a6 6 0 1 1-6 6M6 34h14" fill="none" stroke="#5b9bd5" stroke-width="3.2" stroke-linecap="round"/></svg>`:
  `<svg class="wcmp" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="none" stroke="var(--soft)" stroke-opacity=".35" stroke-width="1.2"/>
  ${Array.from({length:36},(_,i)=>{const a=i*10*Math.PI/180,o=i%9===0?0:i%3===0?3:4.5;return `<line x1="${(32+27*Math.sin(a)).toFixed(1)}" y1="${(32-27*Math.cos(a)).toFixed(1)}" x2="${(32+(23+o/2)*Math.sin(a)).toFixed(1)}" y2="${(32-(23+o/2)*Math.cos(a)).toFixed(1)}" stroke="var(--soft)" stroke-opacity="${i%9===0?.8:.35}" stroke-width="1"/>`}).join("")}
  <g font-size="7" font-weight="700" fill="var(--soft)" text-anchor="middle"><text x="32" y="15">N</text><text x="51" y="34.5">E</text><text x="32" y="54">S</text><text x="13" y="34.5">W</text></g>
