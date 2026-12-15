@@ -3367,13 +3367,19 @@ const openSanta=()=>{sheetIx=null;showSheet(`<div class="pad dsheet snight" id="
 const santaX=now=>{const {W,hx}=geo;if(now<tHouse)return -120+(hx+120)*(now-tSanta)/(tHouse-tSanta);return hx+(W+260-hx)*Math.min(1,(now-tHouse)/(tSantaEnd-tHouse))};
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const skyY=x=>{const {W,H,hx,hy}=geo;const base=H*.2+18*Math.sin(x/W*Math.PI*3);const k=Math.max(0,1-Math.abs(x-hx)/170);return base*(1-k*k*(3-2*k))+(hy-26)*(k*k*(3-2*k))};
-let drift=null;
+let drift=null,dT0=performance.now(),dPause=null;
+const driftPos=()=>{const g=$("sleigh");if(!g||!geo)return;const lap=60000,t=(dPause??performance.now())-dT0;const f=reduce?.35:(t%lap)/lap;const x=-120+(geo.W+380)*f;g.setAttribute("transform",`translate(${x.toFixed(1)} ${(geo.H*.24+14*Math.sin(x/geo.W*Math.PI*3)).toFixed(1)})`)};
+const driftStep=()=>{drift=null;if(!geo||!$("sleigh"))return;
+ if(view!=="today"){if(dPause==null)dPause=performance.now();drift=setTimeout(driftStep,1500);return}   // no animating while another tab is showing; the clock stops too
+ if(dPause!=null){dT0+=performance.now()-dPause;dPause=null}
+ driftPos();if(!reduce)drift=requestAnimationFrame(driftStep)};
+const driftGo=()=>{driftPos();if(!drift)drift=requestAnimationFrame(driftStep)};   /* the sleigh always has a place, even on the frame the map is rebuilt */
+const driftWake=()=>{if(drift&&dPause!=null){clearTimeout(drift);drift=null;driftStep()}};
 const placeSanta=now=>{if(!geo)return;const g=$("sleigh"),tr=$("strail"),bar=$("santabar");if(!g)return;
  const {W,H}=geo;
  if(now<tSanta){
   tr.setAttribute("d","");
-  if(!drift){let t0=performance.now();const lap=60000;const step=()=>{if(!geo||!$("sleigh"))return;if(view!=="today"){drift=setTimeout(step,1500);return}   // no animating while another tab is showing
-const f=reduce?.35:((performance.now()-t0)%lap)/lap;const x=-120+(geo.W+380)*f;$("sleigh").setAttribute("transform",`translate(${x.toFixed(1)} ${(geo.H*.24+14*Math.sin(x/geo.W*Math.PI*3)).toFixed(1)})`);if(!reduce)drift=requestAnimationFrame(step)};drift=1;step()}
+  driftGo();
   bar.hidden=true;
  }else if(now<tSantaEnd){
   if(drift){cancelAnimationFrame(drift);clearTimeout(drift);drift=null}
@@ -3394,8 +3400,13 @@ const f=reduce?.35:((performance.now()-t0)%lap)/lap;const x=-120+(geo.W+380)*f;$
   bar.hidden=now>=at("2026-12-26","00:00");bar.dataset.t="";bar.innerHTML=`<span class="sbt">He made it. Merry Christmas!</span><i class="snch" aria-hidden="true">›</i>`;
  }
 };
+let mapSig="",rwX=null;
+rw.addEventListener("scroll",()=>{if(rw.clientWidth)rwX=rw.scrollLeft},{passive:true});
 const draw=()=>{
  if(!rw.clientWidth)return;
+ const sig=rw.clientWidth+"|"+todayIdx+"|"+days.map(d=>d.date+d.t+d.art).join("~");
+ if(sig===mapSig&&svg.firstChild&&!firstDraw){placeSanta(new Date());if(rwX!=null&&Math.abs(rw.scrollLeft-rwX)>1)rw.scrollLeft=rwX;return}
+ mapSig=sig;
  const mc=document.createElement("canvas").getContext("2d");mc.font="800 14px -apple-system,BlinkMacSystemFont,system-ui,sans-serif";
  const lw=days.map(d=>mc.measureText(d.t).width);let need=0;for(let i=1;i<lw.length;i++)need=Math.max(need,(lw[i-1]+lw[i])/2+18);
  const W=Math.max(rw.clientWidth,900,Math.ceil(140+need*(days.length-1))),H=250;
@@ -3480,7 +3491,7 @@ addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet()});
  const end=()=>{if(y0==null)return;y0=null;sh.style.transition="";bg.style.opacity="";
   if(mode==="drag"&&d>90)closeSheet();else sh.style.transform="";mode="";d=0};
  sh.addEventListener("touchend",end,{passive:true});sh.addEventListener("touchcancel",()=>{d=0;end()},{passive:true})}
-new ResizeObserver(()=>{firstDraw=true;draw()}).observe(rw);
+new ResizeObserver(()=>draw()).observe(rw);
 
 /* header countdown */
 /* the trip starts when the first plane is due to land (live estimate when the flight check has one) */
@@ -3508,7 +3519,7 @@ const show=()=>{
  const lens=document.querySelector("nav.tabs .lens");if(lens)lens.style.setProperty("--i",VIEWS.indexOf(tabOf(v)));
  if(changed)setBar(0,true);
  document.querySelectorAll("nav.tabs a").forEach(a=>{if(a.dataset.v===tabOf(v))a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
- if(v==="today")draw();
+ if(v==="today"){draw();driftWake()}
  if(h.startsWith("day-")){const d=$(h);if(d){d.open=true;setTimeout(()=>d.scrollIntoView({block:"start"}),0)}}
  else if(changed)window.scrollTo(0,0);
 };
