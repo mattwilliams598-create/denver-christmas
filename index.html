@@ -3368,7 +3368,7 @@ const santaX=now=>{const {W,hx}=geo;if(now<tHouse)return -120+(hx+120)*(now-tSan
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const skyY=x=>{const {W,H,hx,hy}=geo;const base=H*.2+18*Math.sin(x/W*Math.PI*3);const k=Math.max(0,1-Math.abs(x-hx)/170);return base*(1-k*k*(3-2*k))+(hy-26)*(k*k*(3-2*k))};
 let drift=null,dIdle=false;const dT0=performance.now();
-const driftPos=()=>{const g=$("sleigh");if(!g||!geo)return;const lap=60000,t=performance.now()-dT0;const f=reduce?.35:(t%lap)/lap;const x=-120+(geo.W+380)*f;g.setAttribute("transform",`translate(${x.toFixed(1)} ${(geo.H*.24+14*Math.sin(x/geo.W*Math.PI*3)).toFixed(1)})`)};
+const driftPos=()=>{const g=$("sleigh");if(!g||!geo)return;const lap=60000/1.1,t=performance.now()-dT0;const f=reduce?.35:(t%lap)/lap;const x=-120+(geo.W+380)*f;g.setAttribute("transform",`translate(${x.toFixed(1)} ${(geo.H*.24+14*Math.sin(x/geo.W*Math.PI*3)).toFixed(1)})`)};
 const driftStep=()=>{drift=null;if(!geo||!$("sleigh"))return;
  if(view!=="today"){dIdle=true;drift=setTimeout(driftStep,1500);return}   // he keeps flying on the clock while another tab shows; only the drawing rests
  dIdle=false;driftPos();if(!reduce)drift=requestAnimationFrame(driftStep)};
