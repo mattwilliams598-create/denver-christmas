@@ -121,16 +121,21 @@ a.flc.fltap{display:block;text-decoration:none;color:var(--ink)}.evfl{margin:0 0
 .flr .tz{font-style:normal;font-weight:500;color:var(--soft);font-size:.765rem}.flr s.was{color:var(--soft);font-size:.765rem;text-decoration:line-through}
 .evwhen s.was{color:var(--soft);font-size:.824rem;margin-left:4px}
 .hostl svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.upfl{margin:10px 0 4px}.flsm{padding:12px 14px}.flsm .flr .ap{font-size:1.412rem}.flsm .flr{margin-top:8px}.flc{padding:14px 16px;border-radius:14px;background:var(--fill)}
-.flh{display:flex;align-items:center;justify-content:space-between;gap:10px}.flh b{font-size:1.059rem}
-.fls{padding:3px 10px;border-radius:999px;background:rgba(52,199,89,.16);color:#176a2e;font-size:.824rem;font-weight:600}.fls.bad{background:var(--tintbg);color:var(--tint)}.fls.neu{background:var(--fill);color:var(--soft)}
+.upfl{margin:10px 0 4px}.flsm{padding:12px 14px}.flsm .flr .ap{font-size:1.412rem}.flsm .flr{margin-top:10px}.flc{padding:14px 16px;border-radius:16px;background:var(--fill)}
+.flh{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.flh>div{display:flex;flex-direction:column;min-width:0}.flh b{font-size:1.059rem}.flsub{color:var(--soft);font-size:.882rem;margin-top:1px}
+.fls{flex:none;display:inline-flex;align-items:center;gap:6px;font-size:.882rem;font-weight:600;color:var(--ok)}.fls::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}.fls.bad{color:var(--tint)}.fls.late{color:var(--go)}.fls.neu{color:var(--soft)}
+.flr .fle{flex:none}.fltrk{flex:1;position:relative;height:38px;color:var(--soft);min-width:60px}.fltrk .ln{position:absolute;left:0;right:0;top:12px;height:2px;border-radius:2px;background:rgba(120,120,128,.28)}.fltrk .ln i{display:block;height:100%;width:calc(var(--p) * 100%);border-radius:2px;background:var(--tint)}
+.fltrk .pl{position:absolute;top:1px;left:calc(var(--p) * (100% - 24px));width:24px;height:24px;color:var(--tint)}.fltrk .pl svg{width:24px;height:24px;fill:currentColor;stroke:none;transform:rotate(90deg)}.flsrc{display:flex;justify-content:space-between;gap:10px}.flsrc>span:first-child{flex:1;min-width:0}.flsrc .flup{flex:none}
+.fltrk small{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:.765rem;color:var(--soft)}
+.flt{display:flex;justify-content:space-between;gap:10px;margin-top:10px;padding-top:10px;border-top:.5px solid var(--line,rgba(120,120,128,.3))}.flt>div{display:flex;flex-direction:column}.flt>div.r{align-items:flex-end;text-align:right}
+.flt small{color:var(--soft);font-size:.765rem;font-weight:500}.flt .flv{white-space:nowrap;margin-top:1px}.flt b{font-weight:600;font-size:1.059rem}.flt b.lt{color:var(--go)}.flt .tz{font-style:normal;font-weight:500;color:var(--soft);font-size:.765rem}.flt s.was{color:var(--soft);font-size:.765rem}
 .flr{display:flex;align-items:center;gap:10px;margin-top:12px}.flr>div{display:flex;flex-direction:column;min-width:0}.flr>div.r{text-align:right;align-items:flex-end}
 .flr .ap{font-size:1.765rem;font-weight:700;letter-spacing:.02em;line-height:1.1}.flr small{color:var(--soft);font-size:.824rem}.flr b{margin-top:4px;font-weight:600}
 .fla{flex:1;display:flex;align-items:center;gap:6px;color:var(--soft)}.fla i{flex:1;height:0;border-top:1.5px dashed currentColor;opacity:.5}.fla svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;transform:rotate(90deg)}
 .flsrc{margin:10px 0 0;color:var(--soft);font-size:.824rem}.flsrc:empty{display:none}
 .flwait{display:flex;align-items:center;gap:10px;color:var(--soft)}.spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--line,rgba(120,120,128,.3));border-top-color:var(--tint);animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}
 .flmiss b{display:block}.flmiss p{margin:4px 0 0;color:var(--soft);font-size:.941rem;line-height:1.35}
-@media (prefers-color-scheme:dark){.fls{color:#5fd383}}
+
 .cedit{position:absolute;top:12px;right:16px;min-height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--fill);color:var(--ink);font:inherit;font-weight:600;font-size:1.059rem;z-index:2}
 .evhd{position:relative;margin:30px 0 22px;padding-left:14px}.evhd::before{content:"";position:absolute;left:0;top:4px;bottom:4px;width:4px;border-radius:4px;background:var(--tint)}
 .evt{margin:0;font-size:1.68rem;font-weight:700;line-height:1.15;letter-spacing:-.01em;color:var(--ink)}
@@ -3081,7 +3086,7 @@ const liveRoad=(r,date)=>{const v=ROADS.r[roadId(r.route)];if(!v||!v.status||Dat
  return {status:v.status,ahead,when:(same?"":new Intl.DateTimeFormat("en-US",{timeZone:"America/Denver",month:"short",day:"numeric"}).format(t)+", ")+tf(t)}};
 
 /* FLIGHTS: live status from the Worker (FlightAware or AeroDataBox, up to every minute near landing), with live.json (the hourly backup) filling any flight it hasn't got */
-let LIVE={flights:{}},flT=0;
+let LIVE=(()=>{const v=store.get("dc-live",null);return v&&v.flights&&Date.now()-(v.saved||0)<12*36e5?v:{flights:{}}})(),flT=0;
 const legsOn=k=>{const out=[];
  flights.forEach(f=>{if(f.inDate===k)out.push({kind:"in",fn:f.inFlight,at:f.inAt,who:[f.who],pickup:f.pickup})});
  flights.forEach(f=>{if(f.outDate===k){const g=out.find(o=>o.kind==="out"&&o.fn===f.outFlight&&f.outFlight);g?g.who.push(f.who):out.push({kind:"out",fn:f.outFlight,at:f.outAt,who:[f.who]})}});
@@ -3090,7 +3095,7 @@ const refreshFlights=async()=>{if(todayIdx<0||document.hidden||Date.now()-flT<6e
  if(!legsOn(days[todayIdx].date).some(l=>l.fn))return;flT=Date.now();
  const get=u=>fetch(u,{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null);
  const [a,b]=await Promise.all([PUSH_URL?get(PUSH_URL.replace(/\/+$/,"")+"/flights"):null,get("live.json?t="+Date.now())]);
- if(!a&&!b)return;LIVE={...(b||{}),...(a||{}),flights:{...((b&&b.flights)||{}),...((a&&a.flights)||{})}};renderWeek(new Date());if(view==="today")renderToday(new Date());tickHeader(new Date())};
+ if(!a&&!b)return;LIVE={...(b||{}),...(a||{}),flights:{...((b&&b.flights)||{}),...((a&&a.flights)||{})}};store.set("dc-live",{...LIVE,saved:Date.now()});renderWeek(new Date());if(view==="today")renderToday(new Date());tickHeader(new Date())};
 const pillFor=st=>{const s=(st||"").toLowerCase();return s.includes("cancel")?"bad":s.includes("delay")?"late":/landed|arrived|departed|en route|in air/.test(s)?"":s?"ok":""};
 const gfl=fn=>`https://www.google.com/search?q=${encodeURIComponent(`WN ${fn.replace(/^WN/,"")} flight status`)}`;
 const flLink=fn=>`<a class="fl" href="${gfl(fn)}" target="_blank" rel="noopener">Southwest ${esc(fn.replace(/^WN/,""))}</a>`;
@@ -3108,24 +3113,44 @@ const legLines=(x,e,compact)=>{const legs=evLegs(x,e);return legs.map(l=>{const 
    Worker's /flight lookup (FLINFO, fetched once per flight and day); the status and times stay live from /flights. */
 const FLINFO={},FLREG={};
 const TZOFF={EST:-5,EDT:-4,CST:-6,CDT:-5,MST:-7,MDT:-6,PST:-8,PDT:-7,AKST:-9,HST:-10};
-const flInfo=(fn,date,dir)=>{const k=`${fn}@${date}`;if(k in FLINFO)return FLINFO[k];FLINFO[k]=null;
- fetch(`${PUSH_URL}/flight?n=${fn}&date=${date}&dir=${dir}`).then(r=>r.json()).then(r=>{if(r&&r.ok&&r.from&&r.to){FLINFO[k]=r;
-  document.querySelectorAll(`[data-flb="${k}"]`).forEach(el=>{const g=FLREG[k];if(g)el.outerHTML=flBlock(g.l,g.x,el.dataset.flc==="1")})}}).catch(()=>{});return null};
+/* kept on the phone (dc-flinfo), so a card draws at once when the app opens; it's fetched again in the background only
+   when it's old for how soon the flight is: 10 minutes on the day, an hour the day before, 6 hours further out */
+const FLSAVED=store.get("dc-flinfo",{}),FLGET={};for(const k in FLSAVED)if(FLSAVED[k]&&FLSAVED[k].r)FLINFO[k]=FLSAVED[k].r;
+const flStale=(k,date)=>{const t=(FLSAVED[k]||{}).t||0,d=todayIdx>=0?(Date.parse(date)-Date.parse(days[todayIdx].date))/864e5:9;return Date.now()-t>(d<=0?10*6e4:d<=1?36e5:6*36e5)};
+const flInfo=(fn,date,dir)=>{const k=`${fn}@${date}`,have=k in FLINFO;
+ if((!have||flStale(k,date))&&!FLGET[k]&&!document.hidden){FLGET[k]=1;if(!have)FLINFO[k]=null;
+  fetch(`${PUSH_URL}/flight?n=${fn}&date=${date}&dir=${dir}`).then(r=>r.json()).then(r=>{if(r&&r.ok&&r.from&&r.to){const same=JSON.stringify(FLINFO[k])===JSON.stringify(r);FLINFO[k]=r;
+   FLSAVED[k]={r,t:Date.now()};for(const j in FLSAVED)if(Date.now()-FLSAVED[j].t>14*864e5)delete FLSAVED[j];store.set("dc-flinfo",FLSAVED);
+   if(!same)document.querySelectorAll(`[data-flb="${k}"]`).forEach(el=>{const g=FLREG[k];if(g)el.outerHTML=flBlock(g.l,g.x,el.dataset.flc==="1")})}}).catch(()=>{}).finally(()=>{setTimeout(()=>{delete FLGET[k]},6e4)})}
+ return FLINFO[k]||null};
+const flMin=(hm,tz)=>hm?+hm.slice(0,2)*60+ +hm.slice(3,5)-((TZOFF[tz||"MST"]??-7)*60):null;   // minutes past midnight, Denver's day, in UTC terms
+const flDur=(m,short)=>m>0?(m>=60?Math.floor(m/60)+(short?"h":" hr")+(m%60?" "+m%60+(short?"m":" min"):""):m+(short?"m":" min")):"";
 const flBlock=(l,x,compact)=>{if(!l.fn)return "";const k=`${l.fn}@${x.date}`,inn=l.kind==="in",v=legLive(l,x.date),inf=flInfo(l.fn,x.date,l.kind);FLREG[k]={l,x};
  const st=v&&v.status||inf&&inf.status||"",est=v&&v.est||l.at,was=v&&v.est&&v.est!==l.at?clock(l.at):"";
- const far=inn?inf&&inf.from:inf&&inf.to,den={iata:"DEN",city:"Denver",time:est,tz:""};
+ const far=inn?inf&&inf.from:inf&&inf.to,den={iata:"DEN",city:"Denver",time:est,tz:"MST"};
  const A=inn?far||{iata:"",city:"",time:""}:den,B=inn?den:far||{iata:"",city:"",time:""};
- // how far along: from the departure and arrival times and their time zones
- let pct=-1;const up=/en route|in the air|left|departed/i.test((st||"")+" "+(v&&v.note||""))&&!/landed|arrived/i.test(st||"");
- if(up&&inf&&A.time&&B.time&&TZOFF[A.tz||"MST"]!=null&&TZOFF[B.tz||"MST"]!=null){const m=t=>+t.slice(0,2)*60+ +t.slice(3,5);
-  const d=m(A.time)-TZOFF[A.tz||"MST"]*60,a=m(B.time)-TZOFF[B.tz||"MST"]*60,n=m(nowHM())+7*60;pct=Math.max(.06,Math.min(.94,(n-d)/((a-d)||1)))}
- if(/landed|arrived/i.test(st))pct=1;
- const end=(o,r)=>`<div${r?' class="r"':""}><span class="ap">${esc(o.iata||"—")}</span><small>${esc(o.city||" ")}</small><b>${o.time?esc(clock(o.time))+(o.tz?` <i class="tz">${esc(o.tz)}</i>`:""):""}</b>${r&&inn&&was||!r&&!inn&&was?`<s class="was">${esc(was)}</s>`:""}</div>`;
- const note=[v&&v.note,!compact&&(v||inf)?`Live from ${inf&&inf.source||"FlightAware"}${LIVE.updated?", "+clock(new Date(LIVE.updated).toTimeString().slice(0,5)):""}`:""].filter(Boolean).join(" · ");
- return `<a class="flc fltap${compact?" flsm":""}" data-flb="${k}" data-flc="${compact?1:0}" href="${escA(gfl(l.fn))}" target="_blank" rel="noopener" aria-label="Southwest ${esc(l.fn.replace(/^WN/,""))}${st?", "+esc(st):""}. Track it">
- <div class="flh"><b>Southwest ${esc(l.fn.replace(/^WN/,""))}</b>${st?`<span class="fls${/delay|cancel|divert/i.test(st)?" bad":/^scheduled$/i.test(st)?" neu":""}">${esc(st)}</span>`:""}</div>
- <div class="flr">${end(A,0)}<span class="fla${pct>=0?" on":""}" aria-hidden="true" style="--p:${pct<0?.5:pct}"><i></i><span class="pl">${SUMI.plane}</span></span>${end(B,1)}</div>
- ${note?`<p class="flsrc">${esc(note)}</p>`:""}</a>`};
+ const landed=/landed|arrived/i.test(st),gone=/departed/i.test(st),up=/en route|in the air|departed/i.test(st)&&!landed||/^left /i.test(v&&v.note||"")&&!landed;
+ const dA=flMin(A.time,A.tz),dB=flMin(B.time,B.tz),nowM=flMin(nowHM(),"MST"),sF=inf&&inf.from,sT=inf&&inf.to,sd=sF&&sT?((flMin(sT.time,sT.tz)-flMin(sF.time,sF.tz))+1440)%1440:0,dur=dA!=null&&dB!=null?((dB-dA)+1440)%1440:0;   // sd: the scheduled flight time, for the label
+ let pct=0;if(landed)pct=1;else if(up&&dur)pct=Math.max(.06,Math.min(.94,(((nowM-dA)+1440)%1440)/dur));
+ // what the family needs most, said once: when it lands or leaves, counted down on the day
+ const today=todayIdx>=0&&days[todayIdx].date===x.date,left=t=>t==null?null:((t-nowM)+1440)%1440;
+ let sub="";
+ if(/cancel/i.test(st))sub="Cancelled";
+ else if(inn&&landed)sub=`Landed ${clock(est)}`;
+ else if(today&&inn&&up){const m=left(dB);sub=m!=null&&m<=180?`Lands in ${flDur(m)}`:`Lands ${clock(est)}`}
+ else if(today&&dA!=null&&!up&&!landed&&!gone){const m=left(dA);if(m!=null&&m<=12*60)sub=`${inn?"Takes off":"Departs"} in ${flDur(m)}`}
+ else if(!inn&&(gone||up))sub="Departed";
+ const late=/delay/i.test(st)||(v&&v.est&&v.sched&&v.est>v.sched),cls=/cancel|divert/i.test(st)?"bad":landed?"ok":late?"late":/^scheduled$/i.test(st)||!st?"neu":"ok";
+ const end=(o,r)=>`<div class="fle${r?" r":""}"><span class="ap">${esc(o.iata||"—")}</span><small>${esc(o.city||" ")}</small></div>`;
+ const time=(o,lab,r,isW)=>`<div${r?' class="r"':""}><small>${lab}</small><span class="flv">${isW&&was&&r?`<s class="was">${esc(was)}</s> `:""}<b class="${isW&&late?"lt":""}">${o.time?esc(clock(o.time))+(o.tz&&o.tz!=="MST"?` <i class="tz">${esc(o.tz)}</i>`:""):"—"}</b>${isW&&was&&!r?` <s class="was">${esc(was)}</s>`:""}</span></div>`;
+ const src=!compact&&v&&LIVE.updated?"Updated "+clock(nowHMof(LIVE.updated)):"";
+ const note=v&&v.note||"";
+ return `<a class="flc fltap${compact?" flsm":""}" data-flb="${k}" data-flc="${compact?1:0}" href="${escA(gfl(l.fn))}" target="_blank" rel="noopener" aria-label="Southwest ${esc(l.fn.replace(/^WN/,""))}${st?", "+esc(st):""}${sub?", "+esc(sub):""}. Track it">
+ <div class="flh"><div><b>Southwest ${esc(l.fn.replace(/^WN/,""))}</b>${sub?`<small class="flsub">${esc(sub)}</small>`:""}</div>${st?`<span class="fls ${cls}">${esc(st)}</span>`:""}</div>
+ <div class="flr">${end(A,0)}<div class="fltrk" style="--p:${pct}" aria-hidden="true"><span class="ln"><i></i></span><span class="pl">${I.plane}</span>${sd||dur?`<small>${flDur(sd||dur,1)}</small>`:""}</div>${end(B,1)}</div>
+ <div class="flt">${time(A,inn?(up||landed?"Departed":"Departs"):(gone||up?"Departed":"Departs"),0,!inn)}${time(B,inn?(landed?"Landed":"Arrives"):"Arrives",1,inn)}</div>
+ ${note||src?`<p class="flsrc"><span>${esc(note)}</span>${src?`<span class="flup">${esc(src)}</span>`:""}</p>`:""}</a>`};
+const nowHMof=t=>new Intl.DateTimeFormat("en-GB",{timeZone:"America/Denver",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(t));
 const nowHM=()=>new Intl.DateTimeFormat("en-GB",{timeZone:"America/Denver",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date());
 const trackBtn=(x,e)=>{const l=evLegs(x,e).find(g=>g.fn);return l?`<a class="ib" href="${gfl(l.fn)}" target="_blank" rel="noopener" aria-label="Track Southwest ${esc(l.fn.replace(/^WN/,""))} on Google">${I.plane}</a>`:""};
 
