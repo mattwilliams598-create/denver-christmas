@@ -3367,14 +3367,13 @@ const openSanta=()=>{sheetIx=null;showSheet(`<div class="pad dsheet snight" id="
 const santaX=now=>{const {W,hx}=geo;if(now<tHouse)return -120+(hx+120)*(now-tSanta)/(tHouse-tSanta);return hx+(W+260-hx)*Math.min(1,(now-tHouse)/(tSantaEnd-tHouse))};
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const skyY=x=>{const {W,H,hx,hy}=geo;const base=H*.2+18*Math.sin(x/W*Math.PI*3);const k=Math.max(0,1-Math.abs(x-hx)/170);return base*(1-k*k*(3-2*k))+(hy-26)*(k*k*(3-2*k))};
-let drift=null,dT0=performance.now(),dPause=null;
-const driftPos=()=>{const g=$("sleigh");if(!g||!geo)return;const lap=60000,t=(dPause??performance.now())-dT0;const f=reduce?.35:(t%lap)/lap;const x=-120+(geo.W+380)*f;g.setAttribute("transform",`translate(${x.toFixed(1)} ${(geo.H*.24+14*Math.sin(x/geo.W*Math.PI*3)).toFixed(1)})`)};
+let drift=null,dIdle=false;const dT0=performance.now();
+const driftPos=()=>{const g=$("sleigh");if(!g||!geo)return;const lap=60000,t=performance.now()-dT0;const f=reduce?.35:(t%lap)/lap;const x=-120+(geo.W+380)*f;g.setAttribute("transform",`translate(${x.toFixed(1)} ${(geo.H*.24+14*Math.sin(x/geo.W*Math.PI*3)).toFixed(1)})`)};
 const driftStep=()=>{drift=null;if(!geo||!$("sleigh"))return;
- if(view!=="today"){if(dPause==null)dPause=performance.now();drift=setTimeout(driftStep,1500);return}   // no animating while another tab is showing; the clock stops too
- if(dPause!=null){dT0+=performance.now()-dPause;dPause=null}
- driftPos();if(!reduce)drift=requestAnimationFrame(driftStep)};
+ if(view!=="today"){dIdle=true;drift=setTimeout(driftStep,1500);return}   // he keeps flying on the clock while another tab shows; only the drawing rests
+ dIdle=false;driftPos();if(!reduce)drift=requestAnimationFrame(driftStep)};
 const driftGo=()=>{driftPos();if(!drift)drift=requestAnimationFrame(driftStep)};   /* the sleigh always has a place, even on the frame the map is rebuilt */
-const driftWake=()=>{if(drift&&dPause!=null){clearTimeout(drift);drift=null;driftStep()}};
+const driftWake=()=>{driftPos();if(drift&&dIdle){clearTimeout(drift);drift=null;driftStep()}};   /* back on Today: he is already where the clock says, on the very first frame */
 const placeSanta=now=>{if(!geo)return;const g=$("sleigh"),tr=$("strail"),bar=$("santabar");if(!g)return;
  const {W,H}=geo;
  if(now<tSanta){
