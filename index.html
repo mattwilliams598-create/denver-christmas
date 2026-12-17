@@ -617,6 +617,16 @@ a.fl::after,p .lnk::after{content:"";position:absolute;inset:-13px -6px}
 @media (prefers-contrast:more){:root{--soft:#3c3c43;--sep:rgba(60,60,67,.6);--chev:#6c6c70}}
 @media (prefers-contrast:more) and (prefers-color-scheme:dark){:root{--soft:#d1d1d6;--sep:rgba(120,120,128,.8);--chev:#aeaeb2}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
+
+/* one visual language with the Up Next card: states are colored words, not pills; buttons are capsules; labels in sentence case */
+.hostl.on{padding:0;margin-top:4px;background:none;border-radius:0;font-weight:600}
+.badge{background:none!important;padding:0;border-radius:0;font-size:.882rem;font-weight:600;vertical-align:0}.badge+*,.badge~span{margin-left:2px}.badge{margin-right:8px}
+.orow .v .okw{color:var(--ok);font-weight:600}
+.la .larow .lt small{display:block;font-size:.882rem;color:var(--tint);font-weight:600}.la .larow{padding:6px 0}
+.badge.gate{color:var(--soft)}
+.row.now{background:none;box-shadow:inset 3px 0 0 var(--tint)}.row.now>.t,.row.now .tm{color:var(--tint)}
+.btn,.btns .btn{border-radius:999px}
+.dk{text-transform:none;letter-spacing:0}
 </style>
 </head>
 <body>
@@ -2672,7 +2682,7 @@ const evSummary=(x,e,p,w,lv)=>{const day=new Intl.DateTimeFormat("en-US",{weekda
  const din=e.dinner||e.hostable,open=din&&!dinOf(x.date)&&!dayPast(x)&&rsvpOn(),canEd=canEditPlans()&&!e.grp&&(!e.who||evLegs(x,e).length>0);
  const flc=evLegs(x,e).map(l=>flBlock(l,x,false)).join("");
  if(0)for(const l of evLegs(x,e)){const v=legLive(l,x.date);rows.push(row("a",`href="${escA(l.fn?gfl(l.fn):"#")}" target="_blank" rel="noopener"`,"plane",l.kind==="in"?"Flight in":"Flight home",esc(l.fn?"Southwest "+l.fn.replace(/^WN/,""):"Not set")+(v&&v.status?`<small>${esc(v.status)}</small>`:"")))}
- if(bk&&bk.status==="booked")rows.push(row("button",`type="button" data-bkjump="${escA(e.booking)}"`,"tix","Reservation",`Booked${bk.party?" · "+esc(partyTxt(bk.party)):""}`));
+ if(bk&&bk.status==="booked")rows.push(row("button",`type="button" data-bkjump="${escA(e.booking)}"`,"tix","Reservation",`<span><span class="okw">Booked</span>${bk.party?" · "+esc(partyTxt(bk.party)):""}</span>`));
  if(e.link)rows.push(row("a",`href="${escA(e.link)}" target="_blank" rel="noopener"`,"web","Website",esc(e.link.replace(/^https?:\/\/(www\.)?/,"").replace(/\/.*$/,""))));
  /* no repeats: the short note is dropped when the place's fuller description already says it; the place name is dropped
     when the title already says it (only the address shows); a time-of-day word already in the title ("Lunch") isn't shown again */
@@ -3273,7 +3283,7 @@ const laCard=(u,now)=>{const {x,e}=u,p=places[e.place],b=BK[e.booking],w=whereOf
   const flying=air.find(g=>/en route|in the air|departed/i.test(g.s)),landed=air.filter(g=>/landed|arrived/i.test(g.s));
   const tone=g=>/cancel|divert/i.test(g.s)?"bad":/landed|arrived/i.test(g.s)?"ok":/delay/i.test(g.s)||(g.v&&g.v.est&&g.v.sched&&g.v.est>g.v.sched)?"late":"ok";
   const stTxt=g=>/scheduled/i.test(g.s)?"On time":g.s;
-  const frow=g=>row(` ${open(g.q,g.q.id||"")}`,"",`${esc(g.q.who)} · ${esc(g.l.fn.replace(/^WN/,"WN "))}`,`<span class="${tone(g)}">${/landed|arrived/i.test(g.s)?"Landed ":""}${esc(clock(g.land))}</span>`,1);
+  const frow=g=>row(` ${open(g.q,g.q.id||"")}`,"",`${esc(g.q.who)}<small>Southwest ${esc(g.l.fn.replace(/^WN/,""))}</small>`,`<span class="${tone(g)}">${/landed|arrived/i.test(g.s)?"Landed ":""}${esc(clock(g.land))}</span>`,1);
   const pk=pickupOf(x,e),mine=!!L&&!notMyPickup(x,e)&&!(pk&&pk.rental),pkRow=!mine&&pk?row("",CHK,pickupText(x,e),"",0):"";   // someone else's pickup, or a rental car: just when they land
   const lvTxt=mine?(rel(L.t)>0&&rel(L.t)<=60?`Leave in ${minsTxt(rel(L.t))}`:rel(L.t)<=0?"Leave now":`Leave at ${tf(L.t)}`)+` · ${L.m} min drive`:"";
   if(flying){const inf=flying.inf,dA=inf&&inf.from?flMin(inf.from.time,inf.from.tz):null,dB=flMin(flying.land,"MST"),nM=flMin(nowHM(),"MST"),dur=dA!=null?((dB-dA)+1440)%1440:0,pct=dur?Math.max(.04,Math.min(.96,(((nM-dA)+1440)%1440)/dur)):.5,left=((dB-nM)+1440)%1440;
