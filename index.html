@@ -3170,7 +3170,8 @@ const flInfo=(fn,date,dir)=>{const k=`${fn}@${date}`,have=k in FLINFO;
 const flMin=(hm,tz)=>hm?+hm.slice(0,2)*60+ +hm.slice(3,5)-((TZOFF[tz||"MST"]??-7)*60):null;   // minutes past midnight, Denver's day, in UTC terms
 const flDur=(m,short)=>m>0?(m>=60?Math.floor(m/60)+(short?"h":" hr")+(m%60?" "+m%60+(short?"m":" min"):""):m+(short?"m":" min")):"";
 const flBlock=(l,x,compact)=>{if(!l.fn)return "";const k=`${l.fn}@${x.date}`,inn=l.kind==="in",v=legLive(l,x.date),inf=flInfo(l.fn,x.date,l.kind);FLREG[k]={l,x};
- const st=v&&v.status||inf&&inf.status||"",est=v&&v.est||l.at,was=v&&v.est&&v.est!==l.at?clock(l.at):"";
+ const ie=inf&&(inn?inf.to:inf.from)&&(inn?inf.to:inf.from).time,   // Denver's time from the flight lookup, when the live feed has none
+  st=v&&v.status||inf&&inf.status||"",est=v&&v.est||(/^\d\d:\d\d$/.test(ie||"")?ie:"")||l.at,was=l.at&&est!==l.at?clock(l.at):"";
  const far=inn?inf&&inf.from:inf&&inf.to,den={iata:"DEN",city:"Denver",time:est,tz:"MST"};
  const A=inn?far||{iata:"",city:"",time:""}:den,B=inn?den:far||{iata:"",city:"",time:""};
  const landed=/landed|arrived/i.test(st),gone=/departed/i.test(st),up=/en route|in the air|departed/i.test(st)&&!landed||/^left /i.test(v&&v.note||"")&&!landed;
