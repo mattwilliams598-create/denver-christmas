@@ -435,7 +435,7 @@ small.bk{color:var(--soft)}
 .card.up{margin-top:16px}.card.up .dtitle{font-size:1.647rem}
 .uplv{margin:12px 0 2px;display:flex;flex-direction:column;gap:1px}.uplv b{font-size:1.294rem;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}.uplv span{color:var(--soft);font-size:.882rem}
 .uplv .livetag{display:inline-flex;align-items:center;gap:5px}.uplv .livetag::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok)}
-a.fl{color:var(--tint);font-weight:600;text-decoration:none}
+a.fl,span.fl{color:var(--tint);font-weight:600;text-decoration:none}
 .upfl{margin-top:8px}.upfl small{display:block;font-size:.882rem;margin-top:3px}
 .pill{display:inline-block;margin-right:4px;font-size:.765rem;font-weight:700;padding:3px 9px;border-radius:10px;white-space:nowrap;background:var(--card2);color:var(--soft)}
 .pill.ok{background:var(--okbg);color:var(--ok)}.pill.late{background:var(--gobg);color:var(--go)}.pill.bad{background:var(--warnbg);color:var(--warn)}
@@ -3114,7 +3114,7 @@ const evLegs=(x,e)=>e.at?legsOn(x.date).filter(l=>l.at===e.at&&(!e.who||l.who.in
 const legLive=(l,k)=>l.fn?LIVE.flights[`${l.fn}@${k}`]||null:null;
 const whoTxt=w=>w.length>2?w.slice(0,-1).join(", ")+" and "+w.slice(-1):w.join(" and ");
 const legLines=(x,e,compact)=>{const legs=evLegs(x,e);return legs.map(l=>{const v=legLive(l,x.date),verb=l.kind==="in"?"lands":"leaves";
-  const num=l.fn?flLink(l.fn):"No flight number yet";
+  const num=l.fn?`<span class="fl">Southwest ${esc(l.fn.replace(/^WN/,""))}</span>`:"No flight number yet";   // plain text: the whole row opens the flight card
   const when=v&&v.est&&v.est!==l.at?`${verb} ${clock(v.est)}, was ${clock(l.at)}`:"";
   const txt=[legs.length>1?esc(whoTxt(l.who)):"",num,compact?"":esc(when),compact||!v||!v.note?"":esc(v.note)].filter(Boolean).join(" · ");
   return `<small class="${compact?"fln":"lv"}">${v&&v.status?`<span class="pill ${pillFor(v.status)}">${esc(v.status)}</span> `:""}${txt}</small>`}).join("")};
