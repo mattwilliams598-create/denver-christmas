@@ -634,6 +634,7 @@ a.fl::after,p .lnk::after{content:"";position:absolute;inset:-13px -6px}
 .djfoot button{border:0;background:none;color:var(--tint);font:inherit;font-weight:600;padding:0;cursor:pointer}
 .djlh{margin:14px 0 4px;color:var(--soft);font-size:.824rem;font-weight:600}.djlb{margin:0 -16px -12px}.djlb .row{gap:12px;cursor:default}.djc{font-weight:600;font-variant-numeric:tabular-nums}
 .profrow{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;-webkit-appearance:none;appearance:none}.profrow .tx{flex:1;min-width:0}.profrow:active{background:var(--fill,rgba(120,120,128,.12))!important}
+.lawas{color:var(--soft);font-weight:400;font-size:.882rem;margin-right:2px}
 </style>
 </head>
 <body>
@@ -3064,7 +3065,8 @@ const LIVE_DRIVE={};
 // leaving when the last of them lands
 const pickupGroup=(x,e)=>{const f=e.who&&flights.find(f=>f.who===e.who&&f.inDate===x.date);if(!f||!f.pickup)return [e];
  return x.ev.filter(q=>q===e||(q.who&&q.at&&(q.from||"home")===(e.from||"home")&&flights.some(g=>g.who===q.who&&g.inDate===x.date&&g.pickup===f.pickup)))};
-const landOf=(x,q)=>evLegs(x,q).filter(g=>g.kind==="in").map(g=>legLive(g,x.date)).filter(v=>v&&v.est).map(v=>v.est).sort().pop()||q.at;
+// when it lands: the live feed's estimate, else the flight card's (the Worker keeps the airline's time until the plane leaves), else the plan's time
+const landOf=(x,q)=>evLegs(x,q).filter(g=>g.kind==="in").map(g=>{const v=legLive(g,x.date);if(v&&v.est)return v.est;const i=g.fn&&flInfo(g.fn,x.date,"in");return i&&i.to&&/^\d\d:\d\d$/.test(i.to.time||"")?i.to.time:""}).filter(Boolean).sort().pop()||q.at;
 const liveKey=(x,e,o)=>x.date+"|"+e.at+"|"+stRef(o)+"|"+destOf(e);
 const leaveAt=(x,e)=>{const l=LIVE_DRIVE[liveKey(x,e,origin(e))],live=!!(l&&Date.now()-l.t<20*6e4),m=live?l.mins:estDrive(x,e);
  const ins=evLegs(x,e).filter(g=>g.kind==="in");
@@ -3294,7 +3296,7 @@ const laCard=(u,now)=>{const {x,e}=u,p=places[e.place],b=BK[e.booking],w=whereOf
   const flying=air.find(g=>/en route|in the air|departed/i.test(g.s)),landed=air.filter(g=>/landed|arrived/i.test(g.s));
   const tone=g=>/cancel|divert/i.test(g.s)?"bad":/landed|arrived/i.test(g.s)?"ok":/delay/i.test(g.s)||(g.v&&g.v.est&&g.v.sched&&g.v.est>g.v.sched)?"late":"ok";
   const stTxt=g=>/scheduled/i.test(g.s)?"On time":g.s;
-  const frow=g=>row(` ${open(g.q,g.q.id||"")}`,"",`${esc(g.q.who)}<small>Southwest ${esc(g.l.fn.replace(/^WN/,""))}</small>`,`<span class="${tone(g)}">${/landed|arrived/i.test(g.s)?"Landed ":""}${esc(clock(g.land))}</span>`,1);
+  const frow=g=>row(` ${open(g.q,g.q.id||"")}`,"",`${esc(g.q.who)}<small>Southwest ${esc(g.l.fn.replace(/^WN/,""))}</small>`,`${g.land!==g.q.at&&g.q.at&&!/landed|arrived/i.test(g.s)?`<s class="lawas">${esc(clock(g.q.at))}</s> `:""}<span class="${tone(g)}">${/landed|arrived/i.test(g.s)?"Landed ":""}${esc(clock(g.land))}</span>`,1);
   const pk=pickupOf(x,e),mine=!!L&&!notMyPickup(x,e)&&!(pk&&pk.rental),pkRow=!mine&&pk?row("",CHK,pickupText(x,e),"",0):"";   // someone else's pickup, or a rental car: just when they land
   const lvTxt=mine?(rel(L.t)>0&&rel(L.t)<=60?`Leave in ${minsTxt(rel(L.t))}`:rel(L.t)<=0?"Leave now":`Leave at ${tf(L.t)}`)+` · ${L.m} min drive`:"";
   if(flying){const inf=flying.inf,dA=inf&&inf.from?flMin(inf.from.time,inf.from.tz):null,dB=flMin(flying.land,"MST"),nM=flMin(nowHM(),"MST"),dur=dA!=null?((dB-dA)+1440)%1440:0,pct=dur?Math.max(.04,Math.min(.96,(((nM-dA)+1440)%1440)/dur)):.5,left=((dB-nM)+1440)%1440;
