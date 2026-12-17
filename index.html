@@ -633,6 +633,7 @@ a.fl::after,p .lnk::after{content:"";position:absolute;inset:-13px -6px}
 .djplus:active{transform:scale(.94)}.djfoot{margin:10px 0 0;color:var(--soft);font-size:.882rem;display:flex;gap:10px;align-items:baseline;justify-content:space-between}
 .djfoot button{border:0;background:none;color:var(--tint);font:inherit;font-weight:600;padding:0;cursor:pointer}
 .djlh{margin:14px 0 4px;color:var(--soft);font-size:.824rem;font-weight:600}.djlb{margin:0 -16px -12px}.djlb .row{gap:12px;cursor:default}.djc{font-weight:600;font-variant-numeric:tabular-nums}
+.profrow{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;-webkit-appearance:none;appearance:none}.profrow .tx{flex:1;min-width:0}.profrow:active{background:var(--fill,rgba(120,120,128,.12))!important}
 </style>
 </head>
 <body>
@@ -3429,7 +3430,7 @@ const djWho=()=>{closeMenu();if(!me){afterMe=djWho;openWho();return}
 /* INFO */
 const renderInfo=()=>{
  let o="";
- o+=`<div class="sh"><h2>Profile</h2></div><div class="card"><ul class="list"><li class="row">${me?av(me,44):""}<span class="tx"><b>${me?esc(dn(me)):"Who are you?"}</b><small class="one">${me?(myStay?`Staying at ${esc(fromName(myStay))}`:"Staying elsewhere"):"Pick your name to get started"}</small></span><span class="acts"><button type="button" class="chip" ${me?"data-prof":"data-who"}>${me?"Edit":"Choose"}</button></span></li></ul></div>`;
+ o+=`<div class="sh"><h2>Profile</h2></div><div class="card"><ul class="list"><li><button type="button" class="row profrow" ${me?"data-prof":"data-who"} aria-label="${me?escA(dn(me))+". Edit your profile":"Pick your name"}">${me?av(me,44):""}<span class="tx"><b>${me?esc(dn(me)):"Who are you?"}</b><small class="one">${me?(myStay?`Staying at ${esc(fromName(myStay))}`:"Staying elsewhere"):"Pick your name to get started"}</small></span>${I.chev}</button></li></ul></div>`;
  o+=`<div class="sh"><h2>Squad</h2></div><div class="card sq">${people.map(p=>`<button type="button" data-person="${escA(p.name)}" aria-label="${escA(dn(p.name))}">${av(p.name,64)}<b>${esc(dn(p.name))}</b></button>`).join("")}</div>`;
  {const gs=people.filter(p=>p.guest),gn=Object.keys(PROF).filter(n=>PROF[n]&&PROF[n].stay==="gone"&&!people.some(p=>p.name===n));if(me==="Matt"&&(gs.length||gn.length)&&rsvpOn())o+=`<div class="sh"><h2>Added guests</h2></div><p class="secsub">People who added themselves. Only you see this.</p><div class="card"><ul class="list">${gs.map(p=>`<li class="row">${av(p.name,36)}<span class="tx"><b>${esc(dn(p.name))}</b><small>Staying at ${esc(fromName(p.stay)||"another place")}</small></span><span class="acts"><button type="button" class="chip gray" data-gdel="${escA(p.name)}">Remove</button></span></li>`).join("")}${gn.map(n=>`<li class="row gone">${av(n,36)}<span class="tx"><b>${esc(dn(n))}</b><small>Removed</small></span><span class="acts"><button type="button" class="chip" data-gback="${escA(n)}">Add Back</button></span></li>`).join("")}</ul></div>`}
  {const nights=days.filter(x=>dinEv(x)||x.ev.some(e=>e.allHands));if(nights.length&&rsvpOn())o+=`<div class="sh"><h2>Dinner rotation</h2></div><p class="secsub">Each household claims a night to cook or take everyone out.</p><div class="card"><ul class="list">${nights.map(x=>{const ah=!dinEv(x)&&x.ev.find(e=>e.allHands);
