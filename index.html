@@ -637,6 +637,9 @@ a.fl::after,p .lnk::after{content:"";position:absolute;inset:-13px -6px}
 .lawas{color:var(--soft);font-weight:400;font-size:.882rem;margin-right:2px}
 .la .latrk.pre .pl{opacity:.55}.laends.sm{font-size:.765rem}
 .la .lablk{cursor:pointer}.la .lab b .tz{font-style:normal;font-size:.55em;font-weight:500;color:var(--soft);margin-left:2px}.la .lasep{height:.5px;background:var(--sep);margin:12px 0 14px}
+.djplus.sm{width:44px;height:44px;font-size:.941rem}
+.tall .row.tal{gap:14px;align-items:center;cursor:default}.tall .tn{flex:none;min-width:40px;font-size:1.765rem;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}
+.tall .tal .tx b{font-weight:400}.tall .tal .tx small{font-size:.882rem}.tall .talun{border:0;background:none;padding:0;color:var(--tint);font:inherit;font-weight:600;cursor:pointer}
 </style>
 </head>
 <body>
@@ -2823,9 +2826,8 @@ document.addEventListener("click",ev=>{const t=ev.target;
  if(t.closest("[data-join]")){openJoin();return}
  const js=t.closest("[data-jstay]");if(js){joinStay=js.dataset.jstay;document.querySelectorAll("[data-jstay]").forEach(b=>b.setAttribute("aria-checked",b===js));$("jnErr").textContent="";return}
  if(t.closest("[data-joinsave]")){saveJoin();return}
- if(t.closest("[data-djadd]")){djWho();return}
+ {const ta=t.closest("[data-taladd]");if(ta){closeMenu();const k=ta.dataset.taladd;if(k==="dj")djWho();else djAdd(k==="fc"?"Jared":"Campbell",k);return}}
  const djw=t.closest("[data-djwho]");if(djw){closeSheet();djAdd(djw.dataset.djwho);return}
- if(t.closest("[data-fcadd]")){djAdd("Jared","fc");return}
  {const u=t.closest("[data-djundo]");if(u){const k=u.dataset.djundo||"dj",m=store.get("dc-"+k+"last",null);if(m){store.set("dc-"+k+"last",null);planOp(m.id,null)}return}}
  const dc=t.closest("[data-dclaim]");if(dc){openDinner(dc.dataset.dclaim);return}
  const dp=t.closest("[data-dplan]");if(dp&&DF){DF.plan=dp.dataset.dplan;document.querySelectorAll("[data-dplan]").forEach(b=>b.setAttribute("aria-checked",b===dp));$("dHome").hidden=DF.plan!=="home";$("dOut").hidden=DF.plan!=="out";return}
@@ -3422,20 +3424,15 @@ const djDay=()=>{const d=ymd(new Date());return /^2026-12-\d\d$/.test(d)?d:"2026
 const djAdd=(who,k="dj")=>{if(!me){afterMe=()=>djAdd(who,k);openWho();return}
  const id=djDay()+"|#"+k+":"+Math.random().toString(36).slice(2,10);store.set("dc-"+k+"last",{id,t:Date.now()});
  planOp(id,{label:who||"",note:"by "+me,at:nowHM(),date:djDay()});if(navigator.vibrate)navigator.vibrate(10)};
-const djSection=()=>{const R=djRows(),n=R.length,today=R.filter(r=>r.date===djDay()).length,last=R[R.length-1],mine=store.get("dc-djlast",null),
-  undo=mine&&Date.now()-mine.t<5*6e4&&R.some(r=>r.id===mine.id);
- const foot=n?`${today?`${today} today · `:""}Last one ${esc(clock(last.at))}${last.date!==djDay()?` ${esc(dayLabel(days.find(x=>x.date===last.date)||{}))}`:""}${last.who?`, ${esc(dn(last.who))}`:""}`:"Tap +1 the next time someone groans";
- let lb="";if(n){const c={};for(const r of R)if(r.who)c[r.who]=(c[r.who]||0)+1;
-  const top=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,3);
-  if(top.length)lb=`<p class="djlh">Worst offenders</p><ul class="list djlb">${top.map(([w,k],i)=>`<li class="row">${av(w,32)}<span class="tx"><b>${esc(dn(w))}</b></span><span class="djc">${k}</span></li>`).join("")}</ul>`}
- return `<div class="sh"><h2>Dad jokes</h2><span>Eye-roll counter</span></div><div class="card dj"><div class="djtop"><div class="djn"><b>${n}</b><small>terrible ${n===1?"joke":"jokes"} this trip</small></div><button type="button" class="djplus" data-djadd aria-label="Add a terrible joke. ${n} so far">+1</button></div>
- <p class="djfoot"><span>${foot}</span>${undo?`<button type="button" data-djundo="dj">Undo</button>`:""}</p>${lb}</div>`};
-/* FART COUNTER: Jared's alone. Anyone can +1 it; each one is its own "<date>|#fc:<letters>" row, like the dad jokes */
-const fcSection=()=>{const R=djRows("fc"),n=R.length,today=R.filter(r=>r.date===djDay()).length,last=R[R.length-1],mine=store.get("dc-fclast",null),
-  undo=mine&&Date.now()-mine.t<5*6e4&&R.some(r=>r.id===mine.id);
- const foot=n?`${today?`${today} today · `:""}Last one ${esc(clock(last.at))}${last.date!==djDay()?` ${esc(dayLabel(days.find(x=>x.date===last.date)||{}))}`:""}`:"Tap +1 the next time it happens";
- return `<div class="sh"><h2>Fart counter</h2></div><div class="card dj"><div class="djtop"><div class="djn"><b>${n}</b><small>Jared’s ${n===1?"fart":"farts"} this trip</small></div><button type="button" class="djplus" data-fcadd aria-label="Add one for Jared. ${n} so far">+1</button></div>
- <p class="djfoot"><span>${foot}</span>${undo?`<button type="button" data-djundo="fc">Undo</button>`:""}</p></div>`};
+/* COUNTERS: terrible dad jokes, Jared's farts and Campbell's blowouts in one card, a +1 on each row.
+   Each tap is its own "<date>|#dj|fc|bo:<letters>" row in the Plans tab; Undo takes back only your own last one (5 min) */
+const TALS=[{k:"dj",undo:"Undo dad joke",menu:"Terrible dad joke",one:"Terrible joke",many:"Terrible jokes"},{k:"fc",undo:"Undo Jared’s fart",menu:"Jared farted",one:"Jared’s fart",many:"Jared’s farts"},{k:"bo",undo:"Undo Campbell’s blowout",menu:"Campbell blowout",one:"Campbell’s blowout",many:"Campbell’s blowouts"}];
+const talInfo=t=>{const R=djRows(t.k),n=R.length,today=R.filter(r=>r.date===djDay()).length,last=R[R.length-1],mine=store.get("dc-"+t.k+"last",null);
+ let lead="";if(t.k==="dj"){const c={};for(const r of R)if(r.who)c[r.who]=(c[r.who]||0)+1;const top=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];if(top)lead=`${dn(top[0])} leads with ${top[1]}`}
+ const foot=n?[today?`${today} today`:"",`Last one ${clock(last.at)}${last.date!==djDay()?" "+dayLabel(days.find(x=>x.date===last.date)||{}):""}${t.k==="dj"&&last.who?", "+dn(last.who):""}`].filter(Boolean).join(" · "):"None yet";
+ return {n,foot,lead,undo:mine&&Date.now()-mine.t<5*6e4&&R.some(r=>r.id===mine.id)}};
+const talSection=()=>{const rows=TALS.map(t=>{const I2=talInfo(t);return `<li class="row tal"><b class="tn">${I2.n}</b><span class="tx"><b>${I2.n===1?t.one:t.many}</b><small>${esc(I2.foot)}${I2.lead?`<br>${esc(I2.lead)}`:""}${I2.undo?` · <button type="button" class="talun" data-djundo="${t.k}">Undo</button>`:""}</small></span><button type="button" class="djplus sm" data-taladd="${t.k}" aria-label="Add one: ${escA(t.menu)}. ${I2.n} so far">+1</button></li>`}).join("");
+ return `<div class="sh"><h2>Counters</h2></div><ul class="card list tall">${rows}</ul>`};
 const djWho=()=>{closeMenu();if(!me){afterMe=djWho;openWho();return}
  showSheet(`<div class="pad isheet" data-bartitle="Who told it?"><h2 class="fh" id="sheetT">Who told it?</h2><p class="secsub" style="margin:2px 2px 12px">Their name goes on the leaderboard.</p><div class="card sq" style="margin:0">${people.map(p=>`<button type="button" data-djwho="${escA(p.name)}">${av(p.name,56)}<b>${esc(dn(p.name))}</b></button>`).join("")}</div><button type="button" class="chip" data-djwho="" style="margin:14px auto 0;display:flex">Not sure</button></div>`)};
 /* INFO */
@@ -3455,7 +3452,7 @@ const renderInfo=()=>{
   const txt=`<b>${esc(L)}</b>${s.who?`<small>${esc(s.who)}</small>`:""}${w&&w.addr?`<small>${esc(w.addr)}</small>`:""}${s.note?`<small>${esc(s.note)}</small>`:""}`;
   if(SE){const [del,go]=delBtns(k,L);return `<li class="row erow${EREV===k?" rev":""}" data-xk="${escA(k)}" tabindex="0"><div class="ein">${del}<span class="tx">${txt}</span><span class="echev" aria-hidden="true">›</span></div>${go}</li>`}
   return `<li class="row" data-sk="${escA(s.id)}"><span class="tx">${txt}</span>${w?`<span class="acts mini">${s.place&&!s.dir?dirBtn(s.place):dirUrlBtn(w.url,L)}</span>`:""}</li>`}).join("")}${SE?addRows("data-sadd","Add a place to stay","A hotel, Airbnb or someone's house",STGONE,"st|",g=>g.label||(places[g.place]||{}).name||""):""}</ul></div>`;
- o+=djSection()+fcSection();
+ o+=talSection();
  o+=`<div class="sh"><h2>Packing</h2></div><ul class="card list">${linkRow("#pack","Packing list",packN===packT?`All ${packT} packed`:`${packN} of ${packT} packed`)}</ul>`;
  o+=`<div class="sh"><h2>Good to know</h2></div><div class="card">${tips.map(a=>`<div class="tip"><h3>${esc(a.h)}</h3><p>${esc(a.p)}</p></div>`).join("")}</div>`;
  o+=`<div class="sh"><h2>Altitude 101</h2><span>We're a mile up</span></div><div class="card">${altitude.map(a=>`<div class="tip"><h3>${esc(a.h)}</h3><p>${esc(a.p)}</p></div>`).join("")}</div>`;
