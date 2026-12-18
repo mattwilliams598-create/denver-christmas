@@ -635,6 +635,7 @@ a.fl::after,p .lnk::after{content:"";position:absolute;inset:-13px -6px}
 .djlh{margin:14px 0 4px;color:var(--soft);font-size:.824rem;font-weight:600}.djlb{margin:0 -16px -12px}.djlb .row{gap:12px;cursor:default}.djc{font-weight:600;font-variant-numeric:tabular-nums}
 .profrow{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;-webkit-appearance:none;appearance:none}.profrow .tx{flex:1;min-width:0}.profrow:active{background:var(--fill,rgba(120,120,128,.12))!important}
 .lawas{color:var(--soft);font-weight:400;font-size:.882rem;margin-right:2px}
+.la .latw{margin:-2px 0 10px}.la .latrk.sm{height:20px;margin:0 0 2px}.la .latrk.sm .ln{top:8px;height:3px}.la .latrk.sm .pl{width:20px;height:20px;left:calc(var(--p)*(100% - 20px))}.la .latrk.sm .pl svg{width:20px;height:20px}.la .latrk.pre .pl{opacity:.55}.laends.sm{font-size:.765rem}
 </style>
 </head>
 <body>
@@ -3174,8 +3175,9 @@ const flBlock=(l,x,compact)=>{if(!l.fn)return "";const k=`${l.fn}@${x.date}`,inn
   st=v&&v.status||inf&&inf.status||"",est=v&&v.est||(/^\d\d:\d\d$/.test(ie||"")?ie:"")||l.at,was=l.at&&est!==l.at?clock(l.at):"";
  const far=inn?inf&&inf.from:inf&&inf.to,den={iata:"DEN",city:"Denver",time:est,tz:"MST"};
  const A=inn?far||{iata:"",city:"",time:""}:den,B=inn?den:far||{iata:"",city:"",time:""};
- const landed=/landed|arrived/i.test(st),gone=/departed/i.test(st),up=/en route|in the air|departed/i.test(st)&&!landed||/^left /i.test(v&&v.note||"")&&!landed;
+ const landed=/landed|arrived/i.test(st),gone=/departed/i.test(st),up0=/en route|in the air|departed/i.test(st)&&!landed||/^left /i.test(v&&v.note||"")&&!landed;
  const dA=flMin(A.time,A.tz),dB=flMin(B.time,B.tz),nowM=flMin(nowHM(),"MST"),sF=inf&&inf.from,sT=inf&&inf.to,sd=sF&&sT?((flMin(sT.time,sT.tz)-flMin(sF.time,sF.tz))+1440)%1440:0,dur=dA!=null&&dB!=null?((dB-dA)+1440)%1440:0;   // sd: the scheduled flight time, for the label
+ const up=up0||(!landed&&!/cancel|divert/i.test(st)&&dA!=null&&dur&&((nowM-dA+1440)%1440)<dur);   // a late flight says "Delayed" even in the air, so its takeoff time counts too
  let pct=0;if(landed)pct=1;else if(up&&dur)pct=Math.max(.06,Math.min(.94,(((nowM-dA)+1440)%1440)/dur));
  // what the family needs most, said once: when it lands or leaves, counted down on the day
  const today=todayIdx>=0&&days[todayIdx].date===x.date,left=t=>t==null?null:((t-nowM)+1440)%1440;
@@ -3294,17 +3296,21 @@ const laCard=(u,now)=>{const {x,e}=u,p=places[e.place],b=BK[e.booking],w=whereOf
  // airport pickup: one activity for the whole run
  if(e.who&&e.place==="den"){const grp=pickupGroup(x,e),legs=grp.map(q=>({q,l:evLegs(x,q).find(g=>g.fn)})).filter(g=>g.l);
   const air=legs.map(g=>{const v=legLive(g.l,x.date),inf=flInfo(g.l.fn,x.date,"in");return {...g,v,inf,s:v&&v.status||inf&&inf.status||"Scheduled",land:landOf(x,g.q)}});
-  const flying=air.find(g=>/en route|in the air|departed/i.test(g.s)),landed=air.filter(g=>/landed|arrived/i.test(g.s));
+  // each flight's track: where the plane is between its airport and Denver (at the start before takeoff, at the end once landed)
+  const geo=g=>{const i=g.inf,dA=i&&i.from?flMin(i.from.time,i.from.tz):null,dB=flMin(g.land,"MST"),nM=flMin(nowHM(),"MST"),dur=dA!=null?((dB-dA)+1440)%1440:0,done=/landed|arrived/i.test(g.s),gone=dA!=null&&dur&&!/cancel|divert/i.test(g.s)&&((nM-dA+1440)%1440)<dur,up=!done&&(/en route|in the air|departed/i.test(g.s)||gone);   // in the air by its status, or by the clock once its takeoff time has passed (a late flight says "Delayed")
+   return {i,up,done,left:((dB-nM)+1440)%1440,pct:done?1:up?(dur?Math.max(.04,Math.min(.96,(((nM-dA)+1440)%1440)/dur)):.5):0}};
+  const trk=(g,sm)=>{const G=geo(g),i=G.i,f=i&&i.from;return `<div class="latrk${sm?" sm":""}${!G.up&&!G.done?" pre":""}" style="--p:${G.pct}" aria-hidden="true"><span class="ln"><i></i></span><span class="pl">${I.plane}</span></div><div class="laends${sm?" sm":""}"><span><b>${esc(f?f.iata:"")}</b> ${esc(f?f.city:"")}${sm&&!G.up&&!G.done&&f&&f.time?` · takes off ${esc(clock(f.time))}${f.tz&&f.tz!=="MST"?" "+esc(f.tz):""}`:""}</span><span><b>DEN</b> Denver</span></div>`};
+  const flying=air.find(g=>geo(g).up),landed=air.filter(g=>/landed|arrived/i.test(g.s));
   const tone=g=>/cancel|divert/i.test(g.s)?"bad":/landed|arrived/i.test(g.s)?"ok":/delay/i.test(g.s)||(g.v&&g.v.est&&g.v.sched&&g.v.est>g.v.sched)?"late":"ok";
   const stTxt=g=>/scheduled/i.test(g.s)?"On time":g.s;
   const frow=g=>row(` ${open(g.q,g.q.id||"")}`,"",`${esc(g.q.who)}<small>Southwest ${esc(g.l.fn.replace(/^WN/,""))}</small>`,`${g.land!==g.q.at&&g.q.at&&!/landed|arrived/i.test(g.s)?`<s class="lawas">${esc(clock(g.q.at))}</s> `:""}<span class="${tone(g)}">${/landed|arrived/i.test(g.s)?"Landed ":""}${esc(clock(g.land))}</span>`,1);
   const pk=pickupOf(x,e),mine=!!L&&!notMyPickup(x,e)&&!(pk&&pk.rental),pkRow=!mine&&pk?row("",CHK,pickupText(x,e),"",0):"";   // someone else's pickup, or a rental car: just when they land
   const lvTxt=mine?(rel(L.t)>0&&rel(L.t)<=60?`Leave in ${minsTxt(rel(L.t))}`:rel(L.t)<=0?"Leave now":`Leave at ${tf(L.t)}`)+` · ${L.m} min drive`:"";
-  if(flying){const inf=flying.inf,dA=inf&&inf.from?flMin(inf.from.time,inf.from.tz):null,dB=flMin(flying.land,"MST"),nM=flMin(nowHM(),"MST"),dur=dA!=null?((dB-dA)+1440)%1440:0,pct=dur?Math.max(.04,Math.min(.96,(((nM-dA)+1440)%1440)/dur)):.5,left=((dB-nM)+1440)%1440;
+  if(flying){const inf=flying.inf,left=geo(flying).left;
    return `<article class="card la" ${open(flying.q,flying.q.id||"")} aria-label="Southwest ${esc(flying.l.fn.replace(/^WN/,""))} lands in ${minsTxt(left)}. Open details"><div class="lahd"><span class="lai">${I.plane}Southwest ${esc(flying.l.fn.replace(/^WN/,""))} · ${esc(flying.q.who)}</span><span class="${tone(flying)}">${esc(stTxt(flying))}</span></div>
    <div class="labig">${big("Lands in",minsTxt(left))}${big("Arrives",clock(flying.land),"sm")}</div>
-   <div class="latrk" style="--p:${pct}" aria-hidden="true"><span class="ln"><i></i></span><span class="pl">${I.plane}</span></div><div class="laends"><span><b>${esc(inf&&inf.from?inf.from.iata:"")}</b> ${esc(inf&&inf.from?inf.from.city:"")}</span><span><b>DEN</b> Denver</span></div>
-   ${air.filter(g=>g!==flying).map(frow).join("")}${lvTxt?row("","",esc(lvTxt),"",0):pkRow}${dirBtn}</article>`}
+   ${trk(flying)}
+   ${air.filter(g=>g!==flying).map(g=>frow(g)+`<div class="latw">${trk(g,1)}</div>`).join("")}${lvTxt?row("","",esc(lvTxt),"",0):pkRow}${dirBtn}</article>`}
   const allOk=air.every(g=>tone(g)==="ok"),lm=L?rel(L.t):null,st2=big(air.length>1?air.length+" flights":"Flight",landed.length===air.length&&air.length?"Landed":allOk?(air.length>1?"Both on time":"On time"):"Running late","sm");
   if(!mine){const last=air.map(g=>g.land).sort().pop()||e.at,lmL=rel(at(x.date,last)),who=whoTxt(grp.map(q=>q.who));
    return `<article class="card la" ${open(e,e.id||"")} aria-label="${escA(who)} arriving. Open details"><div class="lahd"><span class="lai">${I.plane}${esc(who)} · ${esc(dayWord(x,e.at,u.tomorrow))}</span><span></span></div>
