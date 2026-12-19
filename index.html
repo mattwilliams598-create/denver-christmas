@@ -3449,7 +3449,7 @@ const laCard=(u,now)=>{const {x,e}=u,p=places[e.place],b=BK[e.booking],w=whereOf
  if(hn.length)rows.push(row("",CHK,esc(`${whoTxt(hn)} ${hn.length>1?"are":"is"} hosting`),"",0));
  return shell(`<div class="lahd"><span class="lai">${isMeal?DINE:I.dir}${esc(e.show||e.label)}</span><span>${e.at&&val!==esc(clock(e.at))?esc(clock(e.at)):""}</span></div>
  <div class="labig">${big(lab,val,cls)}${rl?big(rl,rv,rcls):""}</div>${rows.join("")}`,e)};
-const FEED=true;   // Today as a feed (v-180); false brings back the old one-day card
+const FEED=false;   // Today as a feed (v-180) was tried and turned off in v-182: the one-day card is back
 const renderToday=now=>{
  const body=$("todayBody"),rb=$("routebox");let o="";
  // the route map always sits at the top of Today, with the day's plan below it
