@@ -345,7 +345,7 @@ p.rsvp{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.882rem;
 .dhd{position:relative}
 .donebar{display:flex;justify-content:flex-end;margin:-6px 20px 10px}
 .sh .chip{align-self:center;min-height:30px;margin:-6px 0}
-#weekBody details.day>summary,[data-hold],#weekBody .sched .row{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;transition:transform .2s}
+#weekBody details.day>summary,[data-hold],#weekBody .sched .row,#todayBody .card.fd{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;transition:transform .2s}
 /* edit mode keeps each row as it is; only the action spot changes (red delete, and a grip for untimed plans), and answers can't be tapped */
 .list.edit li.erow.ev2{display:flex;padding:12px 16px;overflow:visible;gap:12px;align-items:flex-start;min-height:52px;position:relative}
 .list.edit .erow.ev2 .tm{flex:0 0 72px;padding-top:2px}
@@ -701,6 +701,13 @@ html.hasfab nav.tabs{width:min(calc(100% - 104px),370px);left:calc(14px + min(ca
 #fpage .fptap{margin:16px 0 26px;text-align:center;color:var(--soft);font-size:.941rem}
 #fpage .fplh{display:flex;justify-content:space-between;margin:18px 4px 6px;color:var(--soft);font-size:.824rem;font-weight:600}#fpage .fplh span{font-weight:400}
 #fpage .ffeed{margin:0}
+.card.fd{position:relative;margin-top:10px;cursor:pointer}.card.fd .pad{padding:14px 40px 14px 16px}
+.card.fd .dk{margin:0 0 2px}.fdt{margin:0;font-size:1.176rem;font-weight:600;letter-spacing:-.01em;line-height:1.25}
+.card.fd .note{margin:3px 0 0}.card.fd .hostp{margin-top:8px}.fdm{margin:6px 0 0;font-size:.882rem;color:var(--soft)}.fdm .okw{color:var(--ok,#1E7B34)}.fdlv{color:var(--ink)}
+.fdch{position:absolute;right:16px;top:50%;transform:translateY(-50%);color:var(--chev,var(--soft));font-size:1.4rem}
+.card.fdl{margin-top:10px;overflow:hidden}.card.fdl>.sched:first-child{border-top:0}.card.fd .evhost{margin:8px 0 0}.fdnone{margin:0;padding:14px 16px;color:var(--soft)}
+.fdday{display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none}.sh a{font-size:.882rem;color:var(--tint);text-decoration:none;display:inline-block;padding:12px 0 12px 16px;margin:-12px 0}
+.fdwk .row{display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none}.fdwk .thumb{width:56px;height:40px}
 </style>
 </head>
 <body>
@@ -2592,7 +2599,8 @@ let HOLD=null,HELDAT=0;
    On a Week plan, a day's header, a reservation, one of your ideas or a place we're staying. */
 const holdKind=t=>{if(!t.closest||t.closest("a,button,input,select,textarea,label,[data-drag],.cmenu"))return null;
  const sm=t.closest("#weekBody details.day:not(.past)>summary");if(sm)return canEditPlans()?{k:"day",el:sm}:null;
- const rw=t.closest("#weekBody details.day:not(.past) .sched .row[data-pk], #todayBody .sched .row[data-pk], #todayBody .card.la[data-pk]:not([data-pk=''])");if(rw)return canEditPlans()?{k:"plan",el:rw}:null;
+ const rw=t.closest("#weekBody details.day:not(.past) .sched .row[data-pk], #todayBody .sched .row[data-pk], #todayBody .card.la[data-pk]:not([data-pk='']), #todayBody .card.fd[data-pk]");if(rw)return canEditPlans()?{k:"plan",el:rw}:null;
+ const sh=t.closest("#todayBody .sh[data-hday]");if(sh)return canEditPlans()?{k:"day",el:sh}:null;   // the feed's day headers (Later today, Tomorrow)
  const th=t.closest("#todayBody article[data-hday] > :first-child");if(th)return canEditPlans()?{k:"day",el:th}:null;
  const h=t.closest("[data-hold]");if(!h)return null;const k=h.dataset.hold;
  if(k==="ideas"){const r=t.closest("[data-iid]");return r&&rsvpOn()?{k:"idea",el:r}:null}
@@ -2629,6 +2637,8 @@ const ctxSel=el=>{const q=v=>`"${String(v).replace(/["\\]/g,"\\$&")}"`;
  if(el.matches("summary")&&el.parentNode&&el.parentNode.id)return `#${el.parentNode.id}>summary`;
  if(el.parentNode&&el.parentNode.dataset&&el.parentNode.dataset.hday)return `#todayBody article[data-hday="${el.parentNode.dataset.hday}"] > :first-child`;
  if(el.dataset.pk&&el.classList.contains("la"))return `#todayBody .card.la[data-pk=${q(el.dataset.pk)}]`;
+ if(el.dataset.pk&&el.classList.contains("fd"))return `#todayBody .card.fd[data-pk=${q(el.dataset.pk)}]`;
+ if(el.dataset.hday&&el.classList.contains("sh"))return `#todayBody .sh[data-hday="${el.dataset.hday}"]`;
  if(el.dataset.pk)return `${location.hash==="#week"?"#weekBody":"#todayBody"} .sched .row[data-pk=${q(el.dataset.pk)}]`;
  if(el.dataset.k)return `article.card[data-k=${q(el.dataset.k)}]`;
  if(el.dataset.iid)return `[data-iid=${q(el.dataset.iid)}]`;
@@ -2681,7 +2691,7 @@ document.addEventListener("pointermove",ev=>{if(HOLD&&Math.hypot(ev.clientX-HOLD
 // a scroll ends a hold, unless the page itself just redrew (a refresh can nudge the scroll while a finger stays still)
 addEventListener("scroll",()=>{if(Date.now()-(window.__drawn||0)>400)holdOff()},{passive:true,capture:true});
 addEventListener("click",ev=>{if(HELDAT&&Date.now()-HELDAT<900){ev.preventDefault();ev.stopPropagation()}HELDAT=0},true);
-document.addEventListener("contextmenu",ev=>{if(ev.target.closest&&ev.target.closest("[data-hold],#weekBody details.day>summary,#weekBody .sched .row,#todayBody .sched .row,#todayBody article[data-hday]"))ev.preventDefault()});
+document.addEventListener("contextmenu",ev=>{if(ev.target.closest&&ev.target.closest("[data-hold],#weekBody details.day>summary,#weekBody .sched .row,#todayBody .sched .row,#todayBody .card.fd,#todayBody .sh[data-hday],#todayBody article[data-hday]"))ev.preventDefault()});
 // dragging a plan without a set time up or down in edit mode
 document.addEventListener("pointerdown",ev=>{const h=ev.target.closest("[data-drag]");if(!h)return;const li=h.closest("li.erow"),ul=li.parentNode;ev.preventDefault();
  const rows=[...ul.querySelectorAll(":scope > li.erow")],mids=rows.map(r=>{const b=r.getBoundingClientRect();return b.top+b.height/2});
@@ -3335,17 +3345,54 @@ const dayBody=(x,isToday,now,wk)=>{
   let cls="",next=false;
   if(isToday&&e.at){const t=+at(x.date,effHM(x,e)),end=Math.max(effEnd(x,e),t+45*6e4);if(t<=now)cls=now<end?"now":"done";else if(!nextDone){next=true;nextDone=true}}
   return evRow(e,{dir,cls,next,x,wk})+grpFoot(x,e)}).join("")}</ul>`+wxLine(x);
- if(x.roads&&x.date>=ymd(new Date())){const r=x.roads,lv=liveRoad(r,x.date),rv=ROADS.r[roadId(r.route)];   /* (gone once the day is over) */   /* one compact row under the weather; tapping it opens this road's full COtrip report */
-  o+=`<button type="button" class="wx wxrd" data-road="${escA(x.date)}" aria-label="${escA(r.route)}: ${escA(lv?lv.status+", "+lv.when:"road conditions")}">${I.road}<span><b>${esc((r.route.match(/US-?\s?\d+/i)||[r.route])[0])}</b> · ${lv?`<span class="s ${roadSev(roadLead(rv,lv.status))}">${esc(roadLead(rv,lv.status))}</span> · ${esc(lv.when)}`:r.status?esc(r.status):"Conditions from COtrip"}</span><span class="rchev" aria-hidden="true">›</span></button>`}
+ o+=roadsRow(x);
  if(x.options.length)o+=`<p class="lbl">${esc(x.optTitle||"Options")}</p><ul class="list">${x.options.map(optRow).join("")}</ul>`;
  const extra=[...x.notes];if(x.dinner)extra.unshift(`Dinner: ${x.dinner}`);
  if(extra.length)o+=`<div class="foot">${extra.map(t=>`<p>${esc(t)}</p>`).join("")}</div>`;
  return o;
 };
+const roadsRow=x=>{if(x.roads&&x.date>=ymd(new Date())){const r=x.roads,lv=liveRoad(r,x.date),rv=ROADS.r[roadId(r.route)];   /* (gone once the day is over) */   /* one compact row under the weather; tapping it opens this road's full COtrip report */
+  return `<button type="button" class="wx wxrd" data-road="${escA(x.date)}" aria-label="${escA(r.route)}: ${escA(lv?lv.status+", "+lv.when:"road conditions")}">${I.road}<span><b>${esc((r.route.match(/US-?\s?\d+/i)||[r.route])[0])}</b> · ${lv?`<span class="s ${roadSev(roadLead(rv,lv.status))}">${esc(roadLead(rv,lv.status))}</span> · ${esc(lv.when)}`:r.status?esc(r.status):"Conditions from COtrip"}</span><span class="rchev" aria-hidden="true">›</span></button>`}return ""};
 const dayHead=(x,label)=>`${art(x.art,"art wide",x.t)}<div class="pad dhd" style="padding-bottom:6px">${label?`<p class="dk">${esc(label)}</p>`:""}<h2 class="fest dtitle">${esc(x.t)}</h2></div>`;
 const linkRow=(href,title,sub)=>`<li><a class="row" href="${href}" style="color:inherit;text-decoration:none"><span class="tx"><b>${esc(title)}</b><small>${esc(sub)}</small></span>${I.chev}</a></li>`;
 
 /* TODAY */
+
+/* TODAY AS A FEED: the sooner something is, the bigger it is.
+   1. Up next: the Live Activity (the hero, above the fold)
+   2. The two plans after it: their own cards (when, what, where, host, who's going, leave-by)
+   3. The rest of today, then tomorrow: plain rows
+   4. The days after that: one row each */
+const fdWhen=(x,e,hm,now,tmr)=>{if(!e.at)return tmr?(e.when||"During the day"):SLOTSAY[e.when]||"Later today";
+ if(tmr)return clock(hm);const m=Math.round((+at(x.date,hm)-now)/6e4);return `${clock(hm)} · ${m<=0?"Now":m<60?"In "+m+" min":"In "+(m<90?"1 hr":Math.round(m/60)+" hr")}`};
+const fdCard=(it,now)=>{const {x,e,hm,tmr}=it,p=places[e.place],b=BK[e.booking],L=e.show||e.label;
+ const bits=[];if(b&&b.status==="booked")bits.push(`<span class="okw">Booked</span>`);else if(b&&b.status==="todo")bits.push(`<span class="badge go">Unbooked</span>`);
+ if(rsvpOn()&&canRsvp(x,e)){const g=goingOf(x,e).length;if(g)bits.push(`${g} going`)}
+ const lv=!tmr?leaveLine(x,e):"";
+ return `<article class="card fd"${e.id?` data-open="${ixOf(x,e)}" data-pk="${escA(e.id)}" data-pd="${x.date}" role="button" tabindex="0" aria-label="${escA(L)}. Open details"`:""}><div class="pad"><p class="dk">${esc(fdWhen(x,e,hm,now,tmr))}</p><h3 class="fdt">${esc(L)}</h3>${p&&!L.toLowerCase().includes(p.name.toLowerCase())?`<p class="note">${esc(p.name)}</p>`:e.note?`<p class="note">${esc(e.note)}</p>`:""}
+ ${e.host&&dinOf(x.date)?`<p class="hostp evhost">${hostTag(x,e,"span")}</p>`:""}${bits.length||lv?`<p class="fdm">${[...bits,lv?`<span class="fdlv">${esc(lv)}</span>`:""].filter(Boolean).join(" · ")}</p>`:""}</div>${e.id?`<span class="fdch" aria-hidden="true">›</span>`:""}</article>`};
+const feedItems=(now,u)=>{const skip=new Set([u&&u.e]);if(u&&u.e.who&&u.e.place==="den")pickupGroup(u.x,u.e).forEach(q=>skip.add(q));
+ const out=[];for(let i=todayIdx;i<=todayIdx+1&&i<days.length;i++){const x=days[i],tmr=i>todayIdx;
+  for(const e of x.ev){if(skip.has(e))continue;const hm=e.at?effHM(x,e):roughAt(x,e),t=+at(x.date,hm);
+   if(!tmr&&(e.at?Math.max(effEnd(x,e),t+45*6e4)<=now:t+60*6e4<=now))continue;   // done
+   out.push({x,e,hm,t,tmr})}}
+ return out.sort((a,b)=>a.t-b.t)};
+const feedHtml=(now,u)=>{const items=feedItems(now,u),big=items.slice(0,2),x=days[todayIdx],nd=days[todayIdx+1];let o="";
+ const rows=(d,list)=>list.length?`<ul class="list sched">${list.map(it=>evRow(it.e,{dir:true,x:d})+grpFoot(d,it.e)).join("")}</ul>`:"";
+ const tod=items.filter(it=>!it.tmr),tom=items.filter(it=>it.tmr);
+ if(tod.length||(u&&!u.tomorrow)){
+  o+=`<div class="sh" data-hday="${x.date}"><h2>Later today</h2><a href="#day-${x.date.slice(-2)}">All of ${esc(x.d)}</a></div>`;
+  o+=tod.filter(it=>big.includes(it)).map(it=>fdCard(it,now)).join("");
+  const rest=tod.filter(it=>!big.includes(it));
+  o+=`<div class="card fdl">${rest.length?rows(x,rest):tod.length?"":`<p class="fdnone">Nothing else planned today</p>`}${wxLine(x)}${roadsRow(x)}</div>`}
+ if(me)o+=pushCard()||tipCard()||photoTip();
+ if(nd){o+=`<div class="sh" data-hday="${nd.date}"><h2>Tomorrow</h2><a href="#day-${nd.date.slice(-2)}">${esc(nd.d)} · ${esc(nd.t)}</a></div>`;
+  o+=tom.filter(it=>big.includes(it)).map(it=>fdCard(it,now)).join("");
+  const rest=tom.filter(it=>!big.includes(it));
+  o+=`<div class="card fdl">${rows(nd,rest)}${wxLine(nd)}</div>`}
+ const later=days.slice(todayIdx+2);
+ if(later.length)o+=`<div class="sh"><h2>Later this week</h2></div><ul class="card list fdwk">${later.map(d=>{const f=d.ev.filter(e=>e.place||e.rsvp||e.who).slice(0,2).map(e=>e.show||e.label);return `<li><a class="row" href="#day-${d.date.slice(-2)}"><span class="thumb">${art(d.art,"",d.t)}</span><span class="tx"><b>${esc(d.t)}</b><small class="one">${esc(dayLabel(d))}${f.length?" · "+esc(f.join(", ")):""}</small></span>${I.chev}</a></li>`}).join("")}</ul>`;
+ return o};
 /* UP NEXT as a Live Activity: one big number for what matters right now, a few facts, one button.
    Tap the card for the plan's event card; a flight row opens that arrival's card (with its flight card);
    the reservation row jumps to it in Bookings; Directions is the only thing that leaves the app. */
@@ -3402,6 +3449,7 @@ const laCard=(u,now)=>{const {x,e}=u,p=places[e.place],b=BK[e.booking],w=whereOf
  if(hn.length)rows.push(row("",CHK,esc(`${whoTxt(hn)} ${hn.length>1?"are":"is"} hosting`),"",0));
  return shell(`<div class="lahd"><span class="lai">${isMeal?DINE:I.dir}${esc(e.show||e.label)}</span><span>${e.at&&val!==esc(clock(e.at))?esc(clock(e.at)):""}</span></div>
  <div class="labig">${big(lab,val,cls)}${rl?big(rl,rv,rcls):""}</div>${rows.join("")}`,e)};
+const FEED=true;   // Today as a feed (v-180); false brings back the old one-day card
 const renderToday=now=>{
  const body=$("todayBody"),rb=$("routebox");let o="";
  // the route map always sits at the top of Today, with the day's plan below it
@@ -3409,10 +3457,11 @@ const renderToday=now=>{
  if(!me&&phase!=="after"&&(isStandalone()||store.get("dc-install-x",false)))o+=`<div class="card pad stay" style="margin-top:16px"><h3>Who are you?</h3><p class="note">Your leave-by times start from where you're staying${rsvpOn()?", and you can sit out plans":""}.</p>${whoGrid()}</div>`;
  if(phase==="during"){
   const x=days[todayIdx],nd=days[todayIdx+1],u=upNext(now);
+  if(FEED){if(u)o+=laCard(u,now);else o+=`<article class="card" data-hday="${x.date}" style="margin-top:16px">${dayHead(x,"")}${dayBody(x,true,now)}</article>`;o+=feedHtml(now,u)}else{
   if(u)o+=laCard(u,now);
   if(me)o+=pushCard()||tipCard()||photoTip();
   o+=`${u?`<div class="sh"><h2>Today</h2><span>${esc(dayLabel(x))}</span></div>`:""}<article class="card" data-hday="${x.date}"${u?"":` style="margin-top:16px"`}>${dayHead(x,"")}${dayBody(x,true,now)}</article>`;
-  if(nd){const first=nd.ev.find(e=>e.place||e.rsvp)||nd.ev[0];o+=`<div class="sh"><h2>Tomorrow</h2><span>${esc(dayLabel(nd))}</span></div><ul class="card list"><li><a class="row" href="#day-${nd.date.slice(-2)}" style="color:inherit;text-decoration:none;gap:12px"><span class="thumb">${art(nd.art,"",nd.t)}</span><span class="tx"><b>${esc(nd.t)}</b><small class="one">${esc(first?(first.at?clock(first.at):first.when)+" · "+first.label:"")}</small></span>${I.chev}</a></li></ul>`}
+  if(nd){const first=nd.ev.find(e=>e.place||e.rsvp)||nd.ev[0];o+=`<div class="sh"><h2>Tomorrow</h2><span>${esc(dayLabel(nd))}</span></div><ul class="card list"><li><a class="row" href="#day-${nd.date.slice(-2)}" style="color:inherit;text-decoration:none;gap:12px"><span class="thumb">${art(nd.art,"",nd.t)}</span><span class="tx"><b>${esc(nd.t)}</b><small class="one">${esc(first?(first.at?clock(first.at):first.when)+" · "+first.label:"")}</small></span>${I.chev}</a></li></ul>`}}
  }else if(phase==="before"){
   const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
   if(!standalone&&!store.get("dc-install-x",false))o+=`<div class="card tipk inst">${I.share}<div><b>Add it to your Home Screen</b><p>It opens like an app, works offline and can remind you when it's time to leave.</p><ol class="steps"><li>In Safari, tap <b>•••</b>, then ${I.share} <b>Share</b></li><li>Scroll down, tap <b>Add to Home Screen</b>, then <b>Add</b></li><li>Open <b>Denver Xmas</b> from your Home Screen</li></ol></div><button type="button" class="x" id="instx" aria-label="Not now"><span>×</span></button></div>`;
