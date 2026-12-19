@@ -647,6 +647,9 @@ a.fl::after,p .lnk::after{content:"";position:absolute;inset:-13px -6px}
 html.hasfab nav.tabs{width:min(calc(100% - 104px),370px);left:calc(14px + min(calc(100% - 104px),370px)/2)}
 @media(prefers-color-scheme:dark){.fab{box-shadow:0 10px 30px rgba(0,0,0,.45)}}
 .ffeed .ffr{gap:12px;cursor:default}.ffeed .ffr .chip{flex:none}.tall .tal.tap{cursor:pointer}.tall .tal .lch{color:var(--soft);font-size:1.2rem}
+.fab.pop{animation:fabPop .45s cubic-bezier(.3,1.6,.5,1)}@keyframes fabPop{0%{transform:scale(1)}30%{transform:scale(.8)}65%{transform:scale(1.14)}100%{transform:scale(1)}}
+.stink{position:fixed;z-index:52;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(120,180,40,.7),rgba(141,198,63,.4) 50%,rgba(141,198,63,0) 72%);animation:stink 1s ease-out both}
+@keyframes stink{0%{transform:scale(.4);opacity:0}20%{opacity:1}100%{transform:scale(14);opacity:0}}
 </style>
 </head>
 <body>
@@ -3466,9 +3469,13 @@ const fartSound=()=>{try{if(navigator.audioSession)navigator.audioSession.type="
 const hapTick=()=>{try{const l=document.createElement("label");l.setAttribute("aria-hidden","true");l.style.display="none";const c=document.createElement("input");c.type="checkbox";c.setAttribute("switch","");l.appendChild(c);document.head.appendChild(l);l.click();l.remove()}catch(e){}};
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 const buzz=()=>{if(!IOS&&navigator.vibrate){try{navigator.vibrate([25,35,45,35,70])}catch(e){}return}hapTick();setTimeout(hapTick,110);setTimeout(hapTick,220)};   // a "brrt": three quick ticks
+/* TAP FEEDBACK: the button squishes and a green stink cloud blooms out of it; the feed opens as it fades */
+const fartFx=()=>{const b=$("fab");if(!b)return 0;const r=b.getBoundingClientRect();b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop");
+ if(matchMedia("(prefers-reduced-motion: reduce)").matches)return 0;
+ const d=document.createElement("div");d.className="stink";d.setAttribute("aria-hidden","true");d.style.left=r.left+r.width/2+"px";d.style.top=r.top+r.height/2+"px";document.body.appendChild(d);setTimeout(()=>d.remove(),1200);return 650};
 let fartAt=0;
 const fartNow=()=>{if(!me){afterMe=fartNow;openWho();return}if(Date.now()-fartAt<1500)return;fartAt=Date.now();
- buzz();fartSound();const n=djRows("fc").length+1;djAdd(me,"fc");fabDraw();fartFeed(true);
+ buzz();fartSound();const n=djRows("fc").length+1;djAdd(me,"fc");fabDraw();setTimeout(()=>fartFeed(true),fartFx());
  try{fetch(PUSH_URL+"/fart",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:me,n})}).catch(()=>{})}catch(e){}};
 const fartFeed=fresh=>{closeMenu();const R=djRows("fc").slice().reverse(),mine=store.get("dc-fclast",null),undo=mine&&R[0]&&R[0].id===mine.id&&Date.now()-mine.t<5*6e4;
  const when=r=>r.date===djDay()?clock(r.at):`${(dayLabel(days.find(x=>x.date===r.date)||{})||"").replace(/ Dec /," Dec ")} · ${clock(r.at)}`;
