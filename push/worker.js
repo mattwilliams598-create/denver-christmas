@@ -49,7 +49,7 @@ const ROADS_VERSION = "v7";   // shown in /roads; change it whenever this road c
 const roadId = route => /US-?\s?40/i.test(route || "") ? "us40-berthoud" : /US-?\s?36/i.test(route || "") ? "us36-estes" : "";
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     TT_KEY = ttKey(env); KV = env.PUSH || null;
     const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET,POST,OPTIONS", "Access-Control-Allow-Headers": "Content-Type" };
     const out = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
@@ -60,6 +60,10 @@ export default {
       if (q.has("test")) return out(await flightTest(env, q.get("test"), q.get("date"), q.get("dir")));   // e.g. ?test=WN2931&date=2026-11-29&dir=in
       return out(await flightsReport(env, Date.now()));
     }
+    if (req.method === "GET" && path.endsWith("/flight")) {   // the app's Edit Flight: ?n=WN372&date=2026-12-17&dir=in
+      const q = new URL(req.url).searchParams;
+      return out(await flightCard(env, q.get("n"), q.get("date"), q.get("dir"), Date.now()));
+    }
     if (req.method === "GET" && path.endsWith("/drive")) {   // e.g. ?a=home&b=casa or ?a=airbnb&b=casa&depart=2026-12-18T10:15:00-07:00
       const q = new URL(req.url).searchParams, r = await driveReport(env, q.get("a"), q.get("b"), q.get("depart"));
       return out(r, r.status || 200);
@@ -69,6 +73,7 @@ export default {
       if (!okRef(q)) return out({ ok: false, error: "q should be a https link or an address" }, 400);
       try { return out({ ok: true, ...(await locate(q, TT_KEY, fetch, true)) }); } catch (e) { return out({ ok: false, error: String(e.message || e) }, 502); }
     }
+    if (req.method === "GET" && path.endsWith("/widget")) return out(await widgetReport());   // the iPhone Home Screen widget: the edited schedule, small
     if (req.method === "GET" && path.endsWith("/wx")) return out(await wxReport(env, { noCache: new URL(req.url).searchParams.has("fresh") }));
     if (req.method === "GET" && path.endsWith("/roads")) {
       const debug = new URL(req.url).searchParams.has("debug");
@@ -79,6 +84,20 @@ export default {
       if (path.endsWith("/key")) return out({ key: (await vapid(env)).pub });
       const subs = await listSubs(env);
       return out({ ok: true, app: "Denver Christmas notifications", phones: subs.length, people: [...new Set(subs.map(s => s.n))].sort() });
+    }
+    if (req.method === "POST" && path.endsWith("/fart")) {   // the app's fart button (v-172): tell everyone else who's signed up for notifications
+      if (!env.PUSH) return out({ ok: false }, 400);
+      let b = {}; try { b = JSON.parse(await req.text()); } catch (e) {}
+      const name = String(b.name || "").trim().slice(0, 40), n = Math.max(0, Math.min(9999, Math.floor(+b.n || 0)));
+      if (!/^[\p{L} .'’-]{1,40}$/u.test(name)) return out({ ok: false, error: "who?" }, 400);
+      const lk = "fart:last:" + name, last = +((await env.PUSH.get(lk)) || 0);
+      if (Date.now() - last < 15000) return out({ ok: true, sent: 0, skipped: "too soon" });   // one heads-up per person per 15 seconds
+      await env.PUSH.put(lk, String(Date.now()), { expirationTtl: 3600 });
+      const subs = (await listSubs(env)).filter(s => s.n && s.n !== name);
+      const m = { title: "💨 " + name + " farted", body: n ? `That's fart #${n} of the trip.` : "Consider yourself warned.", tag: "fart", url: SITE + "#info", ttl: 900, urgency: "normal" };
+      const job = Promise.all(subs.map(s => sendTo(env, s, m)));
+      if (ctx && ctx.waitUntil) { ctx.waitUntil(job); return out({ ok: true, sent: subs.length }); }
+      await job; return out({ ok: true, sent: subs.length });
     }
     if (req.method !== "POST" || !env.PUSH) return out({ ok: false }, 400);
     let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "bad json" }, 400); }
@@ -135,6 +154,7 @@ export async function run(env, now) {
   // the schedule as edited in the app (the sheet's Plans tab), so reminders follow changes
   const rs0 = await fetch(RSVP_URL + "?t=" + now).then(r => r.json()).catch(() => null);
   if (rs0 && rs0.plans) try { mergePlans(T.days || [], rs0.plans); } catch (e) {}
+  if (rs0 && rs0.plans) try { flightEdits(T, rs0.plans); } catch (e) {}   // flight numbers, times and pickups as edited in the app
   const STAY = rs0 && rs0.plans ? tripEdits(T, rs0.plans) : {};   // where a moved place to stay is now
   const st = JSON.parse((await env.PUSH.get("state")) || "{}");
   st.sent = st.sent || {}; st.fl = st.fl || {}; st.geo = st.geo || {};
@@ -216,7 +236,15 @@ export async function run(env, now) {
       }
     }
 
-    // 2. time to leave (regular plans and the airport run)
+    // 2. time to leave (regular plans and the airport run), only for each person's first plan of the day (Matt, Dec 14);
+    // later plans that day get no leave alert. Airport pickups (3) and flight updates (4) are unchanged.
+    const leaveOK = e => e.at && !e.who && (/^Leave for/i.test(e.label) || ((e.place || e.dir) && !(e.place && !e.drive)));
+    const firstFor = {};
+    for (const e of x.ev.filter(leaveOK).sort((a, b) => a.at.localeCompare(b.at))) {
+      const ns = /^Leave for/i.test(e.label) ? hereAt(x.date, e.at) : await goingTo(x, e);
+      for (const n of ns) if (!(n in firstFor)) firstFor[n] = e;
+    }
+    const firstOnly = (e, ns) => ns.filter(n => firstFor[n] === e);
     for (const e of x.ev) {
       if (!e.at || e.who) continue;
       const evT = at(x.date, e.at);
@@ -225,7 +253,8 @@ export async function run(env, now) {
         if (now >= lt - 12 * 6e4 && now < lt + 3 * 6e4) {
           await withGuests();
           const left = Math.max(0, Math.round((lt - now) / 6e4));
-          msgs.push({ id: "lv|" + x.date + "|" + e.label, pref: "leave", names: hereAt(x.date, e.at), title: e.label, body: left >= 2 ? `Out the door in ${left} min, at ${clock(e.at)}.` : `Time to head out. Safe travels!`, tag: "lv", url: SITE + "#today", ttl: 900, urgency: "high" });
+          const first = firstOnly(e, hereAt(x.date, e.at));
+          if (first.length) msgs.push({ id: "lv|" + x.date + "|" + e.label, pref: "leave", names: first, title: e.label, body: left >= 2 ? `Out the door in ${left} min, at ${clock(e.at)}.` : `Time to head out. Safe travels!`, tag: "lv", url: SITE + "#today", ttl: 900, urgency: "high" });
         }
         continue;
       }
@@ -233,7 +262,8 @@ export async function run(env, now) {
       if (!dest || (e.place && !e.drive)) continue;
       const buf = e.buf || 0;
       if (now > evT || now < evT - ((e.place ? e.drive : 90) + buf + 50) * 6e4) continue;   // only near the time
-      const going = await goingTo(x, e);
+      const going = firstOnly(e, await goingTo(x, e));
+      if (!going.length) continue;
       const groups = {};
       for (const n of going) { const o = e.from === "home" ? ((byName[n] && byName[n].stay) || "home") : e.from; (groups[o] = groups[o] || []).push(n); }
       for (const [o, names] of Object.entries(groups)) {
@@ -381,7 +411,7 @@ export async function flightsReport(env, now, T) {
     if (!saved.fa || saved.fa.month !== m) saved.fa = { month: m, used: 0 };
     saved.quota = { left: FA_BUDGET - saved.fa.used, limit: FA_BUDGET, cost: 1 };
   }
-  T = T || await tripData();
+  if (!T) { T = await tripData(); if (T) await flightEditsFor(T); }
   if (!T) return pub();
   const legs = {};
   for (const f of T.flights || []) {
@@ -461,7 +491,7 @@ async function lookUp(env, l, raw, saved) {
 async function lookUpFA(env, l, raw) {
   const num = String(l.fn).replace(/^[A-Z]{2}/, ""), want = at(l.date, l.hm || "12:00");
   const iso = t => new Date(t).toISOString().slice(0, 19) + "Z";
-  const url = `${FA}SWA${num}?ident_type=designator&start=${iso(want - 14 * 36e5)}&end=${iso(want + 6 * 36e5)}`;
+  const url = `${FA}SWA${num}?ident_type=designator&start=${iso(want - 14 * 36e5)}&end=${iso(Math.min(want + 6 * 36e5, Date.now() + 47 * 36e5))}`;
   const r = await fetch(url, { headers: { "x-apikey": env.FLIGHTAWARE_KEY, Accept: "application/json" } });
   if (!r.ok) { const t = await r.text().catch(() => ""); if (raw) return { error: "FlightAware answered " + r.status + " " + t.slice(0, 200) }; throw new Error("fa " + r.status); }
   const T = v => v ? Date.parse(v) : 0, hm = t => t ? local(t).hm : "";
@@ -491,6 +521,80 @@ async function lookUpFA(env, l, raw) {
   }
   const out = { status, sched, est, note };
   return raw ? { ...out, flightaware: { ident: f.ident, status: f.status, from: f.origin && f.origin.code_iata, to: f.destination && f.destination.code_iata, out: [f.scheduled_out, f.estimated_out, f.actual_out], off: [f.scheduled_off, f.estimated_off, f.actual_off], on: [f.scheduled_on, f.estimated_on, f.actual_on], in: [f.scheduled_in, f.estimated_in, f.actual_in] } } : out;
+}
+/* ---------- one flight for the app's Edit Flight card (app v-140) ----------
+   GET /flight?n=WN372&date=2026-12-17&dir=in -> {ok, fn, status, source, from: {iata, city, time, tz}, to: {iata, city, time, tz}}
+   "in" means it lands at DEN that day; "out" means it leaves DEN that day. Times are local to each airport (HH:MM).
+   FlightAware answers for flights up to 2 days ahead; past that, AeroDataBox if its key is set, or {ok: false, early: true}.
+   Answers are kept 10 minutes in Cloudflare's cache (2 if not found), and FlightAware lookups count against FA_BUDGET. */
+const tzAbbr = (t, tz) => { try { return new Intl.DateTimeFormat("en-US", { timeZone: tz, timeZoneName: "short" }).formatToParts(new Date(t)).find(p => p.type === "timeZoneName").value; } catch (e) { return ""; } };
+const hmIn = (t, tz) => { try { return new Intl.DateTimeFormat("en-GB", { timeZone: tz || "America/Denver", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(t)); } catch (e) { return local(t).hm; } };
+const statusOf = (dir, o) => {   // o: {cancelled, diverted, landed, departed, airborne, schedEnd, estEnd, now}
+  if (o.cancelled) return "Cancelled"; if (o.diverted) return "Diverted";
+  if (dir === "in" && o.landed) return "Landed";
+  if (dir === "out" && o.departed) return "Departed";
+  const late = o.schedEnd && o.estEnd ? Math.round((o.estEnd - o.schedEnd) / 6e4) : 0;
+  if (late >= 15) return `Delayed ${late} min`;
+  if (dir === "in" && o.airborne) return "En route";
+  return o.schedEnd && o.schedEnd - o.now > 864e5 ? "Scheduled" : "On time";
+};
+export async function flightCard(env, n, date, dir, now) {
+  const m = String(n || "").toUpperCase().replace(/SOUTHWEST|\s+/g, "").match(/^(WN)?(\d{1,4})$/);
+  if (!m || !/^\d{4}-\d{2}-\d{2}$/.test(date || "")) return { ok: false, error: "use ?n=WN372&date=2026-12-17&dir=in" };
+  dir = dir === "out" ? "out" : "in";
+  const num = m[2], fn = "WN" + num, key = new Request(`https://flcard.cache/v1/${fn}@${date}@${dir}`);
+  try { const c = await caches.default.match(key); if (c) return await c.json(); } catch (e) {}
+  const day0 = Date.parse(date + "T00:00:00-07:00"), faOk = !!env.FLIGHTAWARE_KEY && day0 - now < 2 * 864e5 && now - day0 < 10 * 864e5;
+  let r = null;
+  try {
+    if (faOk) r = await cardFA(env, num, fn, date, dir, day0, now);
+    if (r && !r.ok && env.AERODATABOX_KEY) r = null;   // FlightAware refused (e.g. 400) or found nothing yet: AeroDataBox instead
+    if (r) {}
+    else if (env.AERODATABOX_KEY) r = await cardADB(env, num, fn, date, dir, now);
+    else if (env.FLIGHTAWARE_KEY) r = { ok: false, fn, early: day0 > now };
+    else r = { ok: false, fn, error: "No flight data key is set" };
+  } catch (e) { r = { ok: false, fn, error: String(e.message || e) }; }
+  try { await caches.default.put(key, new Response(JSON.stringify(r), { headers: { "Cache-Control": "max-age=" + (r.ok ? 600 : 120) } })); } catch (e) {}
+  return r;
+}
+async function cardFA(env, num, fn, date, dir, day0, now) {
+  const kv = env.PUSH;   // count it against this month's FlightAware budget
+  if (kv) { try { const sv = JSON.parse((await kv.get("flights:live")) || "{}"), mo = local(now).date.slice(0, 7);
+    if (!sv.fa || sv.fa.month !== mo) sv.fa = { month: mo, used: 0 };
+    if (sv.fa.used >= FA_BUDGET) return { ok: false, fn, error: "This month's flight lookups are used up" };
+    sv.fa.used++; await kv.put("flights:live", JSON.stringify(sv)); } catch (e) {} }
+  const iso = t => new Date(t).toISOString().slice(0, 19) + "Z";
+  // FlightAware takes an end at most 2 days ahead of now (else it answers 400), so the window stops short of that
+  const res = await fetch(`${FA}SWA${num}?ident_type=designator&start=${iso(day0 - 14 * 36e5)}&end=${iso(Math.min(day0 + 24 * 36e5, now + 47 * 36e5))}`, { headers: { "x-apikey": env.FLIGHTAWARE_KEY, Accept: "application/json" } });
+  if (!res.ok) return { ok: false, fn, error: "FlightAware answered " + res.status };
+  const T = v => v ? Date.parse(v) : 0, den = a => a && /^(DEN|KDEN)$/.test(a.code_iata || a.code || "");
+  const endT = f => dir === "in" ? T(f.scheduled_in || f.scheduled_on) : T(f.scheduled_out || f.scheduled_off);
+  const list = ((await res.json()).flights || []).filter(f => den(dir === "in" ? f.destination : f.origin) && local(endT(f)).date === date);
+  if (!list.length) return { ok: false, fn };
+  const f = list.sort((a, b) => endT(a) - endT(b))[0], past = v => { const t = T(v); return t && t <= now + 6e4 ? t : 0; };
+  const o = f.origin || {}, d = f.destination || {}, depT = T(f.estimated_out || f.scheduled_out), arrT = T(f.estimated_in || f.scheduled_in);
+  const schedEnd = dir === "in" ? T(f.scheduled_in) : T(f.scheduled_out), estEnd = dir === "in" ? T(f.estimated_in || f.scheduled_in) : T(f.estimated_out || f.scheduled_out);
+  return { ok: true, fn, source: "FlightAware",
+    status: statusOf(dir, { cancelled: f.cancelled, diverted: f.diverted, landed: past(f.actual_on) || past(f.actual_in), departed: past(f.actual_out) || past(f.actual_off), airborne: past(f.actual_off) || past(f.actual_out), schedEnd, estEnd, now }),
+    from: { iata: o.code_iata || "", city: o.city || "", time: hmIn(depT, o.timezone), tz: tzAbbr(depT, o.timezone) },
+    to: { iata: d.code_iata || "", city: d.city || "", time: hmIn(arrT, d.timezone), tz: tzAbbr(arrT, d.timezone) } };
+}
+async function cardADB(env, num, fn, date, dir, now) {
+  const res = await fetch(`${ADB}WN${num}/${date}?dateLocalRole=Both&withAircraftImage=false&withLocation=false`,
+    { headers: { "X-RapidAPI-Key": env.AERODATABOX_KEY, "X-RapidAPI-Host": "aerodatabox.p.rapidapi.com", Accept: "application/json" } });
+  if (res.status === 204) return { ok: false, fn };
+  if (!res.ok) return { ok: false, fn, error: "AeroDataBox answered " + res.status };
+  const den = e => e && e.airport && (e.airport.iata === "DEN" || e.airport.icao === "KDEN");
+  const list = (await res.json() || []).filter(f => den(dir === "in" ? f.arrival : f.departure));
+  if (!list.length) return { ok: false, fn };
+  const f = list[0], dp = f.departure || {}, ar = f.arrival || {}, a = dp.airport || {}, b = ar.airport || {};
+  const loc = (e, k) => { const v = e[k + "Time"] && e[k + "Time"].local; return v ? String(v).slice(11, 16) : ""; };
+  const depT = tOf(dp, "revised") || tOf(dp, "scheduled"), arrT = tOf(ar, "revised") || tOf(ar, "predicted") || tOf(ar, "scheduled");
+  const s = String(f.status || ""), schedEnd = dir === "in" ? tOf(ar, "scheduled") : tOf(dp, "scheduled"), estEnd = dir === "in" ? arrT : depT;
+  return { ok: true, fn, source: "AeroDataBox",
+    status: statusOf(dir, { cancelled: /cancel/i.test(s), diverted: /divert/i.test(s), landed: /arrived|landed/i.test(s), departed: /departed|enroute|approaching|arrived|landed/i.test(s), airborne: /departed|enroute|approaching/i.test(s), schedEnd, estEnd, now }),
+    from: { iata: a.iata || "", city: a.municipalityName || a.shortName || "", time: loc(dp, "revised") || loc(dp, "scheduled") || (depT ? hmIn(depT, a.timeZone) : ""), tz: depT ? tzAbbr(depT, a.timeZone) : "" },
+    to: { iata: b.iata || "", city: b.municipalityName || b.shortName || "", time: loc(ar, "revised") || loc(ar, "predicted") || loc(ar, "scheduled") || (arrT ? hmIn(arrT, b.timeZone) : ""), tz: arrT ? tzAbbr(arrT, b.timeZone) : "" } };
 }
 // AeroDataBox times: {scheduledTime: {utc: "2026-12-18 02:30Z", local: ...}} (or the older scheduledTimeUtc)
 const tOf = (e, kind) => { if (!e) return 0; const v = (e[kind + "Time"] && e[kind + "Time"].utc) || e[kind + "TimeUtc"]; const t = v ? Date.parse(String(v).replace(" ", "T")) : 0; return isNaN(t) ? 0 : t; };
@@ -935,9 +1039,66 @@ export const mergePlans=(days,PL)=>{planBase(days);const by={};for(const x of da
  for(const x of days)x.ev.sort((a,b)=>a.pos-b.pos)};
 
 /* ---------- trip data, read from the live app ---------- */
-async function tripData() {
+// EDIT FLIGHT (app v-134): a person's flight as the family changed it in the app, kept in the sheet's Plans tab as
+// "<date>|#fl-in:<who>" (arriving) or "<date>|#fl-out:<who>" (flying home): {label: "WN1234", at: "20:15", note: pickup}.
+// The same rule as the app's applyFlights, so flight updates and pickup reminders follow a changed flight number.
+const flSlug = w => String(w).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+export function flightEdits(T, PL) {
+  for (const f of T.flights || []) {
+    const i = f.inDate && PL[f.inDate + "|#fl-in:" + flSlug(f.who)], o = f.outDate && PL[f.outDate + "|#fl-out:" + flSlug(f.who)];
+    if (i && !i.del) { if (i.label) f.inFlight = i.label; if (i.at) f.inAt = i.at; if (i.note) f.pickup = i.note; }
+    if (o && !o.del) { if (o.label) f.outFlight = o.label; if (o.at) f.outAt = o.at; }
+  }
+  return T;
+}
+// for GET /flights (which has no Plans tab at hand): the flight edits, kept 5 minutes in Cloudflare's cache
+async function flightEditsFor(T) {
+  const key = new Request("https://fledits.cache/v1");
+  let PL = null;
+  try { const c = await caches.default.match(key); if (c) PL = await c.json(); } catch (e) {}
+  if (!PL) {
+    const rs = await fetch(RSVP_URL + "?t=" + Date.now()).then(r => r.json()).catch(() => null);
+    if (!rs) return T;
+    PL = {}; for (const id in rs.plans || {}) if (id.includes("|#fl-")) PL[id] = rs.plans[id];
+    try { await caches.default.put(key, new Response(JSON.stringify(PL), { headers: { "Cache-Control": "max-age=300" } })); } catch (e) {}
+  }
+  return flightEdits(T, PL);
+}
+// GET /widget: the schedule as the family edited it, in a small shape for the Home Screen widget.
+// {start: when the first plane lands ("2026-12-17T19:19", Denver time), days: [{date, t, ev: [{at, when, label}]}]}. Kept 5 minutes.
+export async function widgetReport(fetchFn = fetch, useCache = true) {
+  const key = new Request("https://widget.cache/v1");
+  if (useCache) try { const c = await caches.default.match(key); if (c) return await c.json(); } catch (e) {}
+  const T = await tripData(fetchFn);
+  if (!T) return { ok: false, error: "trip data unavailable" };
+  const rs = await fetchFn(RSVP_URL + "?t=" + Date.now()).then(r => r.json()).catch(() => null);
+  const PL = (rs && rs.plans) || {}, DIN = (rs && rs.dinners) || {};
+  for (const x of T.days || []) if (x.hostNight && !x.ev.some(e => e.dinner)) x.ev.push({ label: "Dinner", when: "Evening", dinner: 1 });   // as the app adds them
+  try { mergePlans(T.days || [], PL); } catch (e) {}
+  for (const x of T.days || []) {   // the dinner's name and time as the app shows them (who hosts, a title set in edit mode)
+    for (const e of x.ev || []) {
+      if (!e.dinner) continue;
+      const d = DIN[x.date], po = PL[e.id] || {}, tl = po.label && !po.del ? po.label : "";
+      e.label = tl || (d && d.host ? (d.plan === "out" ? (d.what ? (/^dinner\b/i.test(d.what) ? d.what : "Dinner at " + d.what) : "Dinner out") : "Dinner at the house") : x.dinTitle || "Dinner");
+      if (d && /^\d\d:\d\d$/.test(d.at || "")) e.at = d.at;
+    }
+    const ix = [], tm = []; (x.ev || []).forEach((e, i) => { if (e.at) { ix.push(i); tm.push(e); } });   // the app's timeSort
+    tm.sort((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : 0); ix.forEach((i, k) => { x.ev[i] = tm[k]; });
+  }
+  try { flightEdits(T, PL); } catch (e) {}
+  let start = "";
+  for (const f of T.flights || []) if (f.inDate && f.inAt) { const s = f.inDate + "T" + f.inAt; if (!start || s < start) start = s; }
+  const days = (T.days || []).map(x => {
+    const d = PL[x.date + "|#day"], t = (d && !d.del && d.label) || x.t;
+    return { date: x.date, t, ev: (x.ev || []).map(e => ({ at: e.at || "", when: e.when || "", label: String(e.label || "").slice(0, 60) })) };
+  });
+  const r = { ok: true, start, days };
+  if (useCache) try { await caches.default.put(key, new Response(JSON.stringify(r), { headers: { "Cache-Control": "max-age=300" } })); } catch (e) {}
+  return r;
+}
+async function tripData(fetchFn = fetch) {
   try {
-    const html = await (await fetch(SITE + "index.html?t=" + Date.now(), { cf: { cacheTtl: 60 } })).text();
+    const html = await (await fetchFn(SITE + "index.html?t=" + Date.now(), { cf: { cacheTtl: 60 } })).text();
     const m = html.match(/<script type="application\/json" id="trip">([\s\S]*?)<\/script>/);
     return m ? JSON.parse(m[1]) : null;
   } catch (e) { return null; }

@@ -640,6 +640,13 @@ a.fl::after,p .lnk::after{content:"";position:absolute;inset:-13px -6px}
 .djplus.sm{width:44px;height:44px;font-size:.941rem}
 .tall .row.tal{gap:14px;align-items:center;cursor:default}.tall .tn{flex:none;min-width:40px;font-size:1.765rem;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}
 .tall .tal .tx b{font-weight:400}.tall .tal .tx small{font-size:.882rem}.tall .talun{border:0;background:none;padding:0;color:var(--tint);font:inherit;font-weight:600;cursor:pointer}
+.fab{position:fixed;z-index:51;right:14px;bottom:max(calc(env(safe-area-inset-bottom) - 12px),10px);width:62px;height:62px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;
+ color:#fff;background:var(--tintfill);box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 10px 30px rgba(0,0,0,.2);transition:transform .15s}.fab:focus:not(:focus-visible){outline:none}
+.fab svg{width:28px;height:28px}.fab:active{transform:scale(.9)}
+.fab .fabn{position:absolute;top:-3px;right:-3px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#fff;color:var(--tint);box-shadow:0 1px 4px rgba(0,0,0,.25);font-size:12px;font-weight:700;line-height:22px;font-variant-numeric:tabular-nums}
+html.hasfab nav.tabs{width:min(calc(100% - 104px),370px);left:calc(14px + min(calc(100% - 104px),370px)/2)}
+@media(prefers-color-scheme:dark){.fab{box-shadow:0 10px 30px rgba(0,0,0,.45)}}
+.ffeed .ffr{gap:12px;cursor:default}.ffeed .ffr .chip{flex:none}.tall .tal.tap{cursor:pointer}.tall .tal .lch{color:var(--soft);font-size:1.2rem}
 </style>
 </head>
 <body>
@@ -1990,7 +1997,7 @@ const destOf=e=>e.place||e.dir||"";
 const drvKey=(o,x,e)=>stRef(o)+"|"+x.date+"|"+e.at+(e.place?"":"|"+e.dir);
 const estDrive=(x,e)=>{const o=origin(e);if(o===e.from&&stRef(o)===o)return e.drive;const v=DRV[drvKey(o,x,e)];return v==null?e.drive:Math.max(1,e.drive+v)};
 let DRAG=null,DRAGRR=0;
-const rerender=()=>{window.__drawn=Date.now();if(DRAG){DRAGRR=1;return}applyPlans();applyEdits();applyDin();const now=new Date();renderToday(now);renderWeek(now);renderBookings();renderInfo()};
+const rerender=()=>{window.__drawn=Date.now();if(DRAG){DRAGRR=1;return}applyPlans();applyEdits();applyDin();const now=new Date();renderToday(now);renderWeek(now);renderBookings();renderInfo();fabDraw()};
 const setStay=st=>{if(st===myStay)return;myStay=st;store.set("dc-stay",myStay);for(const k in LIVE_DRIVE)delete LIVE_DRIVE[k];trafficT=0;estimateStay();refreshTraffic()};
 
 /* WHO'S GOING: everyone counts as going to each plan once they've arrived; people tap a plan to sit it out.
@@ -2826,9 +2833,11 @@ document.addEventListener("click",ev=>{const t=ev.target;
  if(t.closest("[data-join]")){openJoin();return}
  const js=t.closest("[data-jstay]");if(js){joinStay=js.dataset.jstay;document.querySelectorAll("[data-jstay]").forEach(b=>b.setAttribute("aria-checked",b===js));$("jnErr").textContent="";return}
  if(t.closest("[data-joinsave]")){saveJoin();return}
- {const ta=t.closest("[data-taladd]");if(ta){closeMenu();const k=ta.dataset.taladd;if(k==="dj")djWho();else djAdd(k==="fc"?"Jared":"Campbell",k);return}}
- const djw=t.closest("[data-djwho]");if(djw){closeSheet();djAdd(djw.dataset.djwho);return}
- {const u=t.closest("[data-djundo]");if(u){const k=u.dataset.djundo||"dj",m=store.get("dc-"+k+"last",null);if(m){store.set("dc-"+k+"last",null);planOp(m.id,null)}return}}
+ if(t.closest("#fab")){fartNow();return}
+ if(t.closest("[data-fartfeed]")){fartFeed(false);return}
+ {const ta=t.closest("[data-taladd]");if(ta){closeMenu();const k=ta.dataset.taladd;const T=TALS.find(q=>q.k===k);if(T&&T.who)djWho(k);else djAdd(k==="fc"?me:"Campbell",k);return}}
+ const djw=t.closest("[data-djwho]");if(djw){closeSheet();djAdd(djw.dataset.djwho,djw.dataset.k||"dj");return}
+ {const u=t.closest("[data-djundo]");if(u){const k=u.dataset.djundo||"dj",m=store.get("dc-"+k+"last",null);if(m){store.set("dc-"+k+"last",null);planOp(m.id,null)}if(u.closest("#sheet"))closeSheet();if(k==="fc")fabDraw();return}}
  const dc=t.closest("[data-dclaim]");if(dc){openDinner(dc.dataset.dclaim);return}
  const dp=t.closest("[data-dplan]");if(dp&&DF){DF.plan=dp.dataset.dplan;document.querySelectorAll("[data-dplan]").forEach(b=>b.setAttribute("aria-checked",b===dp));$("dHome").hidden=DF.plan!=="home";$("dOut").hidden=DF.plan!=="out";return}
  const dO=t.closest("[data-dopt]");if(dO&&DF){DF.where=+dO.dataset.dopt;document.querySelectorAll("[data-dopt]").forEach(b=>b.setAttribute("aria-checked",b===dO));$("dErr").textContent="";
@@ -3426,15 +3435,45 @@ const djAdd=(who,k="dj")=>{if(!me){afterMe=()=>djAdd(who,k);openWho();return}
  planOp(id,{label:who||"",note:"by "+me,at:nowHM(),date:djDay()});if(navigator.vibrate)navigator.vibrate(10)};
 /* COUNTERS: terrible dad jokes, Jared's farts and Campbell's blowouts in one card, a +1 on each row.
    Each tap is its own "<date>|#dj|fc|bo:<letters>" row in the Plans tab; Undo takes back only your own last one (5 min) */
-const TALS=[{k:"dj",undo:"Undo dad joke",menu:"Terrible dad joke",one:"Terrible joke",many:"Terrible jokes"},{k:"fc",undo:"Undo Jared’s fart",menu:"Jared farted",one:"Jared’s fart",many:"Jared’s farts"},{k:"bo",undo:"Undo Campbell’s blowout",menu:"Campbell blowout",one:"Campbell’s blowout",many:"Campbell’s blowouts"}];
+const TALS=[{k:"dj",who:true,undo:"Undo dad joke",menu:"Terrible dad joke",one:"Terrible joke",many:"Terrible jokes"},{k:"fc",who:true,feed:true,undo:"Undo fart",menu:"Fart",one:"Fart",many:"Farts"},{k:"bo",undo:"Undo Campbell’s blowout",menu:"Campbell blowout",one:"Campbell’s blowout",many:"Campbell’s blowouts"}];
 const talInfo=t=>{const R=djRows(t.k),n=R.length,today=R.filter(r=>r.date===djDay()).length,last=R[R.length-1],mine=store.get("dc-"+t.k+"last",null);
- let lead="";if(t.k==="dj"){const c={};for(const r of R)if(r.who)c[r.who]=(c[r.who]||0)+1;const top=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];if(top)lead=`${dn(top[0])} leads with ${top[1]}`}
- const foot=n?[today?`${today} today`:"",`Last one ${clock(last.at)}${last.date!==djDay()?" "+dayLabel(days.find(x=>x.date===last.date)||{}):""}${t.k==="dj"&&last.who?", "+dn(last.who):""}`].filter(Boolean).join(" · "):"None yet";
+ let lead="";if(t.who){const c={};for(const r of R)if(r.who)c[r.who]=(c[r.who]||0)+1;const top=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];if(top)lead=`${dn(top[0])} leads with ${top[1]}`}
+ const foot=n?[today?`${today} today`:"",`Last one ${clock(last.at)}${last.date!==djDay()?" "+dayLabel(days.find(x=>x.date===last.date)||{}):""}${t.who&&last.who?", "+dn(last.who):""}`].filter(Boolean).join(" · "):"None yet";
  return {n,foot,lead,undo:mine&&Date.now()-mine.t<5*6e4&&R.some(r=>r.id===mine.id)}};
-const talSection=()=>{const rows=TALS.map(t=>{const I2=talInfo(t);return `<li class="row tal"><b class="tn">${I2.n}</b><span class="tx"><b>${I2.n===1?t.one:t.many}</b><small>${esc(I2.foot)}${I2.lead?`<br>${esc(I2.lead)}`:""}${I2.undo?` · <button type="button" class="talun" data-djundo="${t.k}">Undo</button>`:""}</small></span><button type="button" class="djplus sm" data-taladd="${t.k}" aria-label="Add one: ${escA(t.menu)}. ${I2.n} so far">+1</button></li>`}).join("");
+const talSection=()=>{queueMicrotask(()=>typeof fabDraw=="function"&&fabDraw());const rows=TALS.map(t=>{const I2=talInfo(t);return `<li class="row tal${t.feed?" tap":""}"${t.feed?` data-fartfeed role="button" tabindex="0" aria-label="${escA(I2.n+" farts. See who")}"`:""}><b class="tn">${I2.n}</b><span class="tx"><b>${I2.n===1?t.one:t.many}</b><small>${esc(I2.foot)}${I2.lead?`<br>${esc(I2.lead)}`:""}${I2.undo&&!t.feed?` · <button type="button" class="talun" data-djundo="${t.k}">Undo</button>`:""}</small></span>${t.feed?`<span class="lch" aria-hidden="true">›</span>`:`<button type="button" class="djplus sm" data-taladd="${t.k}" aria-label="Add one: ${escA(t.menu)}. ${I2.n} so far">+1</button>`}</li>`}).join("");
  return `<div class="sh"><h2>Counters</h2></div><ul class="card list tall">${rows}</ul>`};
-const djWho=()=>{closeMenu();if(!me){afterMe=djWho;openWho();return}
- showSheet(`<div class="pad isheet" data-bartitle="Who told it?"><h2 class="fh" id="sheetT">Who told it?</h2><p class="secsub" style="margin:2px 2px 12px">Their name goes on the leaderboard.</p><div class="card sq" style="margin:0">${people.map(p=>`<button type="button" data-djwho="${escA(p.name)}">${av(p.name,56)}<b>${esc(dn(p.name))}</b></button>`).join("")}</div><button type="button" class="chip" data-djwho="" style="margin:14px auto 0;display:flex">Not sure</button></div>`)};
+/* FART BUTTON: the glass button beside the tab bar, on every tab. A tap means "I just farted": it adds yours to the shared count
+   ("<date>|#fc:<letters>" in the Plans tab, labelled with your name), plays a made-up fart sound, gives a haptic tick, tells everyone else
+   through the Worker's /fart, and opens the feed of who farted when (newest first) with Undo for yours */
+const PUFF='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8.5h10.5a2.75 2.75 0 1 0-2.6-3.6"/><path d="M3 12.5h15.5a2.75 2.75 0 1 1-2.6 3.6"/><path d="M3 16.5h6.5"/></svg>';
+const fabDraw=()=>{let b=$("fab");if(!b){b=document.createElement("button");b.id="fab";b.type="button";b.className="fab";document.body.appendChild(b);document.documentElement.classList.add("hasfab")}
+ const n=djRows("fc").length;b.innerHTML=`${PUFF}${n?`<span class="fabn">${n}</span>`:""}`;b.setAttribute("aria-label",`I farted. ${n} so far`)};
+let FAC=null;
+const fartSound=()=>{try{if(navigator.audioSession)navigator.audioSession.type="ambient";   // ambient: the silent switch mutes it
+ FAC=FAC||new(window.AudioContext||window.webkitAudioContext)();if(FAC.state==="suspended")FAC.resume();
+ const A=FAC,t=A.currentTime+.01,d=.35+Math.random()*.5,f0=62+Math.random()*48,out=A.createGain();out.gain.value=.9;out.connect(A.destination);
+ const o=A.createOscillator();o.type="sawtooth";o.frequency.setValueAtTime(f0*1.3,t);o.frequency.exponentialRampToValueAtTime(f0*.65,t+d);
+ const lfo=A.createOscillator(),lg=A.createGain();lfo.frequency.value=16+Math.random()*16;lg.gain.value=f0*.4;lfo.connect(lg);lg.connect(o.frequency);
+ const lp=A.createBiquadFilter();lp.type="lowpass";lp.frequency.value=650;lp.Q.value=5;
+ const g=A.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.6,t+.025);g.gain.setValueAtTime(.6,t+d*.55);g.gain.exponentialRampToValueAtTime(.001,t+d);
+ const am=A.createOscillator(),ag=A.createGain();am.frequency.value=9+Math.random()*9;ag.gain.value=.22;am.connect(ag);ag.connect(g.gain);
+ const nb=A.createBuffer(1,Math.ceil(A.sampleRate*d),A.sampleRate),ch=nb.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=Math.random()*2-1;
+ const ns=A.createBufferSource();ns.buffer=nb;const bp=A.createBiquadFilter();bp.type="bandpass";bp.frequency.value=260;bp.Q.value=1.2;const ng=A.createGain();ng.gain.value=.18;
+ o.connect(lp);lp.connect(g);ns.connect(bp);bp.connect(ng);ng.connect(g);g.connect(out);
+ [o,lfo,am].forEach(x=>{x.start(t);x.stop(t+d+.05)});ns.start(t);ns.stop(t+d)}catch(e){}};
+const buzz=()=>{try{if(navigator.vibrate&&navigator.vibrate([25,35,45,35,70]))return;   // Android; iPhones ignore vibrate()
+ let l=$("hapt");if(!l){l=document.createElement("label");l.id="hapt";l.setAttribute("aria-hidden","true");l.style.cssText="position:fixed;left:-200px;top:0;opacity:0;pointer-events:none";l.innerHTML='<input type="checkbox" switch tabindex="-1">';document.body.appendChild(l)}
+ l.click();setTimeout(()=>l.click(),110)}catch(e){}};   // iOS 18: toggling a switch gives a system haptic, even on silent
+let fartAt=0;
+const fartNow=()=>{if(!me){afterMe=fartNow;openWho();return}if(Date.now()-fartAt<1500)return;fartAt=Date.now();
+ fartSound();buzz();const n=djRows("fc").length+1;djAdd(me,"fc");fabDraw();fartFeed(true);
+ try{fetch(PUSH_URL+"/fart",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:me,n})}).catch(()=>{})}catch(e){}};
+const fartFeed=fresh=>{closeMenu();const R=djRows("fc").slice().reverse(),mine=store.get("dc-fclast",null),undo=mine&&R[0]&&R[0].id===mine.id&&Date.now()-mine.t<5*6e4;
+ const when=r=>r.date===djDay()?clock(r.at):`${(dayLabel(days.find(x=>x.date===r.date)||{})||"").replace(/ Dec /," Dec ")} · ${clock(r.at)}`;
+ const rows=R.slice(0,60).map((r,i)=>{const you=r.who===me,now=i===0&&undo;return `<li class="row ffr">${av(r.who||"?",36)}<span class="tx"><b>${you?"You":esc(dn(r.who||"Someone"))}</b><small>${now&&Date.now()-mine.t<6e4?"Just now":esc(when(r))}</small></span>${now?`<button type="button" class="chip" data-djundo="fc">Undo</button>`:""}</li>`}).join("");
+ showSheet(`<div class="pad isheet" data-bartitle="Farts"><h2 class="fh" id="sheetT">Farts</h2><p class="secsub" style="margin:2px 2px 12px">${R.length} so far${fresh?", and now everyone knows":""}</p>${R.length?`<ul class="card list ffeed" style="margin:0">${rows}</ul>`:`<p class="secsub">None yet. Tap the button beside the tabs when it happens.</p>`}</div>`)};
+const djWho=(k="dj")=>{closeMenu();if(!me){afterMe=()=>djWho(k);openWho();return}const q=k==="dj"?"Who told it?":"Who was it?";
+ showSheet(`<div class="pad isheet" data-bartitle="${q}"><h2 class="fh" id="sheetT">${q}</h2><p class="secsub" style="margin:2px 2px 12px">Their name goes on the leaderboard.</p><div class="card sq" style="margin:0">${people.map(p=>`<button type="button" data-djwho="${escA(p.name)}" data-k="${k}">${av(p.name,56)}<b>${esc(dn(p.name))}</b></button>`).join("")}</div><button type="button" class="chip" data-djwho="" data-k="${k}" style="margin:14px auto 0;display:flex">Not sure</button></div>`)};
 /* INFO */
 const renderInfo=()=>{
  let o="";
