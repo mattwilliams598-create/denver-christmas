@@ -2901,7 +2901,7 @@ document.addEventListener("click",ev=>{const t=ev.target;
  if(t.closest("[data-fartfeed]")){fartFeed(false);return}
  {const ta=t.closest("[data-taladd]");if(ta){closeMenu();const k=ta.dataset.taladd;const T=TALS.find(q=>q.k===k);if(T&&T.who)djWho(k);else djAdd(k==="fc"?me:"Campbell",k);return}}
  const djw=t.closest("[data-djwho]");if(djw){closeSheet();djAdd(djw.dataset.djwho,djw.dataset.k||"dj");return}
- {const u=t.closest("[data-djundo]");if(u){const k=u.dataset.djundo||"dj",m=store.get("dc-"+k+"last",null);if(m){store.set("dc-"+k+"last",null);planOp(m.id,null)}if(u.closest("#fpage")){fabDraw();fartFeed(false);return}if(u.closest("#sheet"))closeSheet();if(k==="fc")fabDraw();return}}
+ {const u=t.closest("[data-djundo]");if(u){const k=u.dataset.djundo||"dj",m=store.get("dc-"+k+"last",null);if(m){store.set("dc-"+k+"last",null);if(k==="fc"&&/^fc:/.test(m.id))fartUndo(m.id.slice(3));else planOp(m.id,null)}if(u.closest("#fpage")){fabDraw();fartFeed(false);return}if(u.closest("#sheet"))closeSheet();if(k==="fc")fabDraw();return}}
  const dc=t.closest("[data-dclaim]");if(dc){openDinner(dc.dataset.dclaim);return}
  const dp=t.closest("[data-dplan]");if(dp&&DF){DF.plan=dp.dataset.dplan;document.querySelectorAll("[data-dplan]").forEach(b=>b.setAttribute("aria-checked",b===dp));$("dHome").hidden=DF.plan!=="home";$("dOut").hidden=DF.plan!=="out";return}
  const dO=t.closest("[data-dopt]");if(dO&&DF){DF.where=+dO.dataset.dopt;document.querySelectorAll("[data-dopt]").forEach(b=>b.setAttribute("aria-checked",b===dO));$("dErr").textContent="";
@@ -3530,8 +3530,36 @@ const renderPack=()=>{
 
 /* DAD JOKES: an eye-roll counter anyone can +1. Each groan is its own row in the Plans tab ("<date>|#dj:<letters>"),
    so two people tapping at the same moment both count, and taking one back only takes back that one. */
-const djRows=(k="dj")=>{const P=effPlans(),o=[],re=new RegExp("^(2026-12-\\d\\d)\\|#"+k+":");for(const id in P){const m=id.match(re);if(m&&P[id]&&!P[id].del)o.push({id,date:m[1],at:P[id].at||"",who:P[id].label||"",by:String(P[id].note||"").replace(/^by /,"")})}
+const djRows=(k="dj",sheet)=>{if(k==="fc"&&FARTS&&!sheet)return fartRowsAll();const P=effPlans(),o=[],re=new RegExp("^(2026-12-\\d\\d)\\|#"+k+":");for(const id in P){const m=id.match(re);if(m&&P[id]&&!P[id].del)o.push({id,date:m[1],at:P[id].at||"",who:P[id].label||"",by:String(P[id].note||"").replace(/^by /,"")})}
  return o.sort((a,b)=>(a.date+a.at).localeCompare(b.date+b.at))};
+/* FARTS live on the notifications server (Cloudflare D1) since v-181: a tap is ONE request that saves it, counts it and tells everyone,
+   so the log and the notification's number always agree. FARTS = the server's list (kept for offline), FARTQ = taps not yet confirmed
+   (sent again until they are), FARTGONE = undos not yet confirmed. The sheet's old "#fc:" rows are moved over once, then left alone. */
+let FARTS=store.get("dc-farts",null),FARTQ=store.get("dc-fartq",[]),FARTGONE=store.get("dc-fartgone",[]),FARTFLY=new Set(),FARTMIG=false;
+const hmOf=d=>new Intl.DateTimeFormat("en-GB",{timeZone:"America/Denver",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(d);
+const fartRowsAll=()=>{const seen=new Set(),o=[];const add=(id,name,ts)=>{if(seen.has(id)||FARTGONE.includes(id))return;seen.add(id);const d=new Date(ts);o.push({id:"fc:"+id,fid:id,date:ymd(d),at:hmOf(d),who:name,by:name,ts})};
+ FARTS.farts.forEach(f=>add(f.id,f.name,f.ts));FARTQ.forEach(q=>add(q.id,q.name,q.t));return o.sort((a,b)=>a.ts-b.ts)};
+let fpFresh=false;
+const fartSet=j=>{if(!j||!Array.isArray(j.farts))return;const was=FARTS?FARTS.n:-1;FARTS={n:j.n,farts:j.farts};store.set("dc-farts",FARTS);
+ const ids=new Set(j.farts.map(f=>f.id));FARTQ=FARTQ.filter(q=>!ids.has(q.id));store.set("dc-fartq",FARTQ);
+ FARTGONE=FARTGONE.filter(id=>ids.has(id)||FARTQ.some(q=>q.id===id)||FARTFLY.has(id));store.set("dc-fartgone",FARTGONE);
+ fartMigrate();
+ if(typeof fabDraw=="function")fabDraw();if(sheetOpen&&$("fpage"))fartFeed(fpFresh);else if(was!==FARTS.n&&location.hash==="#info"&&!sheetOpen)keepPlace(rerender)};
+const fartPost=(path,body,key)=>{if(FARTFLY.has(key))return;FARTFLY.add(key);
+ fetch(PUSH_URL+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(r=>r.ok?r.json():null).then(j=>{FARTFLY.delete(key);if(j&&j.ok)fartSet(j)}).catch(()=>FARTFLY.delete(key))};
+const fartSend=()=>{FARTQ.forEach(q=>fartPost("/fart",{name:q.name,id:q.id,t:q.t,quiet:q.quiet||Date.now()-q.t>6e5},q.id));
+ FARTGONE.forEach(id=>{if(!FARTQ.some(q=>q.id===id))fartPost("/fart/undo",{name:me,id},"u:"+id)})};
+let fartPulled=0;
+const fartPull=(force)=>{if(!force&&Date.now()-fartPulled<15000)return;fartPulled=Date.now();
+ fetch(PUSH_URL+"/farts",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.ok)fartSet(j);fartSend()}).catch(()=>{})};
+// once the server's list is in: any "#fc:" rows from the sheet (or still waiting on this phone to reach it) that the server hasn't got are sent over quietly
+const fartMigrate=()=>{if(FARTMIG||!FARTS)return;FARTMIG=true;const have=new Set(FARTS.farts.map(f=>f.id).concat(FARTQ.map(q=>q.id)));
+ for(const r of djRows("fc",true)){const id=r.id.split("#fc:")[1];if(!id||have.has(id)||!/^[a-z0-9]{4,16}$/.test(id))continue;have.add(id);FARTQ.push({id,name:r.who||"Someone",t:+at(r.date,r.at||"12:00"),quiet:true})}
+ store.set("dc-fartq",FARTQ);
+ const before=PLANP.length;PLANP=PLANP.filter(q=>!/\|#fc:/.test(q.id));if(PLANP.length!==before){store.set("dc-planp",PLANP);if(PLANP.length)sendPlans()}   // no more fart rows clogging the sheet queue
+ fartSend()};
+const fartUndo=fid=>{const qi=FARTQ.findIndex(q=>q.id===fid);if(qi>=0&&!FARTFLY.has(fid)){FARTQ.splice(qi,1);store.set("dc-fartq",FARTQ);return}
+ if(!FARTGONE.includes(fid)){FARTGONE.push(fid);store.set("dc-fartgone",FARTGONE)}fartPost("/fart/undo",{name:me,id:fid},"u:"+fid)};
 const djDay=()=>{const d=ymd(new Date());return /^2026-12-\d\d$/.test(d)?d:"2026-12-17"};
 const djAdd=(who,k="dj")=>{if(!me){afterMe=()=>djAdd(who,k);openWho();return}
  const id=djDay()+"|#"+k+":"+Math.random().toString(36).slice(2,10);store.set("dc-"+k+"last",{id,t:Date.now()});
@@ -3588,10 +3616,12 @@ const fartFx=(n=1)=>{const b=(sheetOpen&&$("fbig"))||$("fab");if(!b)return 0;con
  setTimeout(()=>made.forEach(d=>d.remove()),(dur+1)*1000);return Math.round(800+lv*250)};
 let fartAt=0;
 const fartNow=()=>{if(!me){afterMe=fartNow;openWho();return}if(Date.now()-fartAt<1500)return;fartAt=Date.now();
- buzz();fartSound();const n=djRows("fc").length+1;djAdd(me,"fc");fabDraw();setTimeout(()=>fartFeed(true),fartFx(n));
- try{fetch(PUSH_URL+"/fart",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:me,n})}).catch(()=>{})}catch(e){}};
+ buzz();fartSound();let id="";while(id.length<8)id+=Math.random().toString(36).slice(2);id=id.slice(0,8);
+ FARTQ.push({id,name:me,t:Date.now()});store.set("dc-fartq",FARTQ);store.set("dc-fclast",{id:"fc:"+id,t:Date.now()});
+ if(!FARTS){FARTS={n:0,farts:[]};FARTMIG=false}   // first tap before the list ever loaded: the server's answer fills it in
+ const n=djRows("fc").length;fabDraw();setTimeout(()=>fartFeed(true),fartFx(n));fartSend()};
 /* THE FART PAGE: the floating button opens it. The big button farts (sound, buzz, everyone notified); the whole history sits under it, by day */
-const fartFeed=fresh=>{closeMenu();const R=djRows("fc").slice().reverse(),mine=store.get("dc-fclast",null),undo=mine&&R[0]&&R[0].id===mine.id&&Date.now()-mine.t<5*6e4;
+const fartFeed=fresh=>{closeMenu();fpFresh=!!fresh;if(!fresh)fartPull();const R=djRows("fc").slice().reverse(),mine=store.get("dc-fclast",null),undo=mine&&R[0]&&R[0].id===mine.id&&Date.now()-mine.t<5*6e4;
  const dayHd=d=>d===djDay()?"Today":(dayLabel(days.find(x=>x.date===d)||{})||d);
  const groups=[];R.forEach((r,i)=>{const g=groups[groups.length-1];if(g&&g.d===r.date)g.rows.push([r,i]);else groups.push({d:r.date,rows:[[r,i]]})});
  const row=([r,i])=>{const you=r.who===me,now=i===0&&undo;return `<li class="row ffr">${av(r.who||"?",36)}<span class="tx"><b>${you?"You":esc(dn(r.who||"Someone"))}</b><small>${now&&Date.now()-mine.t<6e4?"Just now":esc(clock(r.at))}</small></span>${now?`<button type="button" class="chip" data-djundo="fc">Undo</button>`:""}</li>`};
@@ -3874,7 +3904,8 @@ tick();show();draw();
 if(isStandalone()&&!me&&!store.get("dc-whoasked",false)){store.set("dc-whoasked",true);setTimeout(openWho,500)}
 setInterval(tick,30000);
 setInterval(()=>{const n=new Date();if(view==="today"&&n>=tSanta&&n<tSantaEnd)placeSanta(n)},1000);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshRsvp(true);tick()}});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshRsvp(true);tick();fartPull(true)}});
+setTimeout(()=>fartPull(true),600);
 addEventListener("pageshow",e=>{if(e.persisted)refreshRsvp(true)});addEventListener("online",()=>refreshRsvp(true));
 setInterval(()=>refreshRsvp(),2500);
 }

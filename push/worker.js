@@ -79,25 +79,47 @@ export default {
       const debug = new URL(req.url).searchParams.has("debug");
       return out(await roadsReport(env, { debug }));
     }
+    // FARTS (v-181): the record lives here, in D1, so a fart is saved, counted and announced in one step and the log always matches the notification
+    if (path.endsWith("/farts") || path.endsWith("/fart") || path.endsWith("/fart/undo")) {
+      if (!env.DB) return out({ ok: false, error: "no DB" }, 500);
+      const list = async () => {
+        const r = await env.DB.prepare("SELECT id, name, ts FROM farts WHERE gone = 0 ORDER BY ts DESC").all();
+        const farts = (r.results || []).map(x => ({ id: x.id, name: x.name, ts: x.ts }));
+        return { n: farts.length, farts };
+      };
+      if (req.method === "GET" && path.endsWith("/farts")) return out({ ok: true, ...(await list()) });
+      if (req.method !== "POST") return out({ ok: false }, 405);
+      let b = {}; try { b = JSON.parse(await req.text()); } catch (e) {}
+      const name = String(b.name || "").trim().slice(0, 40), id = String(b.id || "");
+      if (!/^[\p{L} .'’-]{1,40}$/u.test(name)) return out({ ok: false, error: "who?" }, 400);
+      if (!/^[a-z0-9]{4,16}$/.test(id)) return out({ ok: false, error: "id?" }, 400);
+      if (path.endsWith("/fart/undo")) {
+        await env.DB.prepare("UPDATE farts SET gone = 1 WHERE id = ? AND name = ?").bind(id, name).run();
+        return out({ ok: true, ...(await list()) });
+      }
+      const now = Date.now(), t0 = +b.t || now, ts = t0 > Date.parse("2026-12-01") && t0 <= now + 120000 ? Math.floor(t0) : now;
+      const ins = await env.DB.prepare("INSERT OR IGNORE INTO farts (id, name, ts, src) VALUES (?, ?, ?, ?)").bind(id, name, ts, b.quiet ? "late" : "app").run();
+      const L = await list(), fresh = ins.meta && ins.meta.changes > 0;
+      // tell everyone else, unless it's a repeat of one already saved, it was tapped more than 10 minutes ago (a phone catching up), or this person farted under 15 seconds ago
+      let sent = 0;
+      if (fresh && !b.quiet && now - ts < 600000 && env.PUSH) {
+        const lk = "fart:last:" + name, last = +((await env.PUSH.get(lk)) || 0);
+        if (now - last >= 15000) {
+          await env.PUSH.put(lk, String(now), { expirationTtl: 3600 });
+          const subs = (await listSubs(env)).filter(s => s.n && s.n !== name);
+          const m = { title: "💨 " + name + " farted", body: `That's fart #${L.n} of the trip.`, tag: "fart", url: SITE + "#info", ttl: 900, urgency: "normal" };
+          const job = Promise.all(subs.map(s => sendTo(env, s, m)));
+          if (ctx && ctx.waitUntil) ctx.waitUntil(job); else await job;
+          sent = subs.length;
+        }
+      }
+      return out({ ok: true, sent, ...L });
+    }
     if (req.method === "GET") {
       if (!env.PUSH) return out({ ok: false, error: "KV namespace PUSH is not bound yet" });
       if (path.endsWith("/key")) return out({ key: (await vapid(env)).pub });
       const subs = await listSubs(env);
       return out({ ok: true, app: "Denver Christmas notifications", phones: subs.length, people: [...new Set(subs.map(s => s.n))].sort() });
-    }
-    if (req.method === "POST" && path.endsWith("/fart")) {   // the app's fart button (v-172): tell everyone else who's signed up for notifications
-      if (!env.PUSH) return out({ ok: false }, 400);
-      let b = {}; try { b = JSON.parse(await req.text()); } catch (e) {}
-      const name = String(b.name || "").trim().slice(0, 40), n = Math.max(0, Math.min(9999, Math.floor(+b.n || 0)));
-      if (!/^[\p{L} .'’-]{1,40}$/u.test(name)) return out({ ok: false, error: "who?" }, 400);
-      const lk = "fart:last:" + name, last = +((await env.PUSH.get(lk)) || 0);
-      if (Date.now() - last < 15000) return out({ ok: true, sent: 0, skipped: "too soon" });   // one heads-up per person per 15 seconds
-      await env.PUSH.put(lk, String(Date.now()), { expirationTtl: 3600 });
-      const subs = (await listSubs(env)).filter(s => s.n && s.n !== name);
-      const m = { title: "💨 " + name + " farted", body: n ? `That's fart #${n} of the trip.` : "Consider yourself warned.", tag: "fart", url: SITE + "#info", ttl: 900, urgency: "normal" };
-      const job = Promise.all(subs.map(s => sendTo(env, s, m)));
-      if (ctx && ctx.waitUntil) { ctx.waitUntil(job); return out({ ok: true, sent: subs.length }); }
-      await job; return out({ ok: true, sent: subs.length });
     }
     if (req.method !== "POST" || !env.PUSH) return out({ ok: false }, 400);
     let b; try { b = JSON.parse(await req.text()); } catch (e) { return out({ ok: false, error: "bad json" }, 400); }
