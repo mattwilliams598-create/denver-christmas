@@ -4,47 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>try{if(window.self!==window.top){document.querySelector('meta[name=viewport]').setAttribute("content","width=device-width, initial-scale=1");document.documentElement.className="framed"}}catch(e){}</script>
-<script>
-/* Design layer: design.json (edited in Studio, /studio/) sets colors, fonts, styles and wording on top of the built app.
-   Phones keep the last copy so it applies before first paint; a fresh copy is fetched on open. ?studio=1 lets Studio drive it. */
-(function(){
-var D=document,K="dc-design",studio=/[?&]studio=1/.test(location.search),st=null,cur=null,txt=[],done=[],mo=null,last=0;
-var FONTS={"":{n:"Mountains of Christmas"},playfair:{n:"Playfair Display",f:"'Playfair Display',Georgia,serif",w:800,g:"Playfair+Display:wght@800"},
- pacifico:{n:"Pacifico",f:"Pacifico,cursive",w:400,g:"Pacifico"},lobster:{n:"Lobster",f:"Lobster,cursive",w:400,g:"Lobster"},
- berkshire:{n:"Berkshire Swash",f:"'Berkshire Swash',cursive",w:400,g:"Berkshire+Swash"},
- rounded:{n:"SF Rounded",f:"ui-rounded,'SF Pro Rounded',system-ui,sans-serif",w:800},newyork:{n:"New York",f:"ui-serif,'New York',Georgia,serif",w:700},
- sf:{n:"SF Pro",f:"-apple-system,BlinkMacSystemFont,system-ui,sans-serif",w:800}};
-var okv=function(v){return typeof v==="string"&&v.length<200&&!/[{};<>\\]/.test(v)},oks=function(s){return typeof s==="string"&&s.length<400&&!/[{};<>\\]/.test(s)};
-function vars(m){var s="";for(var k in m||{})if(/^--[a-z0-9]+$/.test(k)&&okv(m[k]))s+=k+":"+m[k]+"!important;";return s}
-function css(d){var o="",L=vars(d.light),Dk=vars(d.dark),F=FONTS[d.font||""];
- if(L)o+="@media (prefers-color-scheme:light){:root:not([data-theme=dark]){"+L+"}}:root[data-theme=light]{"+L+"}";
- if(Dk)o+="@media (prefers-color-scheme:dark){:root:not([data-theme=light]){"+Dk+"}}:root[data-theme=dark]{"+Dk+"}";
- if(F&&F.f){o+=".fest{font-family:"+F.f+"!important;font-weight:"+F.w+"!important}";
-  if(F.g&&!D.getElementById("dcf-"+d.font)){var l=D.createElement("link");l.rel="stylesheet";l.id="dcf-"+d.font;l.href="https://fonts.googleapis.com/css2?family="+F.g+"&display=swap";D.head.appendChild(l)}}
- (d.rules||[]).forEach(function(r){if(!r||!oks(r.sel))return;var s="";for(var p in r.css||{})if(/^[a-z-]+$/.test(p)&&okv(r.css[p]))s+=p+":"+r.css[p]+"!important;";if(r.hide)s+="display:none!important;";if(s)o+=r.sel+"{"+s+"}"});
- return o}
-// wording: a rule {sel, from, to} swaps the text of matching elements whose own text is exactly `from`
-function own(el){if(!el.firstElementChild)return el.firstChild&&el.childNodes.length===1&&el.firstChild.nodeType===3?el.firstChild:null;
- for(var n=el.firstChild;n;n=n.nextSibling)if(n.nodeType===3&&n.nodeValue.trim())return n;return null}
-function undo(){done.forEach(function(x){if(x.n.nodeValue===x.set)x.n.nodeValue=x.orig});done=[]}
-function words(){if(!txt.length)return;txt.forEach(function(t){var els;try{els=D.querySelectorAll(t.sel)}catch(e){return}
- for(var i=0;i<els.length;i++){var n=own(els[i]);if(!n||n.nodeValue.trim()!==t.from)continue;var o=n.nodeValue,s=o.replace(t.from,t.to);n.nodeValue=s;done.push({n:n,orig:o,set:s})}});
- done=done.filter(function(x){return x.n.isConnected});if(mo)mo.takeRecords()}
-function apply(d){d=d||{};cur=d;if(!st){st=D.createElement("style");st.id="dcDesign";(D.body||D.head).appendChild(st)}
- st.textContent=css(d);undo();txt=(d.text||[]).filter(function(t){return t&&oks(t.sel)&&typeof t.from==="string"&&t.from&&typeof t.to==="string"});
- if(txt.length&&!mo){mo=new MutationObserver(words);mo.observe(D.documentElement,{childList:true,subtree:true,characterData:true})}
- words()}
-function origOf(el){var n=own(el);if(!n)return null;for(var i=0;i<done.length;i++)if(done[i].n===n)return done[i].orig.trim();return n.nodeValue.trim()}
-window.__dcDesign={apply:apply,get:function(){return cur},origOf:origOf,own:own,FONTS:FONTS,studio:studio};
-D.addEventListener("DOMContentLoaded",function(){if(st)D.body.appendChild(st);words()});
-if(studio)return;
-try{var c=localStorage.getItem(K);if(c)apply(JSON.parse(c))}catch(e){}
-function pull(){if(Date.now()-last<30000)return;last=Date.now();
- fetch("design.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():null}).then(function(s){if(!s)return;
-  var d=JSON.parse(s);if(localStorage.getItem(K)===s)return;try{localStorage.setItem(K,s)}catch(e){}apply(d)}).catch(function(){})}
-pull();D.addEventListener("visibilitychange",function(){if(!D.hidden)pull()});addEventListener("pageshow",function(e){if(e.persisted)pull()});
-})();
-</script>
 <title>Denver Christmas</title>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Denver Christmas">
@@ -689,8 +648,14 @@ html.hasfab nav.tabs{width:min(calc(100% - 104px),370px);left:calc(14px + min(ca
 @media(prefers-color-scheme:dark){.fab{box-shadow:0 10px 30px rgba(0,0,0,.45)}}
 .ffeed .ffr{gap:12px;cursor:default}.ffeed .ffr .chip{flex:none}.tall .tal.tap{cursor:pointer}.tall .tal .lch{color:var(--soft);font-size:1.2rem}
 .fab.pop{animation:fabPop .45s cubic-bezier(.3,1.6,.5,1)}@keyframes fabPop{0%{transform:scale(1)}30%{transform:scale(.8)}65%{transform:scale(1.14)}100%{transform:scale(1)}}
-.stink{position:fixed;z-index:52;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(120,180,40,.7),rgba(141,198,63,.4) 50%,rgba(141,198,63,0) 72%);animation:stink 1s ease-out both}
+.stink{position:fixed;z-index:80;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(120,180,40,.7),rgba(141,198,63,.4) 50%,rgba(141,198,63,0) 72%);animation:stink 1s ease-out both}
 @keyframes stink{0%{transform:scale(.4);opacity:0}20%{opacity:1}100%{transform:scale(14);opacity:0}}
+#fpage .fpsub{margin:2px 2px 22px;text-align:center}
+#fbig{width:164px;height:164px;border-radius:50%;border:0;display:grid;place-items:center;margin:0 auto;color:#fff;background:var(--tintfill);box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 14px 34px rgba(179,32,42,.32);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#fbig svg{width:76px;height:76px}#fbig:active{transform:scale(.96)}#fbig.pop{animation:fabPop .45s cubic-bezier(.3,1.6,.5,1)}
+#fpage .fptap{margin:16px 0 26px;text-align:center;color:var(--soft);font-size:.941rem}
+#fpage .fplh{display:flex;justify-content:space-between;margin:18px 4px 6px;color:var(--soft);font-size:.824rem;font-weight:600}#fpage .fplh span{font-weight:400}
+#fpage .ffeed{margin:0}
 </style>
 </head>
 <body>
@@ -2877,11 +2842,12 @@ document.addEventListener("click",ev=>{const t=ev.target;
  if(t.closest("[data-join]")){openJoin();return}
  const js=t.closest("[data-jstay]");if(js){joinStay=js.dataset.jstay;document.querySelectorAll("[data-jstay]").forEach(b=>b.setAttribute("aria-checked",b===js));$("jnErr").textContent="";return}
  if(t.closest("[data-joinsave]")){saveJoin();return}
- if(t.closest("#fab")){fartNow();return}
+ if(t.closest("#fab")){fartFeed(false);return}
+ if(t.closest("#fbig")){fartNow();return}
  if(t.closest("[data-fartfeed]")){fartFeed(false);return}
  {const ta=t.closest("[data-taladd]");if(ta){closeMenu();const k=ta.dataset.taladd;const T=TALS.find(q=>q.k===k);if(T&&T.who)djWho(k);else djAdd(k==="fc"?me:"Campbell",k);return}}
  const djw=t.closest("[data-djwho]");if(djw){closeSheet();djAdd(djw.dataset.djwho,djw.dataset.k||"dj");return}
- {const u=t.closest("[data-djundo]");if(u){const k=u.dataset.djundo||"dj",m=store.get("dc-"+k+"last",null);if(m){store.set("dc-"+k+"last",null);planOp(m.id,null)}if(u.closest("#sheet"))closeSheet();if(k==="fc")fabDraw();return}}
+ {const u=t.closest("[data-djundo]");if(u){const k=u.dataset.djundo||"dj",m=store.get("dc-"+k+"last",null);if(m){store.set("dc-"+k+"last",null);planOp(m.id,null)}if(u.closest("#fpage")){fabDraw();fartFeed(false);return}if(u.closest("#sheet"))closeSheet();if(k==="fc")fabDraw();return}}
  const dc=t.closest("[data-dclaim]");if(dc){openDinner(dc.dataset.dclaim);return}
  const dp=t.closest("[data-dplan]");if(dp&&DF){DF.plan=dp.dataset.dplan;document.querySelectorAll("[data-dplan]").forEach(b=>b.setAttribute("aria-checked",b===dp));$("dHome").hidden=DF.plan!=="home";$("dOut").hidden=DF.plan!=="out";return}
  const dO=t.closest("[data-dopt]");if(dO&&DF){DF.where=+dO.dataset.dopt;document.querySelectorAll("[data-dopt]").forEach(b=>b.setAttribute("aria-checked",b===dO));$("dErr").textContent="";
@@ -3511,17 +3477,22 @@ const hapTick=()=>{try{const l=document.createElement("label");l.setAttribute("a
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 const buzz=()=>{if(!IOS&&navigator.vibrate){try{navigator.vibrate([25,35,45,35,70])}catch(e){}return}hapTick();setTimeout(hapTick,110);setTimeout(hapTick,220)};   // a "brrt": three quick ticks
 /* TAP FEEDBACK: the button squishes and a green stink cloud blooms out of it; the feed opens as it fades */
-const fartFx=()=>{const b=$("fab");if(!b)return 0;const r=b.getBoundingClientRect();b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop");
+const fartFx=()=>{const b=$("fbig")||$("fab");if(!b)return 0;const r=b.getBoundingClientRect();b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop");
  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return 0;
  const d=document.createElement("div");d.className="stink";d.setAttribute("aria-hidden","true");d.style.left=r.left+r.width/2+"px";d.style.top=r.top+r.height/2+"px";document.body.appendChild(d);setTimeout(()=>d.remove(),1200);return 650};
 let fartAt=0;
 const fartNow=()=>{if(!me){afterMe=fartNow;openWho();return}if(Date.now()-fartAt<1500)return;fartAt=Date.now();
- buzz();fartSound();const n=djRows("fc").length+1;djAdd(me,"fc");fabDraw();setTimeout(()=>fartFeed(true),fartFx());
+ buzz();fartSound();const n=djRows("fc").length+1;djAdd(me,"fc");fabDraw();const w=fartFx();setTimeout(()=>{if($("fpage"))fartFeed(true)},w);
  try{fetch(PUSH_URL+"/fart",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:me,n})}).catch(()=>{})}catch(e){}};
+/* THE FART PAGE: the floating button opens it. The big button farts (sound, buzz, everyone notified); the whole history sits under it, by day */
 const fartFeed=fresh=>{closeMenu();const R=djRows("fc").slice().reverse(),mine=store.get("dc-fclast",null),undo=mine&&R[0]&&R[0].id===mine.id&&Date.now()-mine.t<5*6e4;
- const when=r=>r.date===djDay()?clock(r.at):`${(dayLabel(days.find(x=>x.date===r.date)||{})||"").replace(/ Dec /," Dec ")} · ${clock(r.at)}`;
- const rows=R.slice(0,60).map((r,i)=>{const you=r.who===me,now=i===0&&undo;return `<li class="row ffr">${av(r.who||"?",36)}<span class="tx"><b>${you?"You":esc(dn(r.who||"Someone"))}</b><small>${now&&Date.now()-mine.t<6e4?"Just now":esc(when(r))}</small></span>${now?`<button type="button" class="chip" data-djundo="fc">Undo</button>`:""}</li>`}).join("");
- showSheet(`<div class="pad isheet" data-bartitle="Farts"><h2 class="fh" id="sheetT">Farts</h2><p class="secsub" style="margin:2px 2px 12px">${R.length} so far${fresh?", and now everyone knows":""}</p>${R.length?`<ul class="card list ffeed" style="margin:0">${rows}</ul>`:`<p class="secsub">None yet. Tap the button beside the tabs when it happens.</p>`}</div>`)};
+ const dayHd=d=>d===djDay()?"Today":(dayLabel(days.find(x=>x.date===d)||{})||d);
+ const groups=[];R.forEach((r,i)=>{const g=groups[groups.length-1];if(g&&g.d===r.date)g.rows.push([r,i]);else groups.push({d:r.date,rows:[[r,i]]})});
+ const row=([r,i])=>{const you=r.who===me,now=i===0&&undo;return `<li class="row ffr">${av(r.who||"?",36)}<span class="tx"><b>${you?"You":esc(dn(r.who||"Someone"))}</b><small>${now&&Date.now()-mine.t<6e4?"Just now":esc(clock(r.at))}</small></span>${now?`<button type="button" class="chip" data-djundo="fc">Undo</button>`:""}</li>`};
+ const hist=groups.map(g=>`<p class="fplh">${esc(dayHd(g.d))}<span>${g.rows.length}</span></p><ul class="card list ffeed">${g.rows.map(row).join("")}</ul>`).join("");
+ showSheet(`<div class="pad isheet" id="fpage" data-bartitle="Farts"><h2 class="fh" id="sheetT" style="text-align:center">Farts</h2><p class="secsub fpsub">${R.length} so far${fresh?", and now everyone knows":""}</p>
+ <button type="button" id="fbig" aria-label="I farted. Everyone gets a notification">${PUFF}</button><p class="fptap">${me?"Tap when it happens":"Tap, then pick your name"}</p>
+ ${R.length?hist:`<p class="secsub" style="text-align:center">None yet.</p>`}</div>`)};
 const djWho=(k="dj")=>{closeMenu();if(!me){afterMe=()=>djWho(k);openWho();return}const q=k==="dj"?"Who told it?":"Who was it?";
  showSheet(`<div class="pad isheet" data-bartitle="${q}"><h2 class="fh" id="sheetT">${q}</h2><p class="secsub" style="margin:2px 2px 12px">Their name goes on the leaderboard.</p><div class="card sq" style="margin:0">${people.map(p=>`<button type="button" data-djwho="${escA(p.name)}" data-k="${k}">${av(p.name,56)}<b>${esc(dn(p.name))}</b></button>`).join("")}</div><button type="button" class="chip" data-djwho="" data-k="${k}" style="margin:14px auto 0;display:flex">Not sure</button></div>`)};
 /* INFO */
