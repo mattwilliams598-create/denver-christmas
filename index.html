@@ -2883,8 +2883,7 @@ document.addEventListener("click",ev=>{const t=ev.target;
  if(t.closest("[data-join]")){openJoin();return}
  const js=t.closest("[data-jstay]");if(js){joinStay=js.dataset.jstay;document.querySelectorAll("[data-jstay]").forEach(b=>b.setAttribute("aria-checked",b===js));$("jnErr").textContent="";return}
  if(t.closest("[data-joinsave]")){saveJoin();return}
- if(t.closest("#fab")){fartFeed(false);return}
- if(t.closest("#fbig")){fartNow();return}
+ if(t.closest("#fab,#fbig")){fartNow();return}
  if(t.closest("[data-fartfeed]")){fartFeed(false);return}
  {const ta=t.closest("[data-taladd]");if(ta){closeMenu();const k=ta.dataset.taladd;const T=TALS.find(q=>q.k===k);if(T&&T.who)djWho(k);else djAdd(k==="fc"?me:"Campbell",k);return}}
  const djw=t.closest("[data-djwho]");if(djw){closeSheet();djAdd(djw.dataset.djwho,djw.dataset.k||"dj");return}
@@ -3518,12 +3517,12 @@ const hapTick=()=>{try{const l=document.createElement("label");l.setAttribute("a
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 const buzz=()=>{if(!IOS&&navigator.vibrate){try{navigator.vibrate([25,35,45,35,70])}catch(e){}return}hapTick();setTimeout(hapTick,110);setTimeout(hapTick,220)};   // a "brrt": three quick ticks
 /* TAP FEEDBACK: the button squishes and a green stink cloud blooms out of it; the feed opens as it fades */
-const fartFx=()=>{const b=$("fbig")||$("fab");if(!b)return 0;const r=b.getBoundingClientRect();b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop");
+const fartFx=()=>{const b=(sheetOpen&&$("fbig"))||$("fab");if(!b)return 0;const r=b.getBoundingClientRect();b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop");
  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return 0;
  const d=document.createElement("div");d.className="stink";d.setAttribute("aria-hidden","true");d.style.left=r.left+r.width/2+"px";d.style.top=r.top+r.height/2+"px";document.body.appendChild(d);setTimeout(()=>d.remove(),1200);return 650};
 let fartAt=0;
 const fartNow=()=>{if(!me){afterMe=fartNow;openWho();return}if(Date.now()-fartAt<1500)return;fartAt=Date.now();
- buzz();fartSound();const n=djRows("fc").length+1;djAdd(me,"fc");fabDraw();const w=fartFx();setTimeout(()=>{if($("fpage"))fartFeed(true)},w);
+ buzz();fartSound();const n=djRows("fc").length+1;djAdd(me,"fc");fabDraw();setTimeout(()=>fartFeed(true),fartFx());
  try{fetch(PUSH_URL+"/fart",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:me,n})}).catch(()=>{})}catch(e){}};
 /* THE FART PAGE: the floating button opens it. The big button farts (sound, buzz, everyone notified); the whole history sits under it, by day */
 const fartFeed=fresh=>{closeMenu();const R=djRows("fc").slice().reverse(),mine=store.get("dc-fclast",null),undo=mine&&R[0]&&R[0].id===mine.id&&Date.now()-mine.t<5*6e4;
