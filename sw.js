@@ -23,12 +23,28 @@ self.addEventListener("fetch", e => {
   const isFont = /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
   if (!sameOrigin && !isFont) return;
 
-  if (req.mode === "navigate" || (sameOrigin && url.pathname.endsWith(".html"))) {
+  const appPage = sameOrigin && [new URL("./", self.registration.scope).pathname, new URL("index.html", self.registration.scope).pathname].includes(url.pathname);
+  if ((req.mode === "navigate" || (sameOrigin && url.pathname.endsWith(".html"))) && !appPage) {
+    // other pages (Studio): network, never stored as the app's offline copy
+    e.respondWith(fetch(req, { cache: "no-store" }).catch(() => caches.match(req)));
+    return;
+  }
+  if (req.mode === "navigate" || appPage) {
     // page: always try the network first
     e.respondWith(
       fetch(req, { cache: "no-store" })
         .then(res => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put("index.html", copy)); return res; } return caches.match("index.html").then(r => r || res); })   // an error page (say, mid-deploy) never replaces the saved app
         .catch(() => caches.match("index.html").then(r => r || caches.match("./")))
+    );
+    return;
+  }
+
+  // design.json (colors and styles set in Studio): same as live.json, one stored copy
+  if (sameOrigin && url.pathname.endsWith("design.json")) {
+    e.respondWith(
+      fetch(req, { cache: "no-store" })
+        .then(res => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put("design.json", copy)); } return res; })
+        .catch(() => caches.match("design.json"))
     );
     return;
   }

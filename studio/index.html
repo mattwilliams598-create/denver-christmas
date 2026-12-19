@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Xmas Studio</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0d2a22">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Xmas Studio">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png?v=5">
+<link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png?v=5">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Playfair+Display:wght@800&family=Pacifico&family=Lobster&family=Berkshire+Swash&display=swap" rel="stylesheet">
+<style>
+/* Xmas Studio: a visual editor for the Denver Christmas app. Same look as the app (Apple HIG, grouped lists,
+   pine header, red accent). The app runs live in the frame; changes go into design.json, and Save commits it to GitHub. */
+:root{color-scheme:light dark;
+--bg:#f2f2f7;--card:#fff;--card2:#f2f2f7;--ink:#000;--soft:#6c6c70;--sep:rgba(60,60,67,.29);--fill:rgba(118,118,128,.12);
+--tint:#b3202a;--tintfill:#b3202a;--tintbg:rgba(179,32,42,.1);--ok:#007a2f;--warn:#b34a00;--warnbg:rgba(197,83,0,.12);--chev:#8e8e93;
+--pine:#0d2a22;--pine2:#163d31;--gold:#f2c14e;--sel:#0a84ff;--bar:rgba(249,249,249,.92)}
+@media (prefers-color-scheme:dark){:root{
+--bg:#000;--card:#1c1c1e;--card2:#2c2c2e;--ink:#fff;--soft:#aeaeb2;--sep:rgba(84,84,88,.65);--fill:rgba(118,118,128,.24);
+--tint:#ff8a8e;--tintfill:#c4262f;--tintbg:rgba(255,138,142,.16);--ok:#4ad968;--warn:#ffa056;--warnbg:rgba(255,160,86,.16);--bar:rgba(30,30,30,.92)}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+html{-webkit-text-size-adjust:100%;font-size:17px;background:var(--pine)}
+@supports (font:-apple-system-body){html{font:-apple-system-body}}
+body{display:flex;flex-direction:column;height:100dvh;overflow:hidden;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;font-size:1rem;line-height:1.35;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit}
+.fest{font-family:"Mountains of Christmas",Georgia,serif;font-weight:700}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* top bar */
+.top{flex:none;background:var(--pine);color:#fff;padding:env(safe-area-inset-top) 8px 0}
+.top .in{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:52px}
+.top h1{margin:0;font-size:1.65rem;line-height:1;text-align:center}.top h1 span{color:var(--gold)}
+.top .l{display:flex;gap:2px}.top .r{display:flex;justify-content:flex-end}
+.ib{display:inline-grid;place-items:center;min-width:44px;min-height:44px;border:0;background:none;color:#fff;border-radius:22px;cursor:pointer}
+.ib svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib:disabled{opacity:.35}
+.save{min-height:36px;padding:0 18px;border:0;border-radius:18px;background:var(--gold);color:#1c1c1e;font-weight:700;font-size:.941rem;cursor:pointer;margin-right:6px}
+.save:disabled{background:rgba(255,255,255,.16);color:rgba(255,255,255,.55)}
+
+/* stage */
+.stage{position:relative;flex:1;min-height:0;background:var(--bg)}
+.stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
+.toast{position:absolute;z-index:5;top:10px;left:50%;transform:translate(-50%,-8px);max-width:calc(100% - 32px);padding:9px 16px;border-radius:20px;background:rgba(28,28,30,.86);color:#fff;font-size:.882rem;font-weight:600;text-align:center;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 6px 20px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+.toast.on{opacity:1;transform:translate(-50%,0)}.toast.bad{background:#d70015}
+.modepill{position:absolute;z-index:4;left:50%;top:10px;transform:translateX(-50%);padding:6px 12px;border-radius:14px;background:var(--sel);color:#fff;font-size:.765rem;font-weight:700;letter-spacing:.02em;pointer-events:none;box-shadow:0 4px 14px rgba(10,132,255,.35);transition:opacity .2s}
+.modepill[hidden]{display:none}
+
+/* bottom panel (inspector, theme, changes): sits in the flow so the app above shrinks to fit */
+.panel{flex:none;max-height:54dvh;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:var(--card);border-radius:20px 20px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.14);position:relative;z-index:3}
+.panel[hidden]{display:none}
+.ph{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:12px 8px 10px 18px;background:var(--card);border-bottom:.5px solid var(--sep)}
+.ph .tt{flex:1;min-width:0}.ph h2{margin:0;font-size:1.059rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph small.mono{font-family:ui-monospace,Menlo,monospace;font-size:.765rem}
+.ph small{display:block;color:var(--soft);font-size:.824rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.ph .ib{color:var(--ink)}.ph .x{width:30px;min-width:30px;height:30px;min-height:30px;border-radius:15px;background:var(--fill);color:var(--soft);margin:0 6px 0 4px}
+.ph .x svg{width:13px;height:13px;stroke-width:2.6}
+.pb{padding:14px 16px calc(14px + 4px)}
+.cap{margin:0 4px 8px;color:var(--soft);font-size:.824rem;font-weight:600;text-transform:none}
+.foot{margin:-12px 4px 18px;color:var(--soft);font-size:.824rem;line-height:1.35}
+.foot.warn{color:var(--warn);font-weight:600}
+.grp{background:var(--card2);border-radius:12px;overflow:hidden;margin:0 0 20px}
+.fr{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 14px;width:100%;border:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;position:relative}
+.fr+.fr{border-top:.5px solid var(--sep)}
+.fr .k{flex:1;min-width:0}.fr .k small{display:block;color:var(--soft);font-size:.824rem;margin-top:1px}
+.fr .v{color:var(--soft);display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+.fr .chv{color:var(--chev);font-size:1.25rem;line-height:1}
+.fr.act{justify-content:center;color:var(--tint);font-weight:600}.fr.del{justify-content:center;color:#d70015}
+@media (prefers-color-scheme:dark){.fr.del{color:#ff6961}}
+.fr input[type=text],.fr input[type=password]{flex:1;min-width:0;border:0;background:none;font:inherit;color:var(--ink);padding:13px 0;outline:none}
+.tin{display:block;width:100%;border:0;background:none;font:inherit;color:var(--ink);padding:13px 14px;outline:none;resize:none;field-sizing:content;min-height:48px}
+.seg{display:flex;background:rgba(118,118,128,.12);border-radius:9px;padding:2px;gap:0}
+.seg button{flex:1;min-height:32px;border:0;border-radius:7px;background:none;font-size:.882rem;font-weight:600;color:var(--ink);cursor:pointer;padding:0 8px}
+.seg button[aria-checked=true]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.04)}
+@media (prefers-color-scheme:dark){.seg button[aria-checked=true]{background:#636366}}
+.grp .seg{margin:8px 10px}
+.sw{display:flex;gap:10px;overflow-x:auto;padding:12px 14px;scrollbar-width:none}.sw::-webkit-scrollbar{display:none}
+.sw button{flex:none;display:flex;flex-direction:column;align-items:center;gap:5px;border:0;background:none;padding:0;cursor:pointer;color:var(--soft);font-size:.706rem;font-weight:600;width:52px}
+.sw i{display:block;width:36px;height:36px;border-radius:50%;box-shadow:0 0 0 .5px rgba(0,0,0,.18) inset;position:relative}
+@media (prefers-color-scheme:dark){.sw i{box-shadow:0 0 0 1px rgba(255,255,255,.28) inset}}
+.sw button[aria-checked=true] i{box-shadow:0 0 0 2px var(--card2),0 0 0 4px var(--sel)}
+.sw button[aria-checked=true]{color:var(--ink)}
+.sw i.none{background:linear-gradient(135deg,transparent 46%,#d70015 46%,#d70015 54%,transparent 54%),var(--card)}
+.sw i.pick{background:conic-gradient(#f44,#fc0,#4c4,#0cf,#44f,#c4f,#f44)}
+.sw label{position:relative}.sw input[type=color]{position:absolute;inset:0;z-index:1;opacity:0;width:100%;height:100%;cursor:pointer}
+.step{display:flex;align-items:center;gap:0;border-radius:9px;background:rgba(118,118,128,.12)}
+.step button{width:46px;min-height:32px;border:0;background:none;font-size:1.2rem;font-weight:500;cursor:pointer}
+.step button+button{border-left:.5px solid var(--sep)}
+.rng{display:flex;align-items:center;gap:12px;padding:6px 14px 10px}
+.rng input{flex:1;accent-color:var(--sel)}
+.rng output{min-width:40px;text-align:right;color:var(--soft);font-variant-numeric:tabular-nums}
+.tog{position:relative;flex:none;width:51px;height:31px;border-radius:16px;background:rgba(120,120,128,.32);transition:background .2s}
+.tog::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .2s}
+[aria-checked=true]>.tog{background:#34c759}[aria-checked=true]>.tog::after{transform:translateX(20px)}
+.dot{display:inline-block;width:26px;height:26px;border-radius:50%;box-shadow:0 0 0 .5px rgba(0,0,0,.2) inset;flex:none;position:relative;overflow:hidden}
+.dot input{position:absolute;inset:-4px;opacity:0;width:calc(100% + 8px);height:calc(100% + 8px);cursor:pointer}
+.rst{border:0;background:var(--fill);color:var(--soft);border-radius:12px;min-height:26px;padding:0 9px;font-size:.765rem;font-weight:600;cursor:pointer}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:.824rem}
+.chk{color:var(--sel);font-weight:700}
+.pv{font-size:1.25rem;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{position:absolute;top:4px;right:2px;min-width:17px;height:17px;padding:0 5px;border-radius:9px;background:var(--tintfill);color:#fff;font-size:.647rem;font-weight:700;display:grid;place-items:center;font-style:normal}
+.badge[hidden]{display:none}
+ol.steps{margin:0 0 18px;padding:0 4px 0 22px;color:var(--ink);font-size:.941rem;line-height:1.45}ol.steps li+li{margin-top:6px}ol.steps b{font-weight:600}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;border:0;border-radius:12px;background:var(--tintfill);color:#fff;font-weight:600;text-decoration:none;font-size:1rem;cursor:pointer;margin:0 0 20px}
+.btn.sec{background:var(--tintbg);color:var(--tint)}
+.empty{padding:22px 10px 26px;text-align:center;color:var(--soft);font-size:.941rem}
+
+/* bottom toolbar */
+.tool{flex:none;display:flex;align-items:center;gap:4px;padding:6px 10px calc(max(env(safe-area-inset-bottom) - 8px,6px));background:var(--bar);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:.5px solid var(--sep);position:relative;z-index:4}
+.tool .seg{flex:none;width:176px}.tool .seg button{min-height:36px;font-size:.941rem;white-space:nowrap}
+.tool .sp{flex:1}
+.tool .ib{color:var(--tint);position:relative}
+.tool .ib[aria-pressed=true]{background:var(--tintbg)}
+.tool .ib svg{width:24px;height:24px;stroke-width:1.9}
+
+/* wider screens: phone-size preview, panel at the side */
+@media (min-width:820px){
+ .stage{background:radial-gradient(circle at 50% 20%,var(--card2),var(--bg))}
+ .stage iframe{inset:auto;left:50%;top:20px;transform:translateX(-50%);width:402px;height:min(874px,calc(100% - 40px));border-radius:44px;box-shadow:0 0 0 10px #1c1c1e,0 24px 60px rgba(0,0,0,.35)}
+ .panel{position:fixed;right:20px;top:calc(env(safe-area-inset-top) + 72px);width:380px;max-height:calc(100dvh - 170px);border-radius:20px;box-shadow:0 18px 50px rgba(0,0,0,.25)}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <div class="l">
+    <button class="ib" id="undo" type="button" aria-label="Undo" disabled><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg></button>
+    <button class="ib" id="redo" type="button" aria-label="Redo" disabled><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 000 11H13"/></svg></button>
+  </div>
+  <h1 class="fest">Xmas <span>Studio</span></h1>
+  <div class="r"><button class="save" id="save" type="button" disabled>Save</button></div>
+</div></header>
+
+<main class="stage" id="stage">
+  <iframe id="app" title="Denver Christmas app, live preview" src="../index.html?studio=1#today"></iframe>
+  <div class="modepill" id="modepill" hidden>Tap anything to edit it</div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</main>
+
+<section class="panel" id="panel" hidden aria-live="polite"></section>
+
+<nav class="tool" aria-label="Studio tools">
+  <div class="seg" role="radiogroup" aria-label="Mode" id="mode">
+    <button type="button" role="radio" aria-checked="true" data-m="browse">Use app</button>
+    <button type="button" role="radio" aria-checked="false" data-m="select">Edit</button>
+  </div>
+  <span class="sp"></span>
+  <button class="ib" type="button" id="bTheme" aria-label="Colors and fonts" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18c1.1 0 1.6-.8 1.6-1.6 0-.9-.7-1.3-.7-2.2 0-.9.8-1.6 1.7-1.6H17a4 4 0 004-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10.5" cy="7" r="1.2" fill="currentColor"/><circle cx="15" cy="7.5" r="1.2" fill="currentColor"/></svg></button>
+  <button class="ib" type="button" id="bChanges" aria-label="Changes" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg><i class="badge" id="badge" hidden>0</i></button>
+  <button class="ib" type="button" id="bLook" aria-label="Preview appearance: Automatic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 000-17z" fill="currentColor"/></svg></button>
+  <button class="ib" type="button" id="bSet" aria-label="Settings" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
+</nav>
+
+<script>
+(()=>{
+"use strict";
+const REPO="mattwilliams598-create/denver-christmas",FILE="design.json",BRANCH="main";
+const API=`https://api.github.com/repos/${REPO}/contents/${FILE}`;
+const TOKK="dc-studio-gh",DRAFTK="dc-studio-draft",LOOKK="dc-studio-look";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const EMPTY=()=>({v:1,updated:"",light:{},dark:{},font:"",rules:[],text:[]});
+const clone=o=>JSON.parse(JSON.stringify(o));
+const canon=d=>{const c=clone(d||EMPTY());delete c.updated;c.light=c.light||{};c.dark=c.dark||{};c.font=c.font||"";c.rules=c.rules||[];c.text=c.text||[];
+  const so=o=>Object.keys(o).sort().reduce((a,k)=>(a[k]=o[k],a),{});c.light=so(c.light);c.dark=so(c.dark);c.rules=c.rules.map(r=>({sel:r.sel,css:so(r.css||{}),hide:!!r.hide}));
+  return JSON.stringify({v:1,light:c.light,dark:c.dark,font:c.font,rules:c.rules,text:c.text})};
+
+let tok=localStorage.getItem(TOKK)||"";
+let pub=EMPTY(),draft=EMPTY(),hist=[],fut=[],lastKey="",lastT=0;
+let mode="browse",panel=null,sel=null,scopeAll=false,look=localStorage.getItem(LOOKK)||"auto";
+let fw=null,fd=null,api=null,hl=null,hlTag=null,ghost=[],raf=0,saving=false;
+
+/* ---------- colors ---------- */
+const hex=c=>{c=String(c||"").trim();if(/^#[0-9a-f]{6}$/i.test(c))return c.toLowerCase();if(/^#[0-9a-f]{3}$/i.test(c))return "#"+[...c.slice(1)].map(x=>x+x).join("").toLowerCase();
+  const p=rgbOf(c);return p?"#"+p.slice(0,3).map(x=>Math.round(x).toString(16).padStart(2,"0")).join(""):"#000000"};
+function rgbOf(c){c=String(c||"");let m=c.match(/^color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?/);if(m)return [m[1]*255,m[2]*255,m[3]*255,m[4]==null?1:+m[4]];
+  m=c.match(/rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,/]+([\d.]+%?))?/);if(m)return [+m[1],+m[2],+m[3],m[4]==null?1:(m[4].endsWith("%")?parseFloat(m[4])/100:+m[4])];
+  if(/^#/.test(c)){const h=hex(c);return [1,3,5].map(i=>parseInt(h.substr(i,2),16)).concat(1)}return null}
+const rgba=(h,a)=>{const p=rgbOf(hex(h));return `rgba(${p[0]},${p[1]},${p[2]},${a})`};
+const mix=(a,b,t)=>{const A=rgbOf(hex(a)),B=rgbOf(hex(b));return "#"+[0,1,2].map(i=>Math.round(A[i]+(B[i]-A[i])*t).toString(16).padStart(2,"0")).join("")};
+const lum=p=>{const f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(p[0])+.7152*f(p[1])+.0722*f(p[2])};
+const ratio=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+
+/* ---------- theme tokens ---------- */
+const TOK=[
+ {k:"--tint",n:"Accent",d:"Links, buttons, the selected tab",der:(v,m)=>Object.assign({"--tintbg":rgba(v,m==="dark"?.16:.1)},m==="light"?{"--tintfill":v}:{})},
+ {k:"--tintfill",n:"Filled buttons",d:"Behind white button text"},
+ {k:"--pine",n:"Header",d:"Top of every tab",both:1,der:v=>({"--pine2":mix(v,"#ffffff",.08)})},
+ {k:"--gold",n:"Header accent",d:"Second word of titles, countdown",both:1},
+ {k:"--ok",n:"Green",d:"On time, Booked",der:(v,m)=>({"--okbg":rgba(v,m==="dark"?.16:.12)})},
+ {k:"--go",n:"Gold",d:"Heads-ups",der:(v,m)=>({"--gobg":rgba(v,m==="dark"?.16:.2)})},
+ {k:"--bg",n:"Background",d:"Behind the cards"},
+ {k:"--card",n:"Cards"},
+ {k:"--ink",n:"Text"},
+ {k:"--soft",n:"Secondary text"}];
+const SWC=[["","Default","none"],["var(--ink)","Text"],["var(--soft)","Gray"],["var(--tint)","Accent"],["var(--ok)","Green"],["var(--go)","Gold"],["var(--gold)","Header gold"],["#ffffff","White"]];
+const SWB=[["","Default","none"],["transparent","Clear"],["var(--card)","Card"],["var(--fill)","Gray"],["var(--tintbg)","Accent"],["var(--okbg)","Green"],["var(--gobg)","Gold"],["var(--pine)","Header"]];
+
+/* ---------- small UI helpers ---------- */
+let toastT=0;
+function toast(msg,bad,ms){const t=$("toast");t.textContent=msg;t.classList.toggle("bad",!!bad);t.classList.add("on");clearTimeout(toastT);if(ms!==0)toastT=setTimeout(()=>t.classList.remove("on"),ms||2600)}
+const effLook=()=>look==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):look;
+
+/* ---------- draft, history, persistence ---------- */
+function dirty(){return canon(draft)!==canon(pub)}
+function persist(){try{if(dirty())localStorage.setItem(DRAFTK,JSON.stringify({base:canon(pub),d:draft}));else localStorage.removeItem(DRAFTK)}catch(e){}}
+function change(key,fn){const now=Date.now();if(!(key&&key===lastKey&&now-lastT<900)){hist.push(JSON.stringify(draft));if(hist.length>150)hist.shift();fut=[]}
+  lastKey=key||"";lastT=now;fn();tidy();refresh()}
+function tidy(){draft.rules=(draft.rules||[]).filter(r=>r.hide||Object.keys(r.css||{}).length);draft.text=(draft.text||[]).filter(t=>t.to!==t.from)}
+function refresh(){applyFrame();persist();const n=count();$("save").disabled=!dirty()||saving;$("undo").disabled=!hist.length;$("redo").disabled=!fut.length;
+  const b=$("badge");b.hidden=!n;b.textContent=n}
+function ukeys(d,m){const o=(d&&d[m])||{};return Object.keys(o).filter(k=>{const t=TOK.find(x=>x.k===k);return t&&!(t.both&&m==="dark")&&!(k==="--tintfill"&&o["--tint"]===o[k])})}
+function count(){const d=draft;let n=ukeys(d,"light").length+ukeys(d,"dark").length;return n+(d.font?1:0)+(d.rules||[]).length+(d.text||[]).length}
+function undo(){if(!hist.length)return;fut.push(JSON.stringify(draft));draft=JSON.parse(hist.pop());lastKey="";refresh();rerender()}
+function redo(){if(!fut.length)return;hist.push(JSON.stringify(draft));draft=JSON.parse(fut.pop());lastKey="";refresh();rerender()}
+let applyQ=0;function applyFrame(){if(applyQ)return;applyQ=requestAnimationFrame(()=>{applyQ=0;if(api)try{api.apply(clone(draft))}catch(e){}})}
+
+/* ---------- the app frame ---------- */
+const frame=$("app");
+frame.addEventListener("load",hook);
+function hook(){try{fw=frame.contentWindow;fd=frame.contentDocument;api=fw.__dcDesign}catch(e){api=null}
+  if(!api){toast("This copy of the app can't be edited yet. Pull down to reload in a minute.",1,0);return}
+  api.apply(clone(draft));setLook();
+  hl=fd.createElement("div");hl.setAttribute("aria-hidden","true");hl.style.cssText="position:fixed;z-index:2147483646;pointer-events:none;border:2px solid #0a84ff;border-radius:8px;background:rgba(10,132,255,.08);box-shadow:0 0 0 4px rgba(10,132,255,.18);display:none;transition:left .12s,top .12s,width .12s,height .12s";
+  hlTag=fd.createElement("div");hlTag.setAttribute("aria-hidden","true");hlTag.style.cssText="position:fixed;z-index:2147483647;pointer-events:none;background:#0a84ff;color:#fff;font:600 11px/1 -apple-system,system-ui,sans-serif;padding:4px 7px;border-radius:6px;display:none;white-space:nowrap";
+  fd.documentElement.appendChild(hl);fd.documentElement.appendChild(hlTag);ghost=[];
+  const stop=e=>{if(mode!=="select")return;e.stopPropagation();e.stopImmediatePropagation();
+    const t=e.type;if(t==="click"||t==="contextmenu"||t==="dblclick"||t==="submit"||t==="mousedown"||(t==="touchend"&&e.target.closest&&e.target.closest("input,textarea,select")))e.preventDefault();
+    if(t==="click")pick(e.target)};
+  ["pointerdown","pointerup","mousedown","mouseup","touchstart","touchend","click","dblclick","contextmenu","submit","keydown"].forEach(t=>fw.addEventListener(t,stop,true));
+  fw.addEventListener("hashchange",()=>{if(sel){sel=null;draw();if(panel==="insp")closePanel()}});
+  draw()}
+function setLook(){if(fd){if(look==="auto")delete fd.documentElement.dataset.theme;else fd.documentElement.dataset.theme=look}
+  $("bLook").setAttribute("aria-label","Preview appearance: "+({auto:"Automatic",light:"Light",dark:"Dark"})[look])}
+
+/* ---------- picking an element ---------- */
+const SCOPES=[["#v-today","Today"],["#v-week","Week"],["#v-bookings","Bookings"],["#v-pack","Packing"],["#v-info","Info"],["#sheet","Pop-up cards"],["nav.tabs","Tab bar"]];
+const STATE=/^(on|sel|open|out|active|settle|changed|show|focus|pressed|lift|ctxon|framed)$/;
+const scopeOf=el=>{for(const [s,n] of SCOPES)if(el.closest(s))return {s,n};return {s:"",n:"Whole app"}};
+function part(el){const t=el.tagName.toLowerCase(),c=[...el.classList].filter(x=>/^[a-zA-Z_][\w-]*$/.test(x)&&!STATE.test(x));
+  if(el.id&&/^[a-zA-Z][\w-]*$/.test(el.id)&&!/^(v-|sheet$|tabs$|sheetBody$|todayBody$|weekBody$|bookBody$|infoBody$|packBody$)/.test(el.id)&&fd.querySelectorAll("#"+el.id).length===1)return {s:"#"+el.id,id:1};
+  return {s:(c.length&&/^(div|span)$/.test(t)?"":t)+c.map(x=>"."+x).join(""),cls:c.length>0}}
+function baseSel(el){const p=part(el);if(p.id)return p.s;const out=[p.s];let a=el.parentElement,n=0;
+  while(a&&a!==fd.body&&a!==fd.documentElement&&n<5){if(SCOPES.some(([s])=>a.matches(s)))break;const q=part(a);if(q.id||q.cls){out.unshift(q.s);break}a=a.parentElement;n++}
+  return out.join(" ")}
+function fullSel(s){return (!s.scope||scopeAll||s.base.startsWith("#"))?s.base:s.scope+" "+s.base}
+function pick(t){if(!t||t.nodeType!==1)return;const g=t.closest("svg");if(g&&g!==t)t=g;
+  if(t===fd.body||t===fd.documentElement||t.classList.contains("app"))return;
+  setSel(t);openPanel("insp")}
+function setSel(el){const sc=scopeOf(el);sel={el,base:baseSel(el),scope:sc.s,scopeName:sc.n};
+  const r=(draft.rules||[]).find(r=>r.sel===sel.base);scopeAll=!!(r&&sc.s&&!(draft.rules||[]).some(x=>x.sel===sc.s+" "+sel.base));
+  sel.full=fullSel(sel);sel.idx=[...fd.querySelectorAll(sel.full)].indexOf(el);
+  try{const b=el.getBoundingClientRect(),h=fw.innerHeight;if(b.top<8||b.bottom>h-8)el.scrollIntoView({block:"center",behavior:"smooth"})}catch(e){}
+  draw()}
+function selEl(){if(!sel)return null;if(sel.el&&sel.el.isConnected)return sel.el;try{const l=fd.querySelectorAll(sel.full);sel.el=l[Math.max(0,Math.min(sel.idx,l.length-1))]||null}catch(e){sel.el=null}return sel.el}
+function draw(){cancelAnimationFrame(raf);if(!hl)return;
+  const step=()=>{const el=mode==="select"&&selEl();if(!el){hl.style.display=hlTag.style.display="none";ghost.forEach(g=>g.style.display="none");raf=0;return}
+    const b=el.getBoundingClientRect(),vis=b.width||b.height;
+    Object.assign(hl.style,{display:vis?"block":"none",left:(b.left-3)+"px",top:(b.top-3)+"px",width:(b.width+6)+"px",height:(b.height+6)+"px"});
+    hlTag.textContent=nameOf(el);Object.assign(hlTag.style,{display:vis?"block":"none",left:Math.max(4,b.left-3)+"px",top:(b.top>24?b.top-23:b.bottom+5)+"px"});
+    let others=[];try{others=[...fd.querySelectorAll(sel.full)].filter(x=>x!==el).slice(0,40)}catch(e){}
+    while(ghost.length<others.length){const g=fd.createElement("div");g.setAttribute("aria-hidden","true");g.style.cssText="position:fixed;z-index:2147483645;pointer-events:none;border:1.5px dashed rgba(10,132,255,.7);border-radius:6px";fd.documentElement.appendChild(g);ghost.push(g)}
+    ghost.forEach((g,i)=>{const o=others[i];if(!o){g.style.display="none";return}const q=o.getBoundingClientRect();Object.assign(g.style,{display:q.width||q.height?"block":"none",left:(q.left-2)+"px",top:(q.top-2)+"px",width:(q.width+4)+"px",height:(q.height+4)+"px"})});
+    raf=requestAnimationFrame(step)};
+  step()}
+function nameOf(el){const t=el.tagName.toLowerCase(),c=el.classList;
+  if(c.contains("card"))return "Card";if(c.contains("btn")||t==="button")return "Button";if(c.contains("chip"))return "Pill";if(c.contains("tile"))return "Countdown tile";
+  if(el.closest("nav.tabs")&&t==="a")return "Tab";if(t==="h1")return "Title";if(/^h[2-4]$/.test(t))return "Heading";if(t==="svg"||t==="img")return "Icon";
+  if(t==="a")return "Link";if(t==="p")return "Paragraph";if(t==="small")return "Small text";if(t==="b"||t==="strong")return "Bold text";
+  if(t==="li"||c.contains("row")||c.contains("fr"))return "Row";if(t==="ul"||t==="ol"||c.contains("list"))return "List";if(t==="section")return "Section";if(t==="header")return "Header";
+  if(t==="nav")return "Tab bar";if(t==="span"||t==="i"||t==="em")return "Text";if(t==="details")return "Day card";if(t==="summary")return "Day heading";
+  return el.children.length?"Box":"Text"}
+function selCount(){try{return fd.querySelectorAll(sel.full).length}catch(e){return 0}}
+
+/* ---------- edits ---------- */
+const ruleOf=s=>(draft.rules||[]).find(r=>r.sel===s);
+function setCss(prop,val,key){const s=sel.full;change(key||prop+"|"+s,()=>{let r=ruleOf(s);if(!r){r={sel:s,css:{}};draft.rules.push(r)}r.css=r.css||{};if(val==null||val==="")delete r.css[prop];else r.css[prop]=val})}
+function setHide(on){const s=sel.full;change("",()=>{let r=ruleOf(s);if(!r){r={sel:s,css:{}};draft.rules.push(r)}r.hide=!!on;if(!on)delete r.hide})}
+function textRule(from){return (draft.text||[]).find(t=>t.from===from&&(t.sel===sel.full||t.sel===sel.base||t.sel===sel.scope+" "+sel.base))}
+function setText(from,to){change("txt|"+sel.full+"|"+from,()=>{let t=textRule(from);if(!t){t={sel:sel.full,from,to};draft.text.push(t)}t.to=to})}
+function resetSel(){const s=sel.full,orig=origText();change("",()=>{draft.rules=draft.rules.filter(r=>r.sel!==s);if(orig!=null){const t=textRule(orig);if(t)draft.text=draft.text.filter(x=>x!==t)}});renderPanel()}
+function origText(){const el=selEl();if(!el||!api||el.closest("svg"))return null;const n=api.own(el);if(!n||!n.nodeValue.trim()||n.nodeValue.trim().length>240)return null;return api.origOf(el)}
+function setVar(k,v){const m=effLook(),tk=TOK.find(t=>t.k===k);change("var|"+k+"|"+m,()=>{const modes=tk&&tk.both?["light","dark"]:[m];
+  modes.forEach(mm=>{const o=draft[mm]=draft[mm]||{};if(v==null){delete o[k];if(tk&&tk.der)Object.keys(tk.der("#000000",mm)).forEach(x=>delete o[x])}else{o[k]=v;if(tk&&tk.der)Object.assign(o,tk.der(v,mm))}})})}
+
+/* ---------- panels ---------- */
+const P=$("panel");
+function openPanel(p){if(panel!==p)P.scrollTop=0;panel=p;["bTheme","bChanges","bSet"].forEach(b=>$(b).setAttribute("aria-pressed",String(({theme:"bTheme",changes:"bChanges",settings:"bSet",connect:"bSet"})[p]===b)));renderPanel();P.hidden=false;
+  if(p==="insp")requestAnimationFrame(()=>{const el=selEl();if(el)try{const b=el.getBoundingClientRect();if(b.bottom>fw.innerHeight-8||b.top<8)el.scrollIntoView({block:"center",behavior:"smooth"})}catch(e){}})}
+function closePanel(){panel=null;P.hidden=true;["bTheme","bChanges","bSet"].forEach(b=>$(b).setAttribute("aria-pressed","false"));if(sel){sel=null;draw()}}
+function rerender(){if(panel)renderPanel()}
+const X=`<button class="ib x" type="button" data-a="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`;
+const head=(title,sub,extra,mono)=>`<div class="ph">${extra||""}<div class="tt"><h2>${esc(title)}</h2>${sub?`<small${mono?' class="mono"':""}>${esc(sub)}</small>`:""}</div>${X}</div>`;
+const swv=v=>{const m=/^var\((--[a-z0-9]+)\)$/.exec(v);if(m&&fd)try{return fw.getComputedStyle(fd.documentElement).getPropertyValue(m[1]).trim()||v}catch(e){}return v};
+const swatches=(list,cur,attr)=>`<div class="sw" role="radiogroup">${list.map(([v,n,cls])=>`<button type="button" role="radio" aria-checked="${(cur||"")===v}" data-${attr}="${esc(v)}"><i class="${cls||""}" style="${cls?"":"background:"+esc(swv(v))}"></i>${esc(n)}</button>`).join("")}
+  <label><button type="button" role="radio" aria-checked="${!!cur&&!list.some(x=>x[0]===cur)}" tabindex="-1" aria-hidden="true"><i class="pick" style="${cur&&!list.some(x=>x[0]===cur)?"background:"+esc(cur):""}"></i>Custom</button><input type="color" data-${attr}c value="${esc(cur&&/^#/.test(cur)?cur:"#b3202a")}" aria-label="Custom color"></label></div>`;
+function renderPanel(){if(!panel)return;const f={insp:pInsp,theme:pTheme,changes:pChanges,settings:pSettings,connect:pConnect}[panel];if(f){const y=P.scrollTop;P.innerHTML=f();P.scrollTop=y}}
+
+function pInsp(){const el=selEl();if(!el)return head("Nothing selected","")+`<div class="empty">Tap something in the app to edit it.</div>`;
+  const cs=fw.getComputedStyle(el),rootPx=parseFloat(fw.getComputedStyle(fd.documentElement).fontSize)||17,r=ruleOf(sel.full)||{css:{}},c=r.css||{};
+  const px=Math.round(parseFloat(cs.fontSize)),w=+cs.fontWeight||400,wv=w>=650?"700":w>=550?"600":"400",al=cs.textAlign==="center"?"center":cs.textAlign==="right"||cs.textAlign==="end"?"right":"left";
+  const rad=Math.round(parseFloat(cs.borderTopLeftRadius)||0),pad=Math.round(parseFloat(cs.paddingTop)||0),n=selCount(),orig=origText(),cur=orig!=null?api.own(el).nodeValue.trim():"";
+  const hasTxt=!!el.textContent.trim()&&el.tagName.toLowerCase()!=="svg",up=el.parentElement&&el.parentElement!==fd.body&&!el.parentElement.classList.contains("app")&&!el.parentElement.matches(".view");
+  let warn="";try{const fg=rgbOf(cs.color);let a=el,bg=null;while(a&&a.nodeType===1){const b=rgbOf(fw.getComputedStyle(a).backgroundColor);if(b&&b[3]>=.5){bg=b;break}a=a.parentElement}
+    bg=bg||(effLook()==="dark"?[0,0,0]:[255,255,255]);if(fg&&(orig!=null||!el.children.length)){const q=ratio(fg,bg),big=px>=24||(px>=19&&w>=600),min=big?3:4.5;if(q<min)warn=`Low contrast (${q.toFixed(1)}:1). Apple asks for at least ${min}:1 so it stays easy to read.`}}catch(e){}
+  return head(nameOf(el),sel.full,up?`<button class="ib" type="button" data-a="parent" aria-label="Select the box around it"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>`:"",1)+`<div class="pb">
+  ${sel.scope&&!sel.base.startsWith("#")?`<div class="grp"><div class="seg" role="radiogroup" aria-label="Where it applies"><button type="button" role="radio" aria-checked="${!scopeAll}" data-scope="tab">${esc(sel.scopeName)} only</button><button type="button" role="radio" aria-checked="${scopeAll}" data-scope="all">Everywhere</button></div></div>
+  <p class="foot">Changes ${n===1?"this 1 item":`all ${n} items like this`}${n>1?" (outlined)":""}.</p>`:`<p class="foot" style="margin-top:0">Changes ${n===1?"this item":`all ${n} items like this`}.</p>`}
+  ${orig!=null?`<p class="cap">Text</p><div class="grp"><textarea class="tin" rows="1" data-text="${esc(orig)}" aria-label="Text">${esc(cur)}</textarea></div>${cur!==orig?`<p class="foot">Was “${esc(orig)}”. <button class="rst" type="button" data-a="untext">Put back</button></p>`:""}`:""}
+  ${hasTxt?`<p class="cap">Text color</p><div class="grp">${swatches(SWC,c.color,"col")}</div>${warn?`<p class="foot warn">${esc(warn)}</p>`:""}
+  <div class="grp">
+   <div class="fr" style="cursor:default"><span class="k">Text size${c["font-size"]?` <button class="rst" type="button" data-a="unsize">Reset</button>`:""}</span><span class="v">${px} pt</span><span class="step"><button type="button" data-size="-1" aria-label="Smaller">−</button><button type="button" data-size="1" aria-label="Bigger">+</button></span></div>
+   <div class="seg" role="radiogroup" aria-label="Weight">${[["400","Regular"],["600","Semibold"],["700","Bold"]].map(([v,n])=>`<button type="button" role="radio" aria-checked="${wv===v}" data-wt="${v}">${n}</button>`).join("")}</div>
+   <div class="seg" role="radiogroup" aria-label="Alignment">${[["left","Left"],["center","Center"],["right","Right"]].map(([v,n])=>`<button type="button" role="radio" aria-checked="${al===v}" data-al="${v}">${n}</button>`).join("")}</div>
+  </div>`:""}
+  <p class="cap">Background</p><div class="grp">${swatches(SWB,c.background,"bg")}</div>
+  <div class="grp">
+   <div class="fr" style="cursor:default;min-height:40px"><span class="k">Rounded corners</span></div>
+   <div class="rng"><input type="range" min="0" max="40" value="${rad}" data-rad aria-label="Corner radius"><output>${rad}</output></div>
+   <div class="fr" style="cursor:default;min-height:40px"><span class="k">Inner spacing</span></div>
+   <div class="rng"><input type="range" min="0" max="40" value="${pad}" data-pad aria-label="Inner spacing"><output>${pad}</output></div>
+  </div>
+  <div class="grp"><button class="fr" type="button" role="switch" aria-checked="${!!r.hide}" data-a="hide"><span class="k">Hide it<small>Shows again from Changes</small></span><span class="tog"></span></button></div>
+  ${r.css&&(Object.keys(r.css).length||r.hide)||(orig!=null&&cur!==orig)?`<div class="grp"><button class="fr del" type="button" data-a="reset">Reset this item</button></div>`:""}
+  </div>`}
+
+function pTheme(){const m=effLook(),cs=fd?fw.getComputedStyle(fd.documentElement):null,o=draft[m]||{};
+  const rows=TOK.map(t=>{const v=hex(o[t.k]||(cs?cs.getPropertyValue(t.k):"#000"));const set=t.k in o;
+    return `<div class="fr" style="cursor:default"><span class="dot" style="background:${v}"><input type="color" value="${v}" data-tok="${t.k}" aria-label="${esc(t.n)} color"></span><span class="k">${esc(t.n)}${t.d?`<small>${esc(t.d)}${t.both?" · both looks":""}</small>`:""}</span>${set?`<button class="rst" type="button" data-untok="${t.k}">Reset</button>`:""}<span class="v mono">${v.toUpperCase()}</span></div>`}).join("");
+  const F=api?api.FONTS:{"":{n:"Mountains of Christmas"}};
+  const fonts=Object.keys(F).map(k=>{const f=F[k],ff=f.f||'"Mountains of Christmas",Georgia,serif';return `<button class="fr" type="button" role="radio" aria-checked="${(draft.font||"")===k}" data-font="${k}"><span class="k pv" style="font-family:${esc(ff)};font-weight:${f.w||700}">Denver <span style="color:var(--tint)">Christmas</span></span><span class="v" style="font-size:.824rem">${esc(f.n)}</span>${(draft.font||"")===k?`<span class="chk">✓</span>`:""}</button>`}).join("");
+  return head("Colors & fonts","")+`<div class="pb">
+  <div class="grp"><div class="seg" role="radiogroup" aria-label="Appearance"><button type="button" role="radio" aria-checked="${m==="light"}" data-look="light">Light</button><button type="button" role="radio" aria-checked="${m==="dark"}" data-look="dark">Dark</button></div></div>
+  <p class="foot">Colors you pick here are for ${m==="dark"?"Dark":"Light"} Mode. Switch to set the other look.</p>
+  <p class="cap">Colors</p><div class="grp">${rows}</div>
+  <p class="cap">Title font</p><div class="grp" role="radiogroup">${fonts}</div>
+  </div>`}
+
+function describe(r){const c=r.css||{},b=[];if(r.hide)b.push("hidden");if(c.color)b.push("color");if(c["font-size"])b.push("size");if(c["font-weight"])b.push("weight");if(c["text-align"])b.push("align");if(c.background)b.push("background");if(c["border-radius"])b.push("corners");if(c.padding)b.push("spacing");return b.join(", ")}
+function where(s){const sc=SCOPES.find(([x])=>s.startsWith(x+" "));return sc?sc[1]:"Everywhere"}
+function pChanges(){const d=draft,L=[];
+  ["light","dark"].forEach(m=>ukeys(d,m).forEach(k=>{const t=TOK.find(x=>x.k===k);
+    L.push(`<div class="fr"><span class="dot" style="background:${esc(d[m][k])}"></span><span class="k">${esc(t.n)}<small>${t.both?"Both looks":m==="dark"?"Dark Mode":"Light Mode"} · ${esc(String(d[m][k]).toUpperCase())}</small></span><button class="rst" type="button" data-rmvar="${m}|${k}">Remove</button></div>`)}));
+  if(d.font&&api&&api.FONTS[d.font])L.push(`<div class="fr"><span class="k">Title font<small>${esc(api.FONTS[d.font].n)}</small></span><button class="rst" type="button" data-a="rmfont">Remove</button></div>`);
+  (d.rules||[]).forEach((r,i)=>L.push(`<div class="fr"><button type="button" class="k" data-go="${i}" style="border:0;background:none;text-align:left;padding:8px 0;color:var(--ink);cursor:pointer">${esc(where(r.sel))}: ${esc(describe(r))}<small class="mono">${esc(r.sel)}</small></button>${r.hide?`<button class="rst" type="button" data-unhide="${i}">Show</button>`:`<button class="rst" type="button" data-rmrule="${i}">Remove</button>`}</div>`));
+  (d.text||[]).forEach((t,i)=>L.push(`<div class="fr"><span class="k">“${esc(t.to)}”<small>was “${esc(t.from)}” · ${esc(where(t.sel))}</small></span><button class="rst" type="button" data-rmtext="${i}">Remove</button></div>`));
+  return head("Changes",dirty()?"Not saved yet":"All saved")+`<div class="pb">
+  ${L.length?`<div class="grp">${L.join("")}</div>`:`<div class="empty">No changes yet. Tap <b>Edit</b>, then tap anything in the app.</div>`}
+  ${dirty()?`<div class="grp"><button class="fr del" type="button" data-a="discard">Undo everything since the last save</button></div>`:""}
+  ${count()?`<div class="grp"><button class="fr del" type="button" data-a="wipe">Back to the original look</button></div><p class="foot">Clears every change. Nothing goes live until you tap Save.</p>`:""}
+  </div>`}
+
+function pSettings(){return head("Settings","")+`<div class="pb">
+  <p class="cap">GitHub</p><div class="grp">${tok?`<div class="fr" style="cursor:default"><span class="k">Connected<small>Save commits design.json to ${esc(REPO)}</small></span><span class="v" style="color:var(--ok)">✓</span></div><button class="fr del" type="button" data-a="logout">Disconnect</button>`:`<button class="fr" type="button" data-a="connect"><span class="k">Connect GitHub<small>Needed once, so Save can push</small></span><span class="chv">›</span></button>`}</div>
+  <div class="grp"><a class="fr" href="../" target="_blank" rel="noopener" style="text-decoration:none"><span class="k">Open the app</span><span class="chv">›</span></a>
+  <a class="fr" href="https://github.com/${REPO}/commits/${BRANCH}/${FILE}" target="_blank" rel="noopener" style="text-decoration:none"><span class="k">Save history on GitHub</span><span class="chv">›</span></a></div>
+  <p class="foot" style="margin-top:0">Changes are stored as overrides in design.json, so app updates from Claude keep them. To undo a save, open Changes and remove items, then Save again.</p>
+  </div>`}
+
+function pConnect(){return head("Connect GitHub","One time, on this phone")+`<div class="pb">
+  <ol class="steps"><li>Open <b>Create a token</b> below and sign in to GitHub.</li><li>Name it <b>Xmas Studio</b>. Pick an expiration (90 days is fine).</li><li>Repository access: <b>Only select repositories</b> → <b>denver-christmas</b>.</li><li>Permissions → Repository permissions → <b>Contents</b> → <b>Read and write</b>.</li><li>Tap <b>Generate token</b>, copy it, and paste it here.</li></ol>
+  <a class="btn sec" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a token</a>
+  <div class="grp"><div class="fr" style="cursor:text"><input type="password" id="tokIn" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="GitHub token"></div></div>
+  <button class="btn" type="button" data-a="dotok">Connect</button>
+  <p class="foot" style="margin-top:-8px">The token stays on this phone only. It can change files in denver-christmas and nothing else.</p>
+  </div>`}
+
+/* ---------- panel events ---------- */
+P.addEventListener("click",e=>{const b=e.target.closest("button,[data-go]");if(!b||!P.contains(b))return;const d=b.dataset;
+  if(d.a==="close")return closePanel();
+  if(d.a==="parent"){const el=selEl();if(el&&el.parentElement){setSel(el.parentElement);renderPanel()}return}
+  if(d.scope){scopeAll=d.scope==="all";sel.full=fullSel(sel);sel.idx=Math.max(0,[...fd.querySelectorAll(sel.full)].indexOf(sel.el));renderPanel();draw();return}
+  if("col" in d)return setCss("color",d.col||null),renderPanel();
+  if("bg" in d)return setCss("background",d.bg||null),renderPanel();
+  if(d.size){const el=selEl(),rootPx=parseFloat(fw.getComputedStyle(fd.documentElement).fontSize)||17,px=Math.max(9,Math.min(80,Math.round(parseFloat(fw.getComputedStyle(el).fontSize))+(+d.size)));
+    setCss("font-size",(px/rootPx).toFixed(3).replace(/\.?0+$/,"")+"rem");requestAnimationFrame(renderPanel);return}
+  if(d.a==="unsize")return setCss("font-size",null),requestAnimationFrame(renderPanel);
+  if(d.wt)return setCss("font-weight",d.wt),requestAnimationFrame(renderPanel);
+  if(d.al)return setCss("text-align",d.al),requestAnimationFrame(renderPanel);
+  if(d.a==="hide")return setHide(b.getAttribute("aria-checked")!=="true"),renderPanel();
+  if(d.a==="reset")return resetSel();
+  if(d.a==="untext"){const o=origText();if(o!=null){const t=textRule(o);if(t)change("",()=>{draft.text=draft.text.filter(x=>x!==t)})}renderPanel();return}
+  if(d.look){look=d.look;localStorage.setItem(LOOKK,look);setLook();requestAnimationFrame(renderPanel);return}
+  if(d.untok)return setVar(d.untok,null),requestAnimationFrame(renderPanel);
+  if("font" in d)return change("",()=>{draft.font=d.font}),renderPanel();
+  if(d.rmvar){const [m,k]=d.rmvar.split("|"),tk=TOK.find(t=>t.k===k);change("",()=>{(tk&&tk.both?["light","dark"]:[m]).forEach(mm=>{const o=draft[mm]||{};delete o[k];if(tk&&tk.der)Object.keys(tk.der("#000000",mm)).forEach(x=>delete o[x])})});return renderPanel()}
+  if(d.a==="rmfont")return change("",()=>{draft.font=""}),renderPanel();
+  if(d.rmrule)return change("",()=>{draft.rules.splice(+d.rmrule,1)}),renderPanel();
+  if(d.unhide)return change("",()=>{delete draft.rules[+d.unhide].hide}),renderPanel();
+  if(d.rmtext)return change("",()=>{draft.text.splice(+d.rmtext,1)}),renderPanel();
+  if(d.go){const r=draft.rules[+d.go];goTo(r.sel);return}
+  if(d.a==="discard")return change("",()=>{draft=clone(pub)}),renderPanel();
+  if(d.a==="wipe")return change("",()=>{draft=EMPTY()}),renderPanel();
+  if(d.a==="connect")return openPanel("connect");
+  if(d.a==="logout"){tok="";localStorage.removeItem(TOKK);return renderPanel()}
+  if(d.a==="dotok")return connect();
+});
+P.addEventListener("input",e=>{const t=e.target,d=t.dataset;
+  if("text" in d){setText(d.text,t.value.replace(/\s*\n\s*/g," "));return}
+  if("rad" in d){t.nextElementSibling.textContent=t.value;setCss("border-radius",t.value+"px","rad|"+sel.full);return}
+  if("pad" in d){t.nextElementSibling.textContent=t.value;setCss("padding",t.value+"px","pad|"+sel.full);return}
+  if("colc" in d){setCss("color",t.value,"colc|"+sel.full);return}
+  if("bgc" in d){setCss("background",t.value,"bgc|"+sel.full);return}
+  if(d.tok){setVar(d.tok,t.value);const row=t.closest(".fr");row.querySelector(".dot").style.background=t.value;row.querySelector(".v").textContent=t.value.toUpperCase();return}
+});
+P.addEventListener("change",e=>{const d=e.target.dataset;if("colc" in d||"bgc" in d||d.tok||"rad" in d||"pad" in d)renderPanel()});
+P.addEventListener("focusout",e=>{if("text" in e.target.dataset)setTimeout(renderPanel,0)});
+function goTo(s){if(!fd)return;const view=(SCOPES.find(([x])=>s.startsWith(x+" "))||[])[0];
+  if(view&&view.startsWith("#v-")&&!fd.querySelector(view+".on"))fw.location.hash=view.slice(3);
+  setTimeout(()=>{let el=null;try{el=fd.querySelector(s)}catch(e){}if(!el){toast("That item isn't on screen right now");return}setMode("select");setSel(el);openPanel("insp")},260)}
+
+/* ---------- toolbar ---------- */
+function setMode(m){mode=m;[...$("mode").children].forEach(b=>b.setAttribute("aria-checked",String(b.dataset.m===m)));$("modepill").hidden=m!=="select"||!P.hidden;
+  if(m!=="select"&&panel==="insp")closePanel();draw()}
+$("mode").addEventListener("click",e=>{const b=e.target.closest("[data-m]");if(b)setMode(b.dataset.m)});
+const tgl=p=>()=>{if(panel===p||(p==="settings"&&panel==="connect"))closePanel();else{if(sel){sel=null;draw()}openPanel(p)}};
+$("bTheme").onclick=tgl("theme");$("bChanges").onclick=tgl("changes");$("bSet").onclick=tgl("settings");
+$("bLook").onclick=()=>{look={auto:"light",light:"dark",dark:"auto"}[look];localStorage.setItem(LOOKK,look);setLook();toast("Preview: "+({auto:"matches your phone",light:"Light Mode",dark:"Dark Mode"})[look],0,1400);if(panel==="theme"||panel==="insp")requestAnimationFrame(renderPanel)};
+$("undo").onclick=undo;$("redo").onclick=redo;$("save").onclick=save;
+new MutationObserver(()=>{$("modepill").hidden=mode!=="select"||!P.hidden}).observe(P,{attributes:true,attributeFilter:["hidden"]});
+
+/* ---------- GitHub ---------- */
+const gh=(method,body)=>fetch(API+(method==="GET"?`?ref=${BRANCH}&t=${Date.now()}`:""),{method,cache:"no-store",headers:Object.assign({Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28",Authorization:"Bearer "+tok},body?{"Content-Type":"application/json"}:{}),body:body?JSON.stringify(body):undefined});
+const b64e=s=>{const u=new TextEncoder().encode(s);let b="";for(let i=0;i<u.length;i+=0x8000)b+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(b)};
+const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,"")),c=>c.charCodeAt(0)));
+async function connect(){const v=($("tokIn").value||"").trim();if(!v){toast("Paste the token first",1);return}
+  const old=tok;tok=v;toast("Checking…",0,0);
+  try{const r=await gh("GET");if(r.status===200||r.status===404){const rr=await fetch(`https://api.github.com/repos/${REPO}`,{headers:{Authorization:"Bearer "+tok,Accept:"application/vnd.github+json"}});
+      if(!rr.ok)throw new Error(rr.status===401?"GitHub didn't accept that token.":"That token can't see denver-christmas. Check step 3.");
+      localStorage.setItem(TOKK,tok);toast("Connected");openPanel("settings");if(pendingSave){pendingSave=false;save()}return}
+    throw new Error(r.status===401?"GitHub didn't accept that token. Copy it again.":r.status===403?"That token can't read the repo. Check steps 3 and 4.":"GitHub said "+r.status)}
+  catch(e){tok=old;toast(e.message||"Couldn't reach GitHub",1,4500)}}
+let pendingSave=false;
+function summary(a,b){const p=[],cnt=(x,y)=>x.filter(i=>!y.some(j=>JSON.stringify(j)===JSON.stringify(i))).length;
+  const vars=["light","dark"].reduce((n,m)=>n+[...new Set(ukeys(a,m).concat(ukeys(b,m)))].filter(k=>(a[m]||{})[k]!==(b[m]||{})[k]).length,0);
+  if(vars)p.push(vars===1?"a color":vars+" colors");if((a.font||"")!==(b.font||""))p.push("title font");
+  const r=cnt(a.rules||[],b.rules||[])+cnt(b.rules||[],a.rules||[]);if(r)p.push(r===1?"1 style":r+" styles");
+  const t=cnt(a.text||[],b.text||[])+cnt(b.text||[],a.text||[]);if(t)p.push(t===1?"1 wording change":t+" wording changes");
+  return p.length?p.join(", "):"design"}
+async function save(){if(saving||!dirty())return;if(!tok){pendingSave=true;openPanel("connect");toast("Connect GitHub once, then Save pushes your changes",0,3200);return}
+  saving=true;refresh();$("save").textContent="Saving…";toast("Saving…",0,0);
+  const d=clone(draft);d.v=1;d.updated=new Date().toISOString();tidyObj(d);const body=JSON.stringify(d,null,1)+"\n",msg="Studio: "+summary(d,pub);
+  try{let sha;for(let i=0;i<3;i++){const g=await gh("GET");if(g.status===401)throw new Error("auth");if(g.ok)sha=(await g.json()).sha;else if(g.status!==404)throw new Error("GitHub said "+g.status);
+      const r=await gh("PUT",Object.assign({message:msg,content:b64e(body),branch:BRANCH},sha?{sha}:{}));
+      if(r.ok){pub=clone(d);draft=clone(d);persist();saving=false;$("save").textContent="Save";refresh();rerender();toast("Saved. Going live…",0,0);watchLive(d.updated);return}
+      if(r.status===401)throw new Error("auth");if(r.status===403||r.status===404)throw new Error("This token can't write to denver-christmas. In GitHub, give it Contents: Read and write.");
+      if(r.status!==409&&r.status!==422)throw new Error("GitHub said "+r.status);await new Promise(z=>setTimeout(z,800))}
+    throw new Error("GitHub was busy. Try Save again.")}
+  catch(e){saving=false;$("save").textContent="Save";refresh();if(e.message==="auth"){tok="";localStorage.removeItem(TOKK);pendingSave=true;openPanel("connect");toast("The GitHub token expired or was removed. Connect again.",1,4500)}else toast(e.message||"Couldn't reach GitHub. Your changes are kept.",1,4500)}}
+function tidyObj(d){d.rules=(d.rules||[]).filter(r=>r.hide||Object.keys(r.css||{}).length);d.text=(d.text||[]).filter(t=>t.to!==t.from)}
+async function watchLive(stamp){const t0=Date.now();while(Date.now()-t0<240000){await new Promise(z=>setTimeout(z,5000));
+    try{const r=await fetch("../design.json?t="+Date.now(),{cache:"no-store"});if(r.ok){const j=await r.json();if(j.updated===stamp){toast("Live ✓ Everyone sees it next time they open the app.",0,4200);return}}}catch(e){}}
+  toast("Saved. GitHub is still publishing; it'll be live shortly.",0,4200)}
+
+/* ---------- start ---------- */
+async function loadPub(){let d=null;
+  if(tok){try{const r=await gh("GET");if(r.ok)d=JSON.parse(b64d((await r.json()).content));else if(r.status===404)d=EMPTY();else if(r.status===401){tok="";localStorage.removeItem(TOKK)}}catch(e){}}
+  if(!d){try{const r=await fetch("../design.json?t="+Date.now(),{cache:"no-store"});d=r.ok?await r.json():EMPTY()}catch(e){d=EMPTY()}}
+  pub=Object.assign(EMPTY(),d);draft=clone(pub);
+  try{const s=JSON.parse(localStorage.getItem(DRAFTK)||"null");if(s&&s.d&&canon(s.d)!==canon(pub)){draft=Object.assign(EMPTY(),s.d);toast(s.base===canon(pub)?"Picked up your unsaved changes":"Picked up unsaved changes from an older version. Save replaces what's live.",0,3600)}}catch(e){}
+  refresh()}
+addEventListener("keydown",e=>{if((e.metaKey||e.ctrlKey)&&e.key==="z"){e.preventDefault();e.shiftKey?redo():undo()}else if(e.key==="Escape"&&panel)closePanel()});
+loadPub().then(()=>{if(api)api.apply(clone(draft))});
+})();
+</script>
+</body>
+</html>
