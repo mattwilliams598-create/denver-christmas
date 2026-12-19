@@ -3447,7 +3447,7 @@ const talSection=()=>{queueMicrotask(()=>typeof fabDraw=="function"&&fabDraw());
    through the Worker's /fart, and opens the feed of who farted when (newest first) with Undo for yours */
 const PUFF='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8.5h10.5a2.75 2.75 0 1 0-2.6-3.6"/><path d="M3 12.5h15.5a2.75 2.75 0 1 1-2.6 3.6"/><path d="M3 16.5h6.5"/></svg>';
 const fabDraw=()=>{let b=$("fab");if(!b){b=document.createElement("button");b.id="fab";b.type="button";b.className="fab";document.body.appendChild(b);document.documentElement.classList.add("hasfab")}
- const n=djRows("fc").length;b.innerHTML=`${PUFF}${n?`<span class="fabn">${n}</span>`:""}`;b.setAttribute("aria-label",`I farted. ${n} so far`)};
+ const n=djRows("fc").length;b.innerHTML=PUFF;b.setAttribute("aria-label",`I farted. ${n} so far`)};
 let FAC=null;
 const fartSound=()=>{try{if(navigator.audioSession)navigator.audioSession.type="ambient";   // ambient: the silent switch mutes it
  FAC=FAC||new(window.AudioContext||window.webkitAudioContext)();if(FAC.state==="suspended")FAC.resume();
@@ -3461,12 +3461,14 @@ const fartSound=()=>{try{if(navigator.audioSession)navigator.audioSession.type="
  const ns=A.createBufferSource();ns.buffer=nb;const bp=A.createBiquadFilter();bp.type="bandpass";bp.frequency.value=260;bp.Q.value=1.2;const ng=A.createGain();ng.gain.value=.18;
  o.connect(lp);lp.connect(g);ns.connect(bp);bp.connect(ng);ng.connect(g);g.connect(out);
  [o,lfo,am].forEach(x=>{x.start(t);x.stop(t+d+.05)});ns.start(t);ns.stop(t+d)}catch(e){}};
-const buzz=()=>{try{if(navigator.vibrate&&navigator.vibrate([25,35,45,35,70]))return;   // Android; iPhones ignore vibrate()
- let l=$("hapt");if(!l){l=document.createElement("label");l.id="hapt";l.setAttribute("aria-hidden","true");l.style.cssText="position:fixed;left:-200px;top:0;opacity:0;pointer-events:none";l.innerHTML='<input type="checkbox" switch tabindex="-1">';document.body.appendChild(l)}
- l.click();setTimeout(()=>l.click(),110)}catch(e){}};   // iOS 18: toggling a switch gives a system haptic, even on silent
+// haptics: iPhones ignore vibrate(), but toggling a hidden <input type=checkbox switch> through its label gives a system tick
+// (Safari 18+, needs a real tap, and System Haptics on in Settings > Sounds & Haptics). A fresh switch each time, like the ios-haptics library
+const hapTick=()=>{try{const l=document.createElement("label");l.setAttribute("aria-hidden","true");l.style.display="none";const c=document.createElement("input");c.type="checkbox";c.setAttribute("switch","");l.appendChild(c);document.head.appendChild(l);l.click();l.remove()}catch(e){}};
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const buzz=()=>{if(!IOS&&navigator.vibrate){try{navigator.vibrate([25,35,45,35,70])}catch(e){}return}hapTick();setTimeout(hapTick,110);setTimeout(hapTick,220)};   // a "brrt": three quick ticks
 let fartAt=0;
 const fartNow=()=>{if(!me){afterMe=fartNow;openWho();return}if(Date.now()-fartAt<1500)return;fartAt=Date.now();
- fartSound();buzz();const n=djRows("fc").length+1;djAdd(me,"fc");fabDraw();fartFeed(true);
+ buzz();fartSound();const n=djRows("fc").length+1;djAdd(me,"fc");fabDraw();fartFeed(true);
  try{fetch(PUSH_URL+"/fart",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:me,n})}).catch(()=>{})}catch(e){}};
 const fartFeed=fresh=>{closeMenu();const R=djRows("fc").slice().reverse(),mine=store.get("dc-fclast",null),undo=mine&&R[0]&&R[0].id===mine.id&&Date.now()-mine.t<5*6e4;
  const when=r=>r.date===djDay()?clock(r.at):`${(dayLabel(days.find(x=>x.date===r.date)||{})||"").replace(/ Dec /," Dec ")} · ${clock(r.at)}`;
