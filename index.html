@@ -690,8 +690,10 @@ html.hasfab nav.tabs{width:min(calc(100% - 104px),370px);left:calc(14px + min(ca
 .ffeed .ffr{gap:12px;cursor:default}.ffeed .ffr .chip{flex:none}.tall .tal.tap{cursor:pointer}.tall .tal .lch{color:var(--soft);font-size:1.2rem}
 .fab.pop{animation:fabPop .45s cubic-bezier(.3,1.6,.5,1)}@keyframes fabPop{0%{transform:scale(1)}30%{transform:scale(.8)}65%{transform:scale(1.14)}100%{transform:scale(1)}}
 .stink{position:fixed;z-index:80;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(104,168,22,.92),rgba(128,190,40,.7) 42%,rgba(150,205,60,.32) 62%,rgba(150,205,60,0) 74%);animation:stink 1.5s cubic-bezier(.2,.7,.3,1) both}
-@keyframes stink{0%{transform:scale(.3);opacity:0}12%{opacity:1}60%{opacity:.9}100%{transform:scale(13);opacity:0}}
+@keyframes stink{0%{transform:scale(.3);opacity:0}12%{opacity:1}60%{opacity:.9}100%{transform:scale(var(--bs,13));opacity:0}}
 .puff{position:fixed;z-index:81;width:80px;height:80px;margin:-40px 0 0 -40px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(96,160,20,.85),rgba(130,192,44,.55) 45%,rgba(150,205,60,0) 72%);animation:puff 1.4s cubic-bezier(.15,.75,.35,1) both}
+.fog{position:fixed;inset:0;z-index:79;pointer-events:none;background:radial-gradient(ellipse at 70% 100%,rgba(110,170,30,var(--fo)),rgba(130,190,45,calc(var(--fo) * .6)) 60%,rgba(140,200,55,calc(var(--fo) * .35)));animation:fog 2s ease-out both}
+@keyframes fog{0%{opacity:0}18%{opacity:1}65%{opacity:1}100%{opacity:0}}
 @keyframes puff{0%{transform:translate(0,0) scale(.2);opacity:0}15%{opacity:1}70%{opacity:.85}100%{transform:translate(var(--dx),var(--dy)) scale(2.2);opacity:0}}100%{transform:scale(14);opacity:0}}
 #fpage .fpsub{margin:2px 2px 22px;text-align:center}
 #fbig{width:164px;height:164px;border-radius:50%;border:0;display:grid;place-items:center;margin:0 auto;color:#fff;background:var(--tintfill);box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 14px 34px rgba(179,32,42,.32);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
@@ -3519,17 +3521,25 @@ const hapTick=()=>{try{const l=document.createElement("label");l.setAttribute("a
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 const buzz=()=>{if(!IOS&&navigator.vibrate){try{navigator.vibrate([25,35,45,35,70])}catch(e){}return}hapTick();setTimeout(hapTick,110);setTimeout(hapTick,220)};   // a "brrt": three quick ticks
 /* TAP FEEDBACK: the button squishes and a green stink cloud blooms out of it; the feed opens as it fades */
-const fartFx=()=>{const b=(sheetOpen&&$("fbig"))||$("fab");if(!b)return 0;const r=b.getBoundingClientRect();b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop");
+/* The cloud grows exponentially with the trip's fart count: it doubles every 10 farts (fart 1 = 1x, 11 = 2x, 21 = 4x, 31 = 8x, then it stays at 8x).
+   More puffs, flung farther and bigger, a bloom that lasts longer, and from 2x on a green fog that hangs over the whole screen */
+const fartFx=(n=1)=>{const b=(sheetOpen&&$("fbig"))||$("fab");if(!b)return 0;const r=b.getBoundingClientRect();b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop");
  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return 0;
+ const k=Math.min(8,Math.pow(2,(Math.max(1,n)-1)/10)),lv=Math.log2(k),far=Math.sqrt(k),dur=1.5*(1+lv*.25);   // lv: 0 to 3
  const cx=r.left+r.width/2,cy=r.top+r.height/2,made=[];
- const blob=(cls,dx,dy,sz,delay)=>{const d=document.createElement("div");d.className=cls;d.setAttribute("aria-hidden","true");d.style.left=cx+"px";d.style.top=cy+"px";
-  if(sz){d.style.width=d.style.height=sz+"px";d.style.margin=(-sz/2)+"px 0 0 "+(-sz/2)+"px"}d.style.setProperty("--dx",dx+"px");d.style.setProperty("--dy",dy+"px");if(delay)d.style.animationDelay=delay+"ms";document.body.appendChild(d);made.push(d)};
- blob("stink",0,0);   // the big bloom
- [[-150,-190,90,40],[140,-210,80,90],[-40,-260,110,60],[190,-80,70,130],[-200,-60,75,110],[60,-140,95,20],[-110,-120,65,150]].forEach(([x,y,z,t])=>blob("puff",x,y,z,t));   // puffs that roll up and out
- setTimeout(()=>made.forEach(d=>d.remove()),1900);return 800};
+ const blob=(cls,dx,dy,sz,delay,d0)=>{const d=document.createElement("div");d.className=cls;d.setAttribute("aria-hidden","true");d.style.left=cx+"px";d.style.top=cy+"px";
+  if(sz){d.style.width=d.style.height=sz+"px";d.style.margin=(-sz/2)+"px 0 0 "+(-sz/2)+"px"}d.style.setProperty("--dx",dx+"px");d.style.setProperty("--dy",dy+"px");
+  if(delay)d.style.animationDelay=delay+"ms";if(d0)d.style.animationDuration=d0+"s";document.body.appendChild(d);made.push(d)};
+ if(lv>=1){const f=document.createElement("div");f.className="fog";f.setAttribute("aria-hidden","true");f.style.setProperty("--fo",Math.min(.5,.17*lv).toFixed(2));f.style.animationDuration=(dur+.6)+"s";document.body.appendChild(f);made.push(f)}
+ const bl=document.createElement("div");bl.className="stink";bl.setAttribute("aria-hidden","true");bl.style.left=cx+"px";bl.style.top=cy+"px";bl.style.setProperty("--bs",(13*far).toFixed(1));bl.style.animationDuration=dur+"s";document.body.appendChild(bl);made.push(bl);
+ const P=[[-150,-190,90,40],[140,-210,80,90],[-40,-260,110,60],[190,-80,70,130],[-200,-60,75,110],[60,-140,95,20],[-110,-120,65,150]];
+ const count=Math.min(56,Math.round(7*k));let seed=n*9301+49297;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
+ for(let i=0;i<count;i++){let x,y,z,t;if(i<7)[x,y,z,t]=P[i];else{const a=-Math.PI*(.05+.9*rnd()),dist=120+200*rnd();x=Math.cos(a)*dist*1.3;y=Math.sin(a)*dist;z=60+50*rnd();t=Math.round(30+250*rnd()*(.5+lv/3))}
+  blob("puff",Math.round(x*far),Math.round(y*far),Math.round(z*(1+.18*lv)),t,(1.4*(1+lv*.22)).toFixed(2))}
+ setTimeout(()=>made.forEach(d=>d.remove()),(dur+1)*1000);return Math.round(800+lv*250)};
 let fartAt=0;
 const fartNow=()=>{if(!me){afterMe=fartNow;openWho();return}if(Date.now()-fartAt<1500)return;fartAt=Date.now();
- buzz();fartSound();const n=djRows("fc").length+1;djAdd(me,"fc");fabDraw();setTimeout(()=>fartFeed(true),fartFx());
+ buzz();fartSound();const n=djRows("fc").length+1;djAdd(me,"fc");fabDraw();setTimeout(()=>fartFeed(true),fartFx(n));
  try{fetch(PUSH_URL+"/fart",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:me,n})}).catch(()=>{})}catch(e){}};
 /* THE FART PAGE: the floating button opens it. The big button farts (sound, buzz, everyone notified); the whole history sits under it, by day */
 const fartFeed=fresh=>{closeMenu();const R=djRows("fc").slice().reverse(),mine=store.get("dc-fclast",null),undo=mine&&R[0]&&R[0].id===mine.id&&Date.now()-mine.t<5*6e4;
