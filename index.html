@@ -711,6 +711,10 @@ html.hasfab nav.tabs{width:min(calc(100% - 104px),370px);left:calc(14px + min(ca
 #fab,#fbig{position:fixed;overflow:hidden}#fbig{position:relative}
 .hapsw{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:.002;cursor:pointer;-webkit-tap-highlight-color:transparent;z-index:2}
 #fab:has(.hapsw:focus-visible),#fbig:has(.hapsw:focus-visible){outline:3px solid var(--tint);outline-offset:3px}
+#fpage .lb{margin:0;padding:0;list-style:none}.lbr{display:flex;align-items:center;gap:12px}.lbr.you{background:var(--tintwash,rgba(179,32,42,.07))}
+.lbp{flex:none;width:22px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums;color:var(--soft)}.lbp.one{color:var(--tint)}
+.lbr .tx{flex:1;min-width:0}.lbbar{display:block;height:4px;margin-top:6px;border-radius:2px;background:rgba(127,127,127,.16);overflow:hidden}.lbbar i{display:block;height:100%;border-radius:2px;background:var(--tintfill)}
+.lbn{flex:none;min-width:40px;text-align:right;font-size:1.176rem;font-weight:700;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -3627,14 +3631,17 @@ const fartNow=()=>{if(!me){afterMe=fartNow;openWho();return}if(Date.now()-fartAt
  if(!FARTS){FARTS={n:0,farts:[]};FARTMIG=false}   // first tap before the list ever loaded: the server's answer fills it in
  const n=djRows("fc").length;fabDraw();setTimeout(()=>fartFeed(true),fartFx(n));fartSend()};
 /* THE FART PAGE: the floating button opens it. The big button farts (sound, buzz, everyone notified); the whole history sits under it, by day */
-const fartFeed=fresh=>{closeMenu();fpFresh=!!fresh;if(!fresh)fartPull();const R=djRows("fc").slice().reverse(),mine=store.get("dc-fclast",null),undo=mine&&R[0]&&R[0].id===mine.id&&Date.now()-mine.t<5*6e4;
- const dayHd=d=>d===djDay()?"Today":(dayLabel(days.find(x=>x.date===d)||{})||d);
- const groups=[];R.forEach((r,i)=>{const g=groups[groups.length-1];if(g&&g.d===r.date)g.rows.push([r,i]);else groups.push({d:r.date,rows:[[r,i]]})});
- const row=([r,i])=>{const you=r.who===me,now=i===0&&undo;return `<li class="row ffr">${av(r.who||"?",36)}<span class="tx"><b>${you?"You":esc(dn(r.who||"Someone"))}</b><small>${now&&Date.now()-mine.t<6e4?"Just now":esc(clock(r.at))}</small></span>${now?`<button type="button" class="chip" data-djundo="fc">Undo</button>`:""}</li>`};
- const hist=groups.map(g=>`<p class="fplh">${esc(dayHd(g.d))}<span>${g.rows.length}</span></p><ul class="card list ffeed">${g.rows.map(row).join("")}</ul>`).join("");
- showSheet(`<div class="pad isheet" id="fpage" data-bartitle="Farts"><h2 class="fh" id="sheetT" style="text-align:center">Farts</h2><p class="secsub fpsub">${R.length} so far${fresh?", and now everyone knows":""}</p>
- <label id="fbig">${PUFF}${HAPSW("I farted. Everyone gets a notification")}</label><p class="fptap">${me?"Tap when it happens":"Tap, then pick your name"}</p>
- ${R.length?hist:`<p class="secsub" style="text-align:center">None yet.</p>`}</div>`)};
+/* THE FART PAGE: the big button, then the leaderboard (most farts first; ties share a place). Each row: place, who, total, a bar against
+   the leader, and today's count with when they last went. Your own row is tinted. Undo sits under the button for 5 minutes after you tap */
+const fartFeed=fresh=>{closeMenu();fpFresh=!!fresh;if(!fresh)fartPull();const R=djRows("fc"),mine=store.get("dc-fclast",null),last=R[R.length-1],undo=mine&&last&&last.id===mine.id&&Date.now()-mine.t<5*6e4;
+ const by={};R.forEach(r=>{const w=r.who||"Someone",b=by[w]||(by[w]={who:w,n:0,today:0,last:null});b.n++;if(r.date===djDay())b.today++;b.last=r});
+ const L=Object.values(by).sort((a,b)=>b.n-a.n||(+at(b.last.date,b.last.at))-(+at(a.last.date,a.last.at))),top=L.length?L[0].n:1;
+ let place=0;L.forEach((b,i)=>{b.place=i&&L[i-1].n===b.n?L[i-1].place:i+1});
+ const when=r=>r.date===djDay()?clock(r.at):`${dayLabel(days.find(x=>x.date===r.date)||{}).replace(/ Dec \d+$/,"")||r.date} ${clock(r.at)}`;
+ const row=b=>{const you=b.who===me;return `<li class="row lbr${you?" you":""}"><span class="lbp${b.place===1?" one":""}">${b.place}</span>${av(b.who,36)}<span class="tx"><b>${you?"You":esc(dn(b.who))}</b><small>${b.today?`${b.today} today · `:""}Last ${esc(when(b.last))}</small><span class="lbbar" aria-hidden="true"><i style="width:${Math.max(4,Math.round(b.n/top*100))}%"></i></span></span><span class="lbn" aria-label="${b.n} farts">${b.n}</span></li>`};
+ showSheet(`<div class="pad isheet" id="fpage" data-bartitle="Farts"><h2 class="fh" id="sheetT" style="text-align:center">Farts</h2><p class="secsub fpsub" style="text-align:center;margin-left:0;margin-right:0">${R.length} so far${fresh?", and now everyone knows":""}</p>
+ <label id="fbig">${PUFF}${HAPSW("I farted. Everyone gets a notification")}</label>${undo?`<p class="fptap"><button type="button" class="chip" data-djundo="fc">Undo</button></p>`:`<p class="fptap">${me?"Tap when it happens":"Tap, then pick your name"}</p>`}
+ ${L.length?`<p class="fplh">Leaderboard</p><ol class="card list lb">${L.map(row).join("")}</ol>`:`<p class="secsub" style="text-align:center">None yet.</p>`}</div>`)};
 const djWho=(k="dj")=>{closeMenu();if(!me){afterMe=()=>djWho(k);openWho();return}const q=k==="dj"?"Who told it?":"Who was it?";
  showSheet(`<div class="pad isheet" data-bartitle="${q}"><h2 class="fh" id="sheetT">${q}</h2><p class="secsub" style="margin:2px 2px 12px">Their name goes on the leaderboard.</p><div class="card sq" style="margin:0">${people.map(p=>`<button type="button" data-djwho="${escA(p.name)}" data-k="${k}">${av(p.name,56)}<b>${esc(dn(p.name))}</b></button>`).join("")}</div><button type="button" class="chip" data-djwho="" data-k="${k}" style="margin:14px auto 0;display:flex">Not sure</button></div>`)};
 /* INFO */
