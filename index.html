@@ -3575,7 +3575,8 @@ const fartUndo=fid=>{const qi=FARTQ.findIndex(q=>q.id===fid);if(qi>=0&&!FARTFLY.
 const djDay=()=>{const d=ymd(new Date());return /^2026-12-\d\d$/.test(d)?d:"2026-12-17"};
 const djAdd=(who,k="dj")=>{if(!me){afterMe=()=>djAdd(who,k);openWho();return}
  const id=djDay()+"|#"+k+":"+Math.random().toString(36).slice(2,10);store.set("dc-"+k+"last",{id,t:Date.now()});
- planOp(id,{label:who||"",note:"by "+me,at:nowHM(),date:djDay()});if(navigator.vibrate)navigator.vibrate(10)};
+ planOp(id,{label:who||"",note:"by "+me,at:nowHM(),date:djDay()});if(navigator.vibrate)navigator.vibrate(10);
+ if(k==="bo")try{fetch(PUSH_URL+"/blowout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:me,n:djRows("bo").length})}).catch(()=>{})}catch(e){}};   // tell everyone else (v-189)
 /* COUNTERS: terrible dad jokes, Jared's farts and Campbell's blowouts in one card, a +1 on each row.
    Each tap is its own "<date>|#dj|fc|bo:<letters>" row in the Plans tab; Undo takes back only your own last one (5 min) */
 const TALS=[{k:"dj",who:true,undo:"Undo dad joke",menu:"Terrible dad joke",one:"Terrible joke",many:"Terrible jokes"},{k:"fc",who:true,feed:true,undo:"Undo fart",menu:"Fart",one:"Fart",many:"Farts"},{k:"bo",undo:"Undo Campbell’s blowout",menu:"Campbell blowout",one:"Campbell’s blowout",many:"Campbell’s blowouts"}];

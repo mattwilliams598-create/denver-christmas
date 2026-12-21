@@ -79,6 +79,21 @@ export default {
       const debug = new URL(req.url).searchParams.has("debug");
       return out(await roadsReport(env, { debug }));
     }
+    // CAMPBELL'S BLOWOUTS (v-189): whoever logs one tells everyone else; one notification per person per 30 seconds
+    if (req.method === "POST" && path.endsWith("/blowout")) {
+      let b = {}; try { b = JSON.parse(await req.text()); } catch (e) {}
+      const name = String(b.name || "").trim().slice(0, 40), n = Math.max(0, Math.min(999, parseInt(b.n, 10) || 0));
+      if (!/^[\p{L} .'’-]{1,40}$/u.test(name)) return out({ ok: false, error: "who?" }, 400);
+      if (!env.PUSH) return out({ ok: false }, 500);
+      const lk = "bo:last:" + name, now = Date.now(), last = +((await env.PUSH.get(lk)) || 0);
+      if (now - last < 30000) return out({ ok: true, sent: 0, throttled: true });
+      await env.PUSH.put(lk, String(now), { expirationTtl: 3600 });
+      const subs = (await listSubs(env)).filter(s => s.n && s.n !== name);
+      const m = { title: "💩 Campbell had a blowout", body: (n ? `Blowout #${n} of the trip. ` : "") + `${name} logged it.`, tag: "blowout", url: SITE + "#info", ttl: 900, urgency: "normal" };
+      const job = Promise.all(subs.map(s => sendTo(env, s, m)));
+      if (ctx && ctx.waitUntil) ctx.waitUntil(job); else await job;
+      return out({ ok: true, sent: subs.length });
+    }
     // FARTS (v-181): the record lives here, in D1, so a fart is saved, counted and announced in one step and the log always matches the notification
     if (path.endsWith("/farts") || path.endsWith("/fart") || path.endsWith("/fart/undo")) {
       if (!env.DB) return out({ ok: false, error: "no DB" }, 500);
