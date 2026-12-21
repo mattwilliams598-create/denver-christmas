@@ -695,11 +695,11 @@ html.hasfab nav.tabs{width:min(calc(100% - 104px),370px);left:calc(14px + min(ca
 .fog{position:fixed;inset:0;z-index:79;pointer-events:none;background:radial-gradient(ellipse at 70% 100%,rgba(110,170,30,var(--fo)),rgba(130,190,45,calc(var(--fo) * .6)) 60%,rgba(140,200,55,calc(var(--fo) * .35)));animation:fog 2s ease-out both}
 @keyframes fog{0%{opacity:0}18%{opacity:1}65%{opacity:1}100%{opacity:0}}
 @keyframes puff{0%{transform:translate(0,0) scale(.2);opacity:0}15%{opacity:1}70%{opacity:.85}100%{transform:translate(var(--dx),var(--dy)) scale(2.2);opacity:0}}100%{transform:scale(14);opacity:0}}
-#fpage .fpsub{margin:2px 2px 22px;text-align:center}
+#fpage .fpsub,#jkpage .fpsub{margin:2px 2px 22px;text-align:center}
 #fbig{width:164px;height:164px;border-radius:50%;border:0;display:grid;place-items:center;margin:0 auto;color:#fff;background:var(--tintfill);box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 14px 34px rgba(179,32,42,.32);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #fbig svg{width:76px;height:76px}#fbig:active{transform:scale(.96)}#fbig.pop{animation:fabPop .45s cubic-bezier(.3,1.6,.5,1)}
-#fpage .fptap{margin:16px 0 26px;text-align:center;color:var(--soft);font-size:.941rem}
-#fpage .fplh{display:flex;justify-content:space-between;margin:18px 4px 6px;color:var(--soft);font-size:.824rem;font-weight:600}#fpage .fplh span{font-weight:400}
+#fpage .fptap,#jkpage .fptap{margin:16px 0 26px;text-align:center;color:var(--soft);font-size:.941rem}
+#fpage .fplh,#jkpage .fplh{display:flex;justify-content:space-between;margin:18px 4px 6px;color:var(--soft);font-size:.824rem;font-weight:600}#fpage .fplh span,#jkpage .fplh span{font-weight:400}
 #fpage .ffeed{margin:0}
 .card.fd{position:relative;margin-top:10px;cursor:pointer}.card.fd .pad{padding:14px 40px 14px 16px}
 .card.fd .dk{margin:0 0 2px}.fdt{margin:0;font-size:1.176rem;font-weight:600;letter-spacing:-.01em;line-height:1.25}
@@ -711,11 +711,12 @@ html.hasfab nav.tabs{width:min(calc(100% - 104px),370px);left:calc(14px + min(ca
 #fab,#fbig{position:fixed;overflow:hidden}#fbig{position:relative}
 .hapsw{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:.002;cursor:pointer;-webkit-tap-highlight-color:transparent;z-index:2}
 #fab:has(.hapsw:focus-visible),#fbig:has(.hapsw:focus-visible){outline:3px solid var(--tint);outline-offset:3px}
-#fpage .lb{margin:0;padding:0;list-style:none}.lbr{display:flex;align-items:center;gap:12px}.lbr.you{background:var(--tintwash,rgba(179,32,42,.07))}
+#fpage .lb,#jkpage .lb{margin:0;padding:0;list-style:none}.lbr{display:flex;align-items:center;gap:12px}.lbr.you{background:var(--tintwash,rgba(179,32,42,.07))}
 .lbp{flex:none;width:22px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums;color:var(--soft)}.lbp.one{color:var(--tint)}
 .lbr .tx{flex:1;min-width:0}.lbbar{display:block;height:4px;margin-top:6px;border-radius:2px;background:rgba(127,127,127,.16);overflow:hidden}.lbbar i{display:block;height:100%;border-radius:2px;background:var(--tintfill)}
 .lbn{flex:none;min-width:40px;text-align:right;font-size:1.176rem;font-weight:700;font-variant-numeric:tabular-nums}
 #fab{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#jkbig{width:164px;height:164px;border-radius:50%;border:0;display:grid;place-items:center;margin:0 auto;color:#fff;background:var(--tintfill);box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 14px 34px rgba(179,32,42,.32);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;font-size:3.5rem;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}#jkbig:active{transform:scale(.96)}
 </style>
 </head>
 <body>
@@ -2909,8 +2910,10 @@ document.addEventListener("click",ev=>{const t=ev.target;
  if(t.closest("#fab,#fbig")){if(fabHeld&&t.closest("#fab")){fabHeld=false;ev.preventDefault();return}fartNow();return}   // a long press already opened the leaderboard
  if(t.closest("[data-fartfeed]")){fartFeed(false);return}
  {const ta=t.closest("[data-taladd]");if(ta){closeMenu();const k=ta.dataset.taladd;const T=TALS.find(q=>q.k===k);if(T&&T.who)djWho(k);else djAdd(k==="fc"?me:"Campbell",k);return}}
- const djw=t.closest("[data-djwho]");if(djw){closeSheet();djAdd(djw.dataset.djwho,djw.dataset.k||"dj");return}
- {const u=t.closest("[data-djundo]");if(u){const k=u.dataset.djundo||"dj",m=store.get("dc-"+k+"last",null);if(m){store.set("dc-"+k+"last",null);if(k==="fc"&&/^fc:/.test(m.id))fartUndo(m.id.slice(3));else planOp(m.id,null)}if(u.closest("#fpage")){fabDraw();fartFeed(false);return}if(u.closest("#sheet"))closeSheet();if(k==="fc")fabDraw();return}}
+ const djw=t.closest("[data-djwho]");if(djw){const k=djw.dataset.k||"dj";djAdd(djw.dataset.djwho,k);if(djw.hasAttribute("data-back")&&k==="dj")jokePage(true);else closeSheet();return}
+ if(t.closest("[data-jkadd]")){djWho("dj",true);return}
+ if(t.closest("[data-jokes]")&&!t.closest("button")){jokePage(false);return}
+ {const u=t.closest("[data-djundo]");if(u){const k=u.dataset.djundo||"dj",m=store.get("dc-"+k+"last",null);if(m){store.set("dc-"+k+"last",null);if(k==="fc"&&/^fc:/.test(m.id))fartUndo(m.id.slice(3));else planOp(m.id,null)}if(u.closest("#fpage")){fabDraw();fartFeed(false);return}if(u.closest("#jkpage")){jokePage(false);return}if(u.closest("#sheet"))closeSheet();if(k==="fc")fabDraw();return}}
  const dc=t.closest("[data-dclaim]");if(dc){openDinner(dc.dataset.dclaim);return}
  const dp=t.closest("[data-dplan]");if(dp&&DF){DF.plan=dp.dataset.dplan;document.querySelectorAll("[data-dplan]").forEach(b=>b.setAttribute("aria-checked",b===dp));$("dHome").hidden=DF.plan!=="home";$("dOut").hidden=DF.plan!=="out";return}
  const dO=t.closest("[data-dopt]");if(dO&&DF){DF.where=+dO.dataset.dopt;document.querySelectorAll("[data-dopt]").forEach(b=>b.setAttribute("aria-checked",b===dO));$("dErr").textContent="";
@@ -3580,7 +3583,7 @@ const talInfo=t=>{const R=djRows(t.k),n=R.length,today=R.filter(r=>r.date===djDa
  let lead="";if(t.who){const c={};for(const r of R)if(r.who)c[r.who]=(c[r.who]||0)+1;const top=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];if(top)lead=`${dn(top[0])} leads with ${top[1]}`}
  const foot=n?[today?`${today} today`:"",`Last one ${clock(last.at)}${last.date!==djDay()?" "+dayLabel(days.find(x=>x.date===last.date)||{}):""}${t.who&&last.who?", "+dn(last.who):""}`].filter(Boolean).join(" · "):"None yet";
  return {n,foot,lead,undo:mine&&Date.now()-mine.t<5*6e4&&R.some(r=>r.id===mine.id)}};
-const talSection=()=>{queueMicrotask(()=>typeof fabDraw=="function"&&fabDraw());const rows=TALS.map(t=>{const I2=talInfo(t);return `<li class="row tal${t.feed?" tap":""}"${t.feed?` data-fartfeed role="button" tabindex="0" aria-label="${escA(I2.n+" farts. See who")}"`:""}><b class="tn">${I2.n}</b><span class="tx"><b>${I2.n===1?t.one:t.many}</b><small>${esc(I2.foot)}${I2.lead?`<br>${esc(I2.lead)}`:""}${I2.undo&&!t.feed?` · <button type="button" class="talun" data-djundo="${t.k}">Undo</button>`:""}</small></span>${t.feed?`<span class="lch" aria-hidden="true">›</span>`:`<button type="button" class="djplus sm" data-taladd="${t.k}" aria-label="Add one: ${escA(t.menu)}. ${I2.n} so far">+1</button>`}</li>`}).join("");
+const talSection=()=>{queueMicrotask(()=>typeof fabDraw=="function"&&fabDraw());const rows=TALS.map(t=>{const I2=talInfo(t);return `<li class="row tal${t.feed||t.k==="dj"?" tap":""}"${t.feed?` data-fartfeed role="button" tabindex="0" aria-label="${escA(I2.n+" farts. See who")}"`:t.k==="dj"?` data-jokes tabindex="0" aria-label="${escA(I2.n+" terrible jokes. See the leaderboard")}"`:""}><b class="tn">${I2.n}</b><span class="tx"><b>${I2.n===1?t.one:t.many}</b><small>${esc(I2.foot)}${I2.lead?`<br>${esc(I2.lead)}`:""}${I2.undo&&!t.feed?` · <button type="button" class="talun" data-djundo="${t.k}">Undo</button>`:""}</small></span>${t.feed?`<span class="lch" aria-hidden="true">›</span>`:`<button type="button" class="djplus sm" data-taladd="${t.k}" aria-label="Add one: ${escA(t.menu)}. ${I2.n} so far">+1</button>`}</li>`}).join("");
  return `<div class="sh"><h2>Counters</h2></div><ul class="card list tall">${rows}</ul>`};
 /* FART BUTTON: the glass button beside the tab bar, on every tab. A tap means "I just farted": it adds yours to the shared count
    ("<date>|#fc:<letters>" in the Plans tab, labelled with your name), plays a made-up fart sound, gives a haptic tick, tells everyone else
@@ -3644,16 +3647,27 @@ const fartNow=()=>{if(!me){afterMe=fartNow;openWho();return}if(Date.now()-fartAt
 /* THE FART PAGE: the big button, then the leaderboard (most farts first; ties share a place). Each row: place, who, total, a bar against
    the leader, and today's count with when they last went. Your own row is tinted. Undo sits under the button for 5 minutes after you tap */
 const fartFeed=fresh=>{closeMenu();fpFresh=!!fresh;if(!fresh)fartPull();const R=djRows("fc"),mine=store.get("dc-fclast",null),last=R[R.length-1],undo=mine&&last&&last.id===mine.id&&Date.now()-mine.t<5*6e4;
- const by={};R.forEach(r=>{const w=r.who||"Someone",b=by[w]||(by[w]={who:w,n:0,today:0,last:null});b.n++;if(r.date===djDay())b.today++;b.last=r});
- const L=Object.values(by).sort((a,b)=>b.n-a.n||(+at(b.last.date,b.last.at))-(+at(a.last.date,a.last.at))),top=L.length?L[0].n:1;
- let place=0;L.forEach((b,i)=>{b.place=i&&L[i-1].n===b.n?L[i-1].place:i+1});
- const when=r=>r.date===djDay()?clock(r.at):`${dayLabel(days.find(x=>x.date===r.date)||{}).replace(/ Dec \d+$/,"")||r.date} ${clock(r.at)}`;
- const row=b=>{const you=b.who===me;return `<li class="row lbr${you?" you":""}"><span class="lbp${b.place===1?" one":""}">${b.place}</span>${av(b.who,36)}<span class="tx"><b>${you?"You":esc(dn(b.who))}</b><small>${b.today?`${b.today} today · `:""}Last ${esc(when(b.last))}</small><span class="lbbar" aria-hidden="true"><i style="width:${Math.max(4,Math.round(b.n/top*100))}%"></i></span></span><span class="lbn" aria-label="${b.n} farts">${b.n}</span></li>`};
+ const L=lbRows(R);
  showSheet(`<div class="pad isheet" id="fpage" data-bartitle="Farts"><h2 class="fh" id="sheetT" style="text-align:center">Farts</h2><p class="secsub fpsub" style="text-align:center;margin-left:0;margin-right:0">${R.length} so far</p>
  <label id="fbig">${PUFF}${HAPSW("I farted. Everyone gets a notification")}</label>${undo?`<p class="fptap"><button type="button" class="chip" data-djundo="fc">Undo</button></p>`:`<p class="fptap">${me?"Now everyone knows":"Tap, then pick your name"}</p>`}
- ${L.length?`<p class="fplh">Leaderboard</p><ol class="card list lb">${L.map(row).join("")}</ol>`:`<p class="secsub" style="text-align:center">None yet.</p>`}</div>`)};
-const djWho=(k="dj")=>{closeMenu();if(!me){afterMe=()=>djWho(k);openWho();return}const q=k==="dj"?"Who told it?":"Who was it?";
- showSheet(`<div class="pad isheet" data-bartitle="${q}"><h2 class="fh" id="sheetT">${q}</h2><p class="secsub" style="margin:2px 2px 12px">Their name goes on the leaderboard.</p><div class="card sq" style="margin:0">${people.map(p=>`<button type="button" data-djwho="${escA(p.name)}" data-k="${k}">${av(p.name,56)}<b>${esc(dn(p.name))}</b></button>`).join("")}</div><button type="button" class="chip" data-djwho="" data-k="${k}" style="margin:14px auto 0;display:flex">Not sure</button></div>`)};
+ ${L?`<p class="fplh">Leaderboard</p>${L}`:`<p class="secsub" style="text-align:center">None yet.</p>`}</div>`)};
+/* LEADERBOARD (farts and terrible jokes): most first, ties share a place; each row has place, who, total, a bar against the leader,
+   and today's count with when they last went. Your own row is tinted. Rows logged as "Not sure" count in the total but aren't ranked */
+const lbRows=(R,unit="farts")=>{const by={};R.forEach(r=>{if(!r.who)return;const w=r.who,b=by[w]||(by[w]={who:w,n:0,today:0,last:null});b.n++;if(r.date===djDay())b.today++;b.last=r});
+ const L=Object.values(by).sort((a,b)=>b.n-a.n||(+at(b.last.date,b.last.at))-(+at(a.last.date,a.last.at)));if(!L.length)return "";const top=L[0].n;
+ L.forEach((b,i)=>{b.place=i&&L[i-1].n===b.n?L[i-1].place:i+1});
+ const when=r=>r.date===djDay()?clock(r.at):`${dayLabel(days.find(x=>x.date===r.date)||{}).replace(/ Dec \d+$/,"")||r.date} ${clock(r.at)}`;
+ const row=b=>{const you=b.who===me;return `<li class="row lbr${you?" you":""}"><span class="lbp${b.place===1?" one":""}">${b.place}</span>${av(b.who,36)}<span class="tx"><b>${you?"You":esc(dn(b.who))}</b><small>${b.today?`${b.today} today · `:""}Last ${esc(when(b.last))}</small><span class="lbbar" aria-hidden="true"><i style="width:${Math.max(4,Math.round(b.n/top*100))}%"></i></span></span><span class="lbn" aria-label="${b.n} ${unit}">${b.n}</span></li>`};
+ return `<ol class="card list lb">${L.map(row).join("")}</ol>`};
+/* TERRIBLE JOKES PAGE: tap the Terrible jokes counter. "Log a terrible joke" asks who told it, then comes back here with Undo */
+let jkFresh=false;
+const jokePage=fresh=>{closeMenu();jkFresh=!!fresh;const R=djRows("dj"),mine=store.get("dc-djlast",null),last=R[R.length-1],undo=mine&&last&&last.id===mine.id&&Date.now()-mine.t<5*6e4;
+ const L=lbRows(R,"jokes");
+ showSheet(`<div class="pad isheet" id="jkpage" data-bartitle="Terrible jokes"><h2 class="fh" id="sheetT" style="text-align:center">Terrible jokes</h2><p class="secsub fpsub" style="text-align:center;margin-left:0;margin-right:0">${R.length} so far</p>
+ <button type="button" id="jkbig" data-jkadd aria-label="Log a terrible joke"><span aria-hidden="true">+1</span></button>${undo?`<p class="fptap"><button type="button" class="chip" data-djundo="dj">Undo</button></p>`:`<p class="fptap">Log a terrible joke</p>`}
+ ${L?`<p class="fplh">Leaderboard</p>${L}`:`<p class="secsub" style="text-align:center">None yet.</p>`}</div>`)};
+const djWho=(k="dj",back)=>{closeMenu();if(!me){afterMe=()=>djWho(k,back);openWho();return}const q=k==="dj"?"Who told it?":"Who was it?";
+ showSheet(`<div class="pad isheet" data-bartitle="${q}"><h2 class="fh" id="sheetT">${q}</h2><p class="secsub" style="margin:2px 2px 12px">Their name goes on the leaderboard.</p><div class="card sq" style="margin:0">${people.map(p=>`<button type="button" data-djwho="${escA(p.name)}" data-k="${k}"${back?" data-back":""}>${av(p.name,56)}<b>${esc(dn(p.name))}</b></button>`).join("")}</div><button type="button" class="chip" data-djwho="" data-k="${k}"${back?" data-back":""} style="margin:14px auto 0;display:flex">Not sure</button></div>`)};
 /* INFO */
 const renderInfo=()=>{
  let o="";
