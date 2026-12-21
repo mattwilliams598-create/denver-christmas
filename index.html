@@ -715,6 +715,7 @@ html.hasfab nav.tabs{width:min(calc(100% - 104px),370px);left:calc(14px + min(ca
 .lbp{flex:none;width:22px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums;color:var(--soft)}.lbp.one{color:var(--tint)}
 .lbr .tx{flex:1;min-width:0}.lbbar{display:block;height:4px;margin-top:6px;border-radius:2px;background:rgba(127,127,127,.16);overflow:hidden}.lbbar i{display:block;height:100%;border-radius:2px;background:var(--tintfill)}
 .lbn{flex:none;min-width:40px;text-align:right;font-size:1.176rem;font-weight:700;font-variant-numeric:tabular-nums}
+#fab{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 </style>
 </head>
 <body>
@@ -2905,7 +2906,7 @@ document.addEventListener("click",ev=>{const t=ev.target;
  if(t.closest("[data-join]")){openJoin();return}
  const js=t.closest("[data-jstay]");if(js){joinStay=js.dataset.jstay;document.querySelectorAll("[data-jstay]").forEach(b=>b.setAttribute("aria-checked",b===js));$("jnErr").textContent="";return}
  if(t.closest("[data-joinsave]")){saveJoin();return}
- if(t.closest("#fab,#fbig")){fartNow();return}
+ if(t.closest("#fab,#fbig")){if(fabHeld&&t.closest("#fab")){fabHeld=false;ev.preventDefault();return}fartNow();return}   // a long press already opened the leaderboard
  if(t.closest("[data-fartfeed]")){fartFeed(false);return}
  {const ta=t.closest("[data-taladd]");if(ta){closeMenu();const k=ta.dataset.taladd;const T=TALS.find(q=>q.k===k);if(T&&T.who)djWho(k);else djAdd(k==="fc"?me:"Campbell",k);return}}
  const djw=t.closest("[data-djwho]");if(djw){closeSheet();djAdd(djw.dataset.djwho,djw.dataset.k||"dj");return}
@@ -3588,7 +3589,15 @@ const PUFF='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="curr
 /* The fart buttons are labels wrapped around a real iOS switch that covers the whole button. A finger landing on a real switch is the one
    kind of tap iOS (26.5 and later) still answers with a buzz from a web page; the scripted ticks in buzz() only work on older iOS */
 const HAPSW=lab=>`<input type="checkbox" switch class="hapsw" role="button" aria-label="${escA(lab)}">`;
-const fabDraw=()=>{let b=$("fab");if(!b){b=document.createElement("label");b.id="fab";b.className="fab";document.body.appendChild(b);document.documentElement.classList.add("hasfab")}
+/* Long press on the floating fart button (half a second) opens the leaderboard without farting; the click that follows the release is swallowed */
+let fabHeld=false,fabT=0,fabXY=null;
+const fabHoldWire=b=>{const stop=()=>{clearTimeout(fabT);fabT=0};
+ b.addEventListener("pointerdown",ev=>{if(ev.button)return;fabHeld=false;fabXY=[ev.clientX,ev.clientY];stop();fabT=setTimeout(()=>{fabT=0;fabHeld=true;b.classList.remove("press");fartFeed(false)},500)});
+ b.addEventListener("pointermove",ev=>{if(fabT&&fabXY&&Math.hypot(ev.clientX-fabXY[0],ev.clientY-fabXY[1])>10)stop()});
+ ["pointerup","pointercancel","pointerleave"].forEach(k=>b.addEventListener(k,stop));
+ b.addEventListener("contextmenu",ev=>ev.preventDefault());
+};
+const fabDraw=()=>{let b=$("fab");if(!b){b=document.createElement("label");b.id="fab";b.className="fab";document.body.appendChild(b);document.documentElement.classList.add("hasfab");fabHoldWire(b)}
  const n=djRows("fc").length;b.innerHTML=PUFF+HAPSW(`I farted. ${n} so far`)};
 let FAC=null;
 const fartSound=()=>{try{if(navigator.audioSession)navigator.audioSession.type="ambient";   // ambient: the silent switch mutes it
