@@ -3895,11 +3895,24 @@ let snRaf=0;
 const openSanta2=()=>{showSheet(`<div class="snight2" id="snight">${santaNight2(new Date())}</div>`);$("sheet").classList.add("sndark");clearInterval(snTimer);cancelAnimationFrame(snRaf);
  const draw=()=>{const e=$("snight"),cv=$("snglobe");if(!e||!sheetOpen){cancelAnimationFrame(snRaf);$("sheet").classList.remove("sndark");return}const now=new Date(),at=snGlobe(cv,+now,santaNow(now)),sl=$("snsleigh");if(sl){if(at){sl.style.opacity=1;sl.style.transform=`translate(${at.x}px,${at.y}px) translate(-50%,-50%)`}else sl.style.opacity=0}snRaf=requestAnimationFrame(draw)};draw();
  snTimer=setInterval(()=>{const e=$("snight");if(!e||!sheetOpen){clearInterval(snTimer);return}const cv=$("snglobe");const tmp=document.createElement("div");tmp.innerHTML=santaNight2(new Date());tmp.querySelector(".snglw").replaceWith(cv.parentNode);e.replaceChildren(...tmp.childNodes)},1000)};
-const santaX=now=>{const {W,hx}=geo;if(now<tHouse)return -120+(hx+120)*(now-tSanta)/(tHouse-tSanta);return hx+(W+260-hx)*Math.min(1,(now-tHouse)/(tSantaEnd-tHouse))};
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
-const skyY=x=>{const {W,H,hx,hy}=geo;const base=H*.2+18*Math.sin(x/W*Math.PI*3);const k=Math.max(0,1-Math.abs(x-hx)/170);return base*(1-k*k*(3-2*k))+(hy-26)*(k*k*(3-2*k))};
+/* SANTA ON TODAY (v-193): while he's far away he's a tiny sleigh circling behind the mountains, past the moon. He grows as the real miles to our house shrink,
+   comes in over the last 15 minutes, sits on our roof at midnight, then heads back out. */
+const santaMi=now=>{const st=santaNow(now),a=st.prev,b=st.next,q=a||b,f=a&&b?Math.min(1,Math.max(0,(now-a.t)/(b.t-a.t))):0;let lo=q.lon,la=q.lat;
+ if(a&&b){let d=b.lon-a.lon;if(d>180)d-=360;if(d<-180)d+=360;lo=a.lon+d*f;la=a.lat+(b.lat-a.lat)*f}
+ const r=Math.PI/180,h=Math.sin((la-home.lat)*r/2)**2+Math.cos(la*r)*Math.cos(home.lat*r)*Math.sin((lo-home.lon)*r/2)**2;return 2*3959*Math.asin(Math.sqrt(h))};
+const orbitPos=()=>{const n=$("sleigh"),fr=$("sleighF"),tr=$("strail");if(!n||!fr||!geo)return;const now=Date.now(),{W,hx,hy}=geo,ease=k=>k*k*(3-2*k);
+ const cx=(hx+W-90)/2,rx=(W-90-hx)/2+48,cy=74,ry=12,lap=38000,a=reduce?.6:(performance.now()-dT0)/lap*Math.PI*2;
+ const at0=t=>[cx-rx*Math.cos(t),cy+ry*Math.sin(t)];   // lower half: toward us, flying right; upper half: farther off, flying left
+ const near=Math.max(0,Math.min(1,(9000-santaMi(now))/8000)),z=Math.sin(a),far=(.15+.13*near)*(1+.16*z);
+ const inn=15*6e4,sit=4*6e4,k=now<tHouse?ease(Math.max(0,1-(tHouse-now)/inn)):now-tHouse<sit?1:ease(Math.max(0,1-(now-tHouse-sit)/inn));
+ const [ox,oy]=at0(a),x=ox+(hx+62-ox)*k,y=oy+(hy-30-oy)*k,sc=far+(.5-far)*k;
+ let turn=Math.sin(a)*2.2;turn=Math.max(-1,Math.min(1,turn));if(Math.abs(turn)<.16)turn=turn<0?-.16:.16;turn=turn+(1-turn)*k;
+ const tf=`translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${(sc*turn).toFixed(4)} ${sc.toFixed(4)}) translate(-40 -8)`,front=k>.02;
+ n.setAttribute("transform",tf);fr.setAttribute("transform",tf);const mo=$("sleighM");mo.setAttribute("transform",tf);mo.style.display=front?"none":"";n.style.display=front?"":"none";fr.style.display=front?"none":"";fr.style.opacity=(.82+.18*z).toFixed(2);
+ let d="";if(k<.5&&!reduce)for(let q=26;q>=3;q--){const [px,py]=at0(a-q*.055);d+=(d?" L":"M")+px.toFixed(1)+" "+(py+2).toFixed(1)}tr.setAttribute("d",d);tr.style.opacity=(.55*(1-k*2)).toFixed(2)};
 let drift=null,dIdle=false;const dT0=performance.now();
-const driftPos=()=>{const g=$("sleigh");if(!g||!geo)return;const lap=60000/1.1,t=performance.now()-dT0;const f=reduce?.35:(t%lap)/lap;const x=-120+(geo.W+380)*f;g.setAttribute("transform",`translate(${x.toFixed(1)} ${(geo.H*.24+14*Math.sin(x/geo.W*Math.PI*3)).toFixed(1)})`)};
+const driftPos=()=>{const g=$("sleigh");if(!g||!geo)return;{const now=Date.now();if(now>=tSanta&&now<tSantaEnd){orbitPos();return}}$("sleighF").style.display=$("sleighM").style.display="none";g.style.display="";const lap=60000/1.1,t=performance.now()-dT0;const f=reduce?.35:(t%lap)/lap;const x=-120+(geo.W+380)*f;g.setAttribute("transform",`translate(${x.toFixed(1)} ${(geo.H*.24+14*Math.sin(x/geo.W*Math.PI*3)).toFixed(1)}) scale(.6)`)};
 const driftStep=()=>{drift=null;if(!geo||!$("sleigh"))return;
  if(view!=="today"){dIdle=true;drift=setTimeout(driftStep,1500);return}   // he keeps flying on the clock while another tab shows; only the drawing rests
  dIdle=false;driftPos();if(!reduce)drift=requestAnimationFrame(driftStep)};
@@ -3912,24 +3925,19 @@ const placeSanta=now=>{if(!geo)return;const g=$("sleigh"),tr=$("strail"),bar=$("
   driftGo();
   bar.hidden=true;
  }else if(now<tSantaEnd){
-  if(drift){cancelAnimationFrame(drift);clearTimeout(drift);drift=null}
-  bar.hidden=false;
-  const x=santaX(now),y=skyY(Math.min(Math.max(x,-120),W+260));
-  g.setAttribute("transform",`translate(${x.toFixed(1)} ${y.toFixed(1)})`);
-  let d="";for(let xx=-120;xx<=x-70;xx+=12)d+=(d?" L":"M")+xx.toFixed(0)+" "+(skyY(xx)+8).toFixed(0);tr.setAttribute("d",d);
-  const st=santaNow(now),at2=st.prev&&now-st.prev.t<4*6e4,city=q=>q.name.replace(/^our house in /,"").split(",")[0];
-  const bil=g=>g>=1e9?(g/1e9).toFixed(1)+" billion":Math.round(g/1e6)+" million";
-  const say=!st.prev?["Santa's taking off!",`First stop: ${city(st.next)}`]:!st.next?["Santa's heading home"]:st.prev===home&&at2?["Santa's at our house!"]
-   :[`Santa's over ${city(st.prev)}`,`${bil(st.gifts)} gifts so far`,now<tHouse?`Our house in ${fmt(tHouse-now)}`:`Next stop: ${city(st.next)}`];
-  const t=say[Math.floor(now/4500)%say.length];   /* a new line every few seconds */
+  bar.hidden=false;driftGo();
+  // one steady line: where he is. It changes only when he reaches or leaves a stop; the numbers live in the tracker behind it
+  const st=santaNow(now),at2=st.prev&&now-st.prev.t<4*6e4,city=q=>q.name.replace(/^our house in .*/,"our house").split(",")[0];
+  const t=!st.prev?"Santa's taking off!":!st.next?"Santa's heading home":st.prev===home?(at2?"Santa's at our house!":"Santa just left our house"):at2?`Santa's in ${city(st.prev)}`:`Santa just left ${city(st.prev)}`;
   if(bar.dataset.t!==t){bar.dataset.t=t;bar.innerHTML=`<span class="sdotl" aria-hidden="true"></span><span class="sbt">${esc(t)}</span><i class="snch" aria-hidden="true">›</i>`;bar.setAttribute("aria-label","Santa Tracker: "+t)}
 
  }else{
   if(drift){cancelAnimationFrame(drift);clearTimeout(drift);drift=null}
-  g.setAttribute("transform",`translate(${W+400} 0)`);tr.setAttribute("d","");
+  g.setAttribute("transform",`translate(${W+400} 0)`);$("sleighF").style.display=$("sleighM").style.display="none";tr.setAttribute("d","");
   bar.hidden=now>=at("2026-12-26","00:00");bar.dataset.t="";bar.innerHTML=`<span class="sbt">He made it. Merry Christmas!</span><i class="snch" aria-hidden="true">›</i>`;
  }
 };
+const SLEIGH='<g fill="#f2c14e"><path d="M0 0 C10 -6 30 -6 40 0 L44 -10 L50 -12 L48 -4 L52 2 L46 6 L42 4 L40 14 L36 14 L36 6 L10 6 L8 14 L4 14 L4 6 C0 6 -4 4 -2 0 Z" transform="translate(150 0)"/><path d="M0 0 C10 -6 30 -6 40 0 L44 -10 L50 -12 L48 -4 L52 2 L46 6 L42 4 L40 14 L36 14 L36 6 L10 6 L8 14 L4 14 L4 6 C0 6 -4 4 -2 0 Z" transform="translate(95 4)"/><path d="M0 0 C10 -6 30 -6 40 0 L44 -10 L50 -12 L48 -4 L52 2 L46 6 L42 4 L40 14 L36 14 L36 6 L10 6 L8 14 L4 14 L4 6 C0 6 -4 4 -2 0 Z" transform="translate(40 8)"/></g><circle cx="200" cy="-4" r="3.5" fill="#ff3b3b"/><path d="M-50 10 L40 12" stroke="#f2c14e" stroke-width="1.5"/><path d="M-110 0 H-50 C-44 0 -40 6 -42 14 L-48 30 H-104 C-114 30 -118 20 -112 12 Z" fill="#b3202a"/><path d="M-118 38 H-40 C-34 38 -32 32 -36 30" stroke="#f2c14e" stroke-width="3" fill="none"/><circle cx="-84" cy="-6" r="10" fill="#b3202a"/><circle cx="-84" cy="-16" r="5" fill="#fff"/><rect x="-104" y="-14" width="22" height="16" rx="3" fill="#7a3b2a"/>';
 let mapSig="",rwX=null;
 rw.addEventListener("scroll",()=>{if(rw.clientWidth)rwX=rw.scrollLeft},{passive:true});
 const draw=()=>{
@@ -3947,7 +3955,9 @@ const draw=()=>{
  let o=`<defs><linearGradient id="rsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d2a22"/><stop offset="1" stop-color="#2d5c5a"/></linearGradient><g id="rpine"><path d="M0 0 L-12 20 H-5 L-17 38 H-7 L-21 60 H21 L7 38 H17 L5 20 H12 Z" fill="#0b3a2a"/><path d="M0 0 L12 20 H5 L17 38 H7 L21 60 H0 Z" fill="#082b1f"/><rect x="-3" y="60" width="6" height="9" fill="#3b2a1e"/></g></defs>`;
  o+=`<rect width="${W}" height="${H}" fill="url(#rsky)"/>`;
  o+=`<g fill="#fff">`;for(let i=0;i<Math.round(W/16);i++)o+=`<circle cx="${(rnd()*W).toFixed(0)}" cy="${(rnd()*H*.38).toFixed(0)}" r="${(rnd()*1.3+.4).toFixed(1)}" opacity="${(rnd()*.6+.3).toFixed(2)}"/>`;o+=`</g>`;
- o+=`<circle cx="${W-90}" cy="44" r="20" fill="#fff6dc"/>`;
+ o+=`<circle cx="${W-90}" cy="64" r="20" fill="#fff6dc"/>`;
+ o+=`<path id="strail" fill="none" stroke="#f2c14e" stroke-width="1.6" stroke-dasharray=".5 4.5" stroke-linecap="round"/><g id="sleighF">${SLEIGH}<circle cx="201" cy="-4" r="16" fill="#ff3b3b" opacity=".35"/><circle cx="201" cy="-4" r="8" fill="#ff4d4d"/></g>
+  <clipPath id="moonC"><circle cx="${W-90}" cy="64" r="20"/></clipPath><g clip-path="url(#moonC)"><g id="sleighM">${SLEIGH.replace(/(fill|stroke)="#\w+"/g,'$1="#20332c"')}</g></g>`;   // crossing the moon he's a dark silhouette
  let far=`M0 ${H*.62}`;for(let x=0;x<=W+120;x+=120)far+=` L${x+60} ${(H*(.32+rnd()*.14)).toFixed(0)} L${x+120} ${(H*(.5+rnd()*.1)).toFixed(0)}`;
  o+=`<path d="${far} L${W} ${H} L0 ${H}Z" fill="#5f8a8f" opacity=".55"/>`;
  const peaks=[];pts.forEach((p,i)=>{if(days[i].high)peaks.push([p[0],H*.27])});
@@ -3974,11 +3984,10 @@ const draw=()=>{
   o+=`<circle cx="${x}" cy="${y}" r="24" fill="transparent"/><circle class="dot" cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="#b3202a" stroke-width="3"/>`;
   o+=`<text x="${x}" y="${y+4.5}" text-anchor="middle" font-size="12.5" font-weight="800" fill="${tc}" font-family="-apple-system,BlinkMacSystemFont,system-ui,sans-serif">${d.n.slice(4)}</text>`;
   o+=`<text class="lab" x="${x}" y="${nameY}" text-anchor="middle" fill="${col}" stroke="${halo}">${esc(d.t)}</text></g>`});
- o+=`<path id="strail" fill="none" stroke="#f2c14e" stroke-width="2.5" stroke-dasharray="1 7" stroke-linecap="round" opacity=".85"/>`;
- o+=`<g id="sleigh"><g transform="scale(.6)"><g fill="#f2c14e"><path d="M0 0 C10 -6 30 -6 40 0 L44 -10 L50 -12 L48 -4 L52 2 L46 6 L42 4 L40 14 L36 14 L36 6 L10 6 L8 14 L4 14 L4 6 C0 6 -4 4 -2 0 Z" transform="translate(150 0)"/><path d="M0 0 C10 -6 30 -6 40 0 L44 -10 L50 -12 L48 -4 L52 2 L46 6 L42 4 L40 14 L36 14 L36 6 L10 6 L8 14 L4 14 L4 6 C0 6 -4 4 -2 0 Z" transform="translate(95 4)"/><path d="M0 0 C10 -6 30 -6 40 0 L44 -10 L50 -12 L48 -4 L52 2 L46 6 L42 4 L40 14 L36 14 L36 6 L10 6 L8 14 L4 14 L4 6 C0 6 -4 4 -2 0 Z" transform="translate(40 8)"/></g><circle cx="200" cy="-4" r="3.5" fill="#ff3b3b"/><path d="M-50 10 L40 12" stroke="#f2c14e" stroke-width="1.5"/><path d="M-110 0 H-50 C-44 0 -40 6 -42 14 L-48 30 H-104 C-114 30 -118 20 -112 12 Z" fill="#b3202a"/><path d="M-118 38 H-40 C-34 38 -32 32 -36 30" stroke="#f2c14e" stroke-width="3" fill="none"/><circle cx="-84" cy="-6" r="10" fill="#b3202a"/><circle cx="-84" cy="-16" r="5" fill="#fff"/><rect x="-104" y="-14" width="22" height="16" rx="3" fill="#7a3b2a"/></g></g>`;
+ o+=`<g id="sleigh">${SLEIGH}</g>`;
  for(let i=0;i<30;i++){const fx=(rnd()*W).toFixed(0),dur=(7+rnd()*7).toFixed(1),del=(-rnd()*14).toFixed(1);o+=`<circle class="flake" cx="${fx}" cy="-10" r="${(1.2+rnd()*2).toFixed(1)}" fill="#fff" opacity="${(.5+rnd()*.5).toFixed(2)}" style="animation-duration:${dur}s;animation-delay:${del}s"/>`}
  svg.innerHTML=o;geo={W,H,hx,hy:hy-62};placeSanta(new Date());
- if(firstDraw&&rw.scrollWidth>rw.clientWidth){const k=todayIdx>=0?todayIdx:(phase==="after"?n-1:0);const nw=new Date();const fx=(nw>=tSanta&&nw<tSantaEnd)?Math.min(Math.max(santaX(nw),0),W):pts[k][0];rw.scrollLeft=Math.max(0,fx-rw.clientWidth/2);firstDraw=false}
+ if(firstDraw&&rw.scrollWidth>rw.clientWidth){const k=todayIdx>=0?todayIdx:(phase==="after"?n-1:0);const nw=new Date();const fx=(nw>=tSanta&&nw<tSantaEnd)?hx+20:pts[k][0];rw.scrollLeft=Math.max(0,fx-rw.clientWidth/2);firstDraw=false}
 };
 /* tapping a stop on the map opens a sheet with that day's summary, right where you are */
 let sheetOpen=false,sheetFrom=null;
