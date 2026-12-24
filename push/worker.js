@@ -315,7 +315,8 @@ export async function run(env, now) {
       const dest = e.place || e.dir;   // a plan moved to an address someone typed in has no drive time of its own yet
       if (!dest || (e.place && !e.drive)) continue;
       const buf = e.buf || 0;
-      if (now > evT || now < evT - ((e.place ? e.drive : 90) + buf + 50) * 6e4) continue;   // only near the time
+      const fix = e.leave && e.leave < e.at ? at(x.date, e.leave) : 0;   // a set leave time (v-194): the reminder goes 20 minutes before it
+      if (now > evT || now < (fix ? fix - 20 * 6e4 : evT - ((e.place ? e.drive : 90) + buf + 50) * 6e4)) continue;   // only near the time
       const going = firstOnly(e, await goingTo(x, e));
       if (!going.length) continue;
       const groups = {};
@@ -328,8 +329,8 @@ export async function run(env, now) {
         try { mins = Math.max(1, Math.round(await routeMins(T, st, STAY[o] || o, dest))); inTraffic = true; } catch (err) {}
         if (Object.keys(st.geo).length !== g0) dirty = true;
         if (!mins) continue;
-        const lt = Math.floor((evT - (mins + buf) * 6e4) / 3e5) * 3e5;
-        if (now < lt - 12 * 6e4 || now >= lt + 4 * 6e4) continue;
+        const lt = fix || Math.floor((evT - (mins + buf) * 6e4) / 3e5) * 3e5;
+        if (now < lt - (fix ? 20 : 12) * 6e4 || now >= lt + 4 * 6e4) continue;
         const left = Math.round((lt - now) / 6e4);
         const rd = e.place ? await roadNote(env, e.place) : "";
         msgs.push({ id, pref: "leave", names, title: e.label, body: `${left >= 2 ? `Leave by ${clock(hhmm(lt))}` : `Time to leave`} for the ${clock(e.at)} start. About ${dur(mins)}${inTraffic ? " in traffic" : ""} from ${fromName(T, o)}.${rd}`, tag: "lv", url: SITE + "#today", ttl: 900, urgency: "high" });
@@ -355,7 +356,7 @@ export async function run(env, now) {
         try { mins = Math.max(1, Math.round(await routeMins(T, st, STAY[o] || o, e.place || e.dir))); } catch (err) {}
         if (Object.keys(st.geo).length !== g0) dirty = true;
         if (!mins) continue;
-        const lt = Math.floor((evT - (mins + buf) * 6e4) / 3e5) * 3e5, rt = lt - 90 * 6e4;
+        const lt = e.leave && e.leave < start ? at(x.date, e.leave) : Math.floor((evT - (mins + buf) * 6e4) / 3e5) * 3e5, rt = lt - 90 * 6e4;
         if (now < rt - 3 * 6e4 || now >= rt + 6 * 6e4) continue;
         msgs.push({ id, pref: "ready", names, title: "Get ready for " + e.ready, body: `Leave by ${clock(hhmm(lt))} for ${lc(e.label)} at ${clock(start)}.${e.readyNote ? " " + e.readyNote : ""}`, tag: "rd", url: SITE + "#today", ttl: 3600, urgency: "normal" });
       }

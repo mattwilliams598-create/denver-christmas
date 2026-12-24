@@ -1475,7 +1475,7 @@ html.fmson nav.tabs,html.fmson #fab{visibility:hidden}
      "note": "Traditional candlelight",
      "drive": 10,
      "from": "home",
-     "ready": "Christmas Eve Service"
+     "ready": "Christmas Eve Service","leave":"16:20"
     },
     {
      "at": "18:15",
@@ -3208,6 +3208,7 @@ const liveKey=(x,e,o)=>x.date+"|"+e.at+"|"+stRef(o)+"|"+destOf(e);
 const leaveAt=(x,e)=>{const l=LIVE_DRIVE[liveKey(x,e,origin(e))],live=!!(l&&Date.now()-l.t<20*6e4),m=live?l.mins:estDrive(x,e);
  const ins=evLegs(x,e).filter(g=>g.kind==="in");
  if(ins.length){const grp=pickupGroup(x,e),land=grp.map(q=>landOf(x,q)).sort().pop(),last=grp.find(q=>landOf(x,q)===land)||e;return {t:at(x.date,land),m,live,land:true,after:last!==e?last.who:""}}
+ if(e.leave&&e.leave<e.at)return {t:at(x.date,e.leave),m,live};   // a set leave time, whatever the traffic says
  const t=new Date(Math.floor((+at(x.date,e.at)-(m+(e.buf||0))*6e4)/3e5)*3e5);return {t,m,live}};
 // who's picking up an arrival: a named person, or everyone staying where the pickup leaves from
 const pickupOf=(x,e)=>{if(!e.who)return null;const f=flights.find(f=>f.who===e.who&&f.inDate===x.date);if(!f||!f.pickup)return null;
