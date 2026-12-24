@@ -48,6 +48,17 @@ const ROADS = {
 const ROADS_VERSION = "v7";   // shown in /roads; change it whenever this road code changes
 const roadId = route => /US-?\s?40/i.test(route || "") ? "us40-berthoud" : /US-?\s?36/i.test(route || "") ? "us36-estes" : "";
 
+// ONE-OFF BROADCAST (v-190): a message put in KV under "broadcast" ({title, body, url, tag}) goes to every signed-up phone on the next cron run, then is deleted
+async function broadcastOnce(env) {
+  if (!env.PUSH) return;
+  const raw = await env.PUSH.get("broadcast"); if (!raw) return;
+  await env.PUSH.delete("broadcast");
+  let m; try { m = JSON.parse(raw); } catch (e) { return; }
+  if (!m || !m.title) return;
+  const subs = await listSubs(env);
+  await Promise.all(subs.map(s => sendTo(env, s, { title: String(m.title).slice(0, 80), body: String(m.body || "").slice(0, 200), tag: m.tag || "broadcast", url: m.url || SITE, ttl: 3600, urgency: "high" })));
+  await env.PUSH.put("broadcast:last", JSON.stringify({ at: Date.now(), sent: subs.length, title: m.title }), { expirationTtl: 86400 * 7 });
+}
 export default {
   async fetch(req, env, ctx) {
     TT_KEY = ttKey(env); KV = env.PUSH || null;
@@ -117,7 +128,13 @@ export default {
       const L = await list(), fresh = ins.meta && ins.meta.changes > 0;
       // tell everyone else, unless it's a repeat of one already saved, it was tapped more than 10 minutes ago (a phone catching up), or this person farted under 15 seconds ago
       let sent = 0;
-      if (fresh && !b.quiet && now - ts < 600000 && env.PUSH) {
+      if (fresh && !b.quiet && now - ts < 600000 && env.PUSH && L.n % 100 === 0) {   // a milestone (every 100th): everyone, the farter too, no throttle (v-190)
+        const subs = await listSubs(env);
+        const m = { title: `🎉 Fart #${L.n}!`, body: `${name} did the honors. Open the app to celebrate.`, tag: "fart-ms", url: SITE + "#today", ttl: 3600, urgency: "high" };
+        const job = Promise.all(subs.map(s => sendTo(env, s, m)));
+        if (ctx && ctx.waitUntil) ctx.waitUntil(job); else await job;
+        sent = subs.length;
+      } else if (fresh && !b.quiet && now - ts < 600000 && env.PUSH) {
         const lk = "fart:last:" + name, last = +((await env.PUSH.get(lk)) || 0);
         if (now - last >= 15000) {
           await env.PUSH.put(lk, String(now), { expirationTtl: 3600 });
@@ -159,7 +176,7 @@ export default {
     }
     return out({ ok: false }, 404);
   },
-  async scheduled(evt, env, ctx) { TT_KEY = ttKey(env); KV = env.PUSH || null; ctx.waitUntil(run(env, evt && evt.scheduledTime ? evt.scheduledTime : Date.now())); }
+  async scheduled(evt, env, ctx) { TT_KEY = ttKey(env); KV = env.PUSH || null; ctx.waitUntil(run(env, evt && evt.scheduledTime ? evt.scheduledTime : Date.now())); ctx.waitUntil(broadcastOnce(env)); }
 };
 
 /* ---------- new ideas under "More to do": a heads-up for Matt only ---------- */

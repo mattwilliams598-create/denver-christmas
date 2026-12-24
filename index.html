@@ -717,6 +717,24 @@ html.hasfab nav.tabs{width:min(calc(100% - 104px),370px);left:calc(14px + min(ca
 .lbn{flex:none;min-width:40px;text-align:right;font-size:1.176rem;font-weight:700;font-variant-numeric:tabular-nums}
 #fab{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 #jkbig{width:164px;height:164px;border-radius:50%;border:0;display:grid;place-items:center;margin:0 auto;color:#fff;background:var(--tintfill);box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 14px 34px rgba(179,32,42,.32);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;font-size:3.5rem;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}#jkbig:active{transform:scale(.96)}
+#fms{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:24px}#fms.out{opacity:0;transition:opacity .3s}
+.fmsbg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 35%,#2f8a3a,#123b22 75%);animation:fmsfade .4s ease-out both}
+.fmscard{position:relative;z-index:2;width:min(100%,360px);text-align:center;color:#fff;animation:fmspop .6s cubic-bezier(.3,1.5,.5,1) both}
+.fmskick{margin:0;font-size:.824rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.8}
+.fmsn{margin:4px 0 0;font-size:6.5rem;line-height:1;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums;text-shadow:0 6px 30px rgba(0,0,0,.35)}.fmsn.land{animation:fmsland .5s cubic-bezier(.3,1.8,.5,1)}
+.fmsu{margin:2px 0 18px;font-size:1.176rem;font-weight:600;opacity:.92}
+.fmshero{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 auto 16px;padding:8px 14px 8px 8px;width:max-content;max-width:100%;border-radius:999px;background:rgba(255,255,255,.14);font-size:.941rem}
+.fmstop{list-style:none;margin:0 0 20px;padding:0;display:grid;gap:8px}.fmstop li{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:14px;background:rgba(255,255,255,.10)}
+.fmstop b{flex:1;text-align:left;font-weight:600}.fmsc{font-weight:800;font-variant-numeric:tabular-nums;font-size:1.059rem}
+.fmsmed{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:.765rem;font-weight:800;color:#fff}
+.fmsgo{position:relative;overflow:hidden;display:flex;justify-content:center;align-items:center;width:100%;min-height:52px;border-radius:999px;background:#fff;color:#B3202A;font-size:1.059rem;font-weight:700;cursor:pointer}
+.fmsx{margin-top:10px;width:100%;min-height:44px;border:0;background:none;color:#fff;font-size:1rem;font-weight:600;opacity:.85}
+.fmscf{position:absolute;top:-20px;z-index:1;width:9px;height:14px;border-radius:2px;pointer-events:none;animation:fmscf 3s linear both}
+.fmspuff{z-index:1;background:radial-gradient(circle,rgba(214,255,140,.75),rgba(190,235,110,.4) 45%,rgba(190,235,110,0) 72%)}
+@keyframes fmsfade{from{opacity:0}}@keyframes fmspop{0%{transform:scale(.7);opacity:0}100%{transform:none;opacity:1}}
+@keyframes fmsland{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes fmscf{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(var(--dx),105vh) rotate(var(--r));opacity:.9}}
+html.fmson nav.tabs,html.fmson #fab{visibility:hidden}
 </style>
 </head>
 <body>
@@ -3555,7 +3573,7 @@ let fpFresh=false;
 const fartSet=j=>{if(!j||!Array.isArray(j.farts))return;const was=FARTS?FARTS.n:-1;FARTS={n:j.n,farts:j.farts};store.set("dc-farts",FARTS);
  const ids=new Set(j.farts.map(f=>f.id));FARTQ=FARTQ.filter(q=>!ids.has(q.id));store.set("dc-fartq",FARTQ);
  FARTGONE=FARTGONE.filter(id=>ids.has(id)||FARTQ.some(q=>q.id===id)||FARTFLY.has(id));store.set("dc-fartgone",FARTGONE);
- fartMigrate();
+ fartMigrate();setTimeout(fartMsCheck,400);
  if(typeof fabDraw=="function")fabDraw();if(sheetOpen&&$("fpage"))fartFeed(fpFresh);else if(was!==FARTS.n&&location.hash==="#info"&&!sheetOpen)keepPlace(rerender)};
 const fartPost=(path,body,key)=>{if(FARTFLY.has(key))return;FARTFLY.add(key);
  fetch(PUSH_URL+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(r=>r.ok?r.json():null).then(j=>{FARTFLY.delete(key);if(j&&j.ok)fartSet(j)}).catch(()=>FARTFLY.delete(key))};
@@ -3570,6 +3588,28 @@ const fartMigrate=()=>{if(FARTMIG||!FARTS)return;FARTMIG=true;const have=new Set
  store.set("dc-fartq",FARTQ);
  const before=PLANP.length;PLANP=PLANP.filter(q=>!/\|#fc:/.test(q.id));if(PLANP.length!==before){store.set("dc-planp",PLANP);if(PLANP.length)sendPlans()}   // no more fart rows clogging the sheet queue
  fartSend()};
+/* FART MILESTONES (v-190): every 100 farts, each phone throws a party the first time it sees the new total (on opening the app, or
+   live: the app checks the server every minute while it's open). Only the latest milestone plays; older ones are marked seen with it. */
+const fartMsCheck=()=>{if(!FARTS||FARTS.n<100||$("fms"))return;const m=Math.floor(FARTS.n/100)*100,seen=+store.get("dc-fartms",0);
+ if(m<=seen)return;store.set("dc-fartms",m);fartParty(m)};
+const fartParty=m=>{const asc=FARTS.farts.slice().sort((a,b)=>a.ts-b.ts),hero=asc[m-1]||asc[asc.length-1];
+ const by={};asc.forEach(f=>by[f.name]=(by[f.name]||0)+1);const top=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,3);
+ const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches,o=document.createElement("div");o.id="fms";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");o.setAttribute("aria-label",`${m} farts this trip`);
+ const medal=["#D4A017","#A8A9AD","#B87333"];
+ o.innerHTML=`<div class="fmsbg"></div><div class="fmscard"><p class="fmskick">Fart milestone</p><p class="fmsn" aria-hidden="true"><span id="fmsnum">${reduce?m:0}</span></p><p class="fmsu">farts this trip</p>
+ ${hero?`<div class="fmshero">${av(hero.name,44)}<span><b>${hero.name===me?"You":esc(dn(hero.name))}</b> did the honors with #${m}</span></div>`:""}
+ <ol class="fmstop">${top.map(([w,n],i)=>`<li><span class="fmsmed" style="background:${medal[i]}">${i+1}</span>${av(w,30)}<b>${w===me?"You":esc(dn(w))}</b><span class="fmsc">${n}</span></li>`).join("")}</ol>
+ <label class="fmsgo">💨 Let it rip${HAPSW("Let it rip")}</label><button type="button" class="fmsx">Done</button></div>`;
+ document.body.appendChild(o);document.documentElement.classList.add("fmson");
+ if(!reduce){const n=$("fmsnum"),t0=performance.now(),D=1300;const step=t=>{const k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3);n.textContent=Math.round(m*e);if(k<1)requestAnimationFrame(step);else{n.parentNode.classList.add("land")}};requestAnimationFrame(step);
+  const W=innerWidth,H=innerHeight,cols=["#B3202A","#2E7D32","#D4A017","#ffffff","#7CB342"];
+  for(let i=0;i<70;i++){const c=document.createElement("i");c.className="fmscf";c.style.left=(Math.random()*W)+"px";c.style.background=cols[i%cols.length];c.style.setProperty("--dx",(Math.random()*120-60)+"px");c.style.setProperty("--r",(Math.random()*720-360)+"deg");c.style.animationDelay=(Math.random()*900)+"ms";c.style.animationDuration=(2.2+Math.random()*1.6)+"s";o.appendChild(c)}
+  const cx=W/2,cy=H*.36;for(let i=0;i<14;i++){const a=Math.PI*2*i/14,d=140+Math.random()*120,p=document.createElement("div");p.className="puff fmspuff";p.style.left=cx+"px";p.style.top=cy+"px";p.style.setProperty("--dx",Math.round(Math.cos(a)*d)+"px");p.style.setProperty("--dy",Math.round(Math.sin(a)*d)+"px");p.style.animationDelay=(1250+Math.random()*250)+"ms";o.appendChild(p)}}
+ const close=()=>{o.classList.add("out");document.documentElement.classList.remove("fmson");setTimeout(()=>o.remove(),300)};
+ o.querySelector(".fmsx").onclick=close;o.querySelector(".fmsbg").onclick=close;
+ o.querySelector(".fmsgo").addEventListener("click",ev=>{if(ev.target.tagName!=="INPUT")return;buzz();fartSound();setTimeout(fartSound,420);setTimeout(fartSound,900);setTimeout(close,1500)});
+};
+setInterval(()=>{if(!document.hidden)fartPull()},60000);   // keeps an open app current, so a milestone plays live
 const fartUndo=fid=>{const qi=FARTQ.findIndex(q=>q.id===fid);if(qi>=0&&!FARTFLY.has(fid)){FARTQ.splice(qi,1);store.set("dc-fartq",FARTQ);return}
  if(!FARTGONE.includes(fid)){FARTGONE.push(fid);store.set("dc-fartgone",FARTGONE)}fartPost("/fart/undo",{name:me,id:fid},"u:"+fid)};
 const djDay=()=>{const d=ymd(new Date());return /^2026-12-\d\d$/.test(d)?d:"2026-12-17"};
