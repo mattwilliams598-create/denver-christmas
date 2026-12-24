@@ -3941,7 +3941,7 @@ const placeSanta=now=>{if(!geo)return;const g=$("sleigh"),tr=$("strail"),bar=$("
   bar.hidden=false;driftGo();
   // one steady line: where he is. It changes only when he reaches or leaves a stop; the numbers live in the tracker behind it
   const st=santaNow(now),at2=st.prev&&now-st.prev.t<4*6e4,city=q=>q.name.replace(/^our house in .*/,"our house").split(",")[0];
-  const t=isHeld(now)?"Santa's been stopped by Iran!":st.prev===HELD?"Santa's been released!":!st.prev?"Santa's taking off!":!st.next?"Santa's heading home":st.prev===home?(at2?"Santa's at our house!":"Santa just left our house"):at2?`Santa's in ${city(st.prev)}`:`Santa just left ${city(st.prev)}`;
+  const t=isHeld(now)?"Santa held by Iranian officials":st.prev===HELD?"Santa's been released!":!st.prev?"Santa's taking off!":!st.next?"Santa's heading home":st.prev===home?(at2?"Santa's at our house!":"Santa just left our house"):at2?`Santa's in ${city(st.prev)}`:`Santa just left ${city(st.prev)}`;
   if(bar.dataset.t!==t){bar.dataset.t=t;bar.innerHTML=`<span class="sdotl" aria-hidden="true"></span><span class="sbt">${esc(t)}</span><i class="snch" aria-hidden="true">›</i>`;bar.setAttribute("aria-label","Santa Tracker: "+t)}
 
  }else{
